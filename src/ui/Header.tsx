@@ -12,10 +12,12 @@ import {
   ImageDown,
   RefreshCw,
   ShieldCheck,
+  SlidersHorizontal,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { LineageWorkspace } from "@/model/helpers";
 import { PlumbobMark } from "@/ui/PlumbobMark";
+import { ThemeSwitcher } from "@/ui/ThemeSwitcher";
 
 interface HeaderProps {
   workspace: LineageWorkspace;
@@ -37,6 +39,7 @@ interface HeaderProps {
   onExportGedcom: () => void;
   onOpenCloudShare: () => void;
   onToggleCompanion: () => void;
+  onToggleMobileSidebar?: () => void;
 }
 
 export function Header({
@@ -59,6 +62,7 @@ export function Header({
   onExportGedcom,
   onOpenCloudShare,
   onToggleCompanion,
+  onToggleMobileSidebar,
 }: HeaderProps) {
   const [exportOpen, setExportOpen] = useState(false);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
@@ -82,20 +86,32 @@ export function Header({
   }, [exportOpen]);
 
   return (
-    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between border-b border-brass-400/18 bg-velvet-900/92 px-4 backdrop-blur-md">
+    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between border-b border-brass-400/18 bg-velvet-900/92 px-2.5 backdrop-blur-md sm:px-4">
       {/* Left: Navigation & Dynasty Title */}
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <button
           type="button"
           onClick={onBack}
           title="All saved trees"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-velvet-700 bg-velvet-950/80 px-2.5 py-1.5 text-xs font-medium text-parchment-300 transition hover:border-brass-400/45 hover:text-parchment-50"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-velvet-700 bg-velvet-950/80 px-2 py-1.5 text-xs font-medium text-parchment-300 transition hover:border-brass-400/45 hover:text-parchment-50 sm:px-2.5"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Trees</span>
         </button>
 
-        <div className="h-5 w-px bg-brass-400/18" />
+        {onToggleMobileSidebar && (
+          <button
+            type="button"
+            onClick={onToggleMobileSidebar}
+            title="Search & filters"
+            aria-label="Open search and filters"
+            className="inline-flex items-center justify-center rounded-lg border border-velvet-700 bg-velvet-950/80 p-1.5 text-parchment-300 transition hover:border-brass-400/45 hover:text-parchment-50 lg:hidden"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" />
+          </button>
+        )}
+
+        <div className="hidden h-5 w-px bg-brass-400/18 sm:block" />
 
         <div className="flex min-w-0 items-center gap-2.5">
           <PlumbobMark size="sm" className="shrink-0" />
@@ -263,6 +279,9 @@ export function Header({
             </div>
           )}
         </div>
+
+        {/* Theme Switcher */}
+        <ThemeSwitcher compact />
 
         {/* Companion Toggle */}
         <button

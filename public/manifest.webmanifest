@@ -1,0 +1,17 @@
+{
+  "name": "Plumbob Lineage",
+  "short_name": "Plumbob",
+  "description": "Free, local-first Sims 4 .save family tree scrapbook and second-monitor dynasty companion.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090e0c",
+  "theme_color": "#090e0c",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -3,10 +3,114 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Plumbob Lineage | Sims 4 Family Tree</title>
+    <title>Plumbob Lineage | Sims 4 Family Tree Scrapbook</title>
+    <meta
+      name="description"
+      content="Free, local-first Sims 4 .save family tree scrapbook and second-monitor dynasty companion. Parse saves in your browser, archive culled ancestors, track legacy challenges, and export heirloom recap cards."
+    />
+    <meta name="theme-color" content="#090e0c" />
+
+    <link rel="canonical" href="https://plumboblineage.com/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+
+    <!-- Open Graph / Social Preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://plumboblineage.com/" />
+    <meta property="og:site_name" content="Plumbob Lineage" />
+    <meta property="og:title" content="Plumbob Lineage | Sims 4 Family Tree Scrapbook" />
+    <meta
+      property="og:description"
+      content="Turn any Sims 4 .save file into an heirloom family tree scrapbook right in your browser. Zero uploads, multi-partner layouts, rebirth arcs, and spoiler-free sharing."
+    />
+    <meta property="og:image" content="https://plumboblineage.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Plumbob Lineage | Sims 4 Family Tree Scrapbook" />
+    <meta
+      name="twitter:description"
+      content="Free, local-first Sims 4 .save family tree scrapbook and second-monitor dynasty companion."
+    />
+    <meta name="twitter:image" content="https://plumboblineage.com/og-image.png" />
+
+    <!-- Structured Data for Search & AI Discovery -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "Plumbob Lineage",
+            "url": "https://plumboblineage.com/",
+            "applicationCategory": "GameApplication",
+            "operatingSystem": "Web Browser (Windows, macOS, Linux, iOS, Android)",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "description": "Free, local-first Sims 4 .save family tree scrapbook and second-monitor dynasty companion. Parses Sims 4 save files locally in your browser with multi-partner layouts, Life & Death rebirth arcs, culled ancestor archiving, legacy challenge tracking, and color-blind-safe themes."
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Does Plumbob Lineage upload my Sims 4 .save file?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. All Sims 4 .save parsing happens locally inside your browser using a Web Worker, and workspaces are stored in your browser's IndexedDB. Optional cloud sync only activates if you sign in."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "How do I create a Sims 4 family tree without typing every Sim manually?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Drop any Slot_XXXXXXXX.save file from your Documents/Electronic Arts/The Sims 4/saves/ folder onto Plumbob Lineage. It automatically extracts Sims, relationships, occult types, traits, and households into an interactive family tree."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Does Plumbob Lineage preserve culled ancestors and rebirth arcs?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. Plumbob Lineage snapshots ancestors across save reloads so culled Sims stay in your chronicle, and renders Life & Death reincarnation arcs alongside multi-partner families."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body class="bg-velvet-950 text-parchment-100 antialiased selection:bg-plumbob-500/30 selection:text-plumbob-200">
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:720px;margin:40px auto;padding:0 20px;font-family:system-ui,sans-serif;line-height:1.6;">
+        <h1>Plumbob Lineage — Sims 4 Family Tree Scrapbook</h1>
+        <p>
+          Free, local-first Sims 4 <code>.save</code> family tree builder and second-monitor dynasty companion.
+          Drop any Sims 4 save file into your browser to generate an interactive heirloom family tree with zero uploads and no account required.
+        </p>
+        <ul>
+          <li>Local-first <code>.save</code> parsing directly in your browser (IndexedDB + Web Worker)</li>
+          <li>Multi-partner households, occult lineages, culled ancestor archiving, and <em>Life &amp; Death</em> rebirth arcs</li>
+          <li>Legacy challenge tracking, portrait cropping, spoiler-free share links, and 6 themes including Okabe-Ito color-blind-safe palettes</li>
+        </ul>
+        <p>Please enable JavaScript to launch the interactive family tree workspace.</p>
+        <nav>
+          <a href="/guide">User Guide</a> ·
+          <a href="/about">About</a> ·
+          <a href="/privacy">Privacy</a> ·
+          <a href="/terms">Terms</a> ·
+          <a href="/llms.txt">llms.txt</a>
+        </nav>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

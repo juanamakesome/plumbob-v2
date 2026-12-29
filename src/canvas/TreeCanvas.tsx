@@ -1,9 +1,9 @@
 // Interactive pan/zoom lineage canvas with Pairing-Group Hubs,
 // smooth camera glide on jumps/fits, animated edge highlights, and Heirloom Velvet atmosphere.
 
-import { Maximize2, Minus, Plus, RotateCcw } from "lucide-react";
+import { Maximize2, Minus, MousePointerClick, Plus, RotateCcw, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_HEIGHT, type LayoutResult } from "@/canvas/layout";
+import { CARD_HEIGHT, type LayoutHub, type LayoutResult } from "@/canvas/layout";
 import { SimCard } from "@/canvas/SimCard";
 import { EDGE_TYPE_META, isParentEdgeType } from "@/model/helpers";
 import type { RelationshipEdge } from "@/model/types";
@@ -35,10 +35,27 @@ export function TreeCanvas({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [transform, setTransform] = useState({ x: 40, y: 40, scale: 0.9 });
   const [smoothCamera, setSmoothCamera] = useState(false);
-  const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(
-    null,
-  );
+  const dragRef = useRef<{
+    pointerId: number;
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+    moved: boolean;
+  } | null>(null);
+  const suppressNextClickRef = useRef(false);
+  const activePointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const pinchRef = useRef<{
+    startDist: number;
+    startScale: number;
+    startMidX: number;
+    startMidY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [activeHub, setActiveHub] = useState<LayoutHub | null>(null);
+  const [hintDismissed, setHintDismissed] = useState(false);
 
   const simsWithChildren = useMemo(() => {
     const set = new Set<string>();
@@ -69,23 +86,30 @@ export function TreeCanvas({
     fitToView(false);
   }, [fitToView]);
 
+  const centerOnSim = useCallback(
+    (simId: string) => {
+      const el = containerRef.current;
+      const node = layout.nodeMap.get(simId);
+      if (!el || !node) return;
+      const rect = el.getBoundingClientRect();
+      setSmoothCamera(true);
+      setTransform((prev) => {
+        const targetScale = Math.max(0.88, Math.min(1.15, prev.scale));
+        return {
+          scale: targetScale,
+          x: rect.width / 2 - node.cx * targetScale,
+          y: rect.height / 2 - node.cy * targetScale,
+        };
+      });
+    },
+    [layout.nodeMap],
+  );
+
   // Smoothly glide camera to a requested Sim from the Quick-Jump sidebar or Companion
   useEffect(() => {
     if (!jumpToSimId) return;
-    const el = containerRef.current;
-    const node = layout.nodeMap.get(jumpToSimId.id);
-    if (!el || !node) return;
-    const rect = el.getBoundingClientRect();
-    setSmoothCamera(true);
-    setTransform((prev) => {
-      const targetScale = Math.max(0.88, Math.min(1.15, prev.scale));
-      return {
-        scale: targetScale,
-        x: rect.width / 2 - node.cx * targetScale,
-        y: rect.height / 2 - node.cy * targetScale,
-      };
-    });
-  }, [jumpToSimId, layout.nodeMap]);
+    centerOnSim(jumpToSimId.id);
+  }, [jumpToSimId, centerOnSim]);
 
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -109,38 +133,148 @@ export function TreeCanvas({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    if ((e.target as HTMLElement).closest("button")) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    const target = e.target as HTMLElement;
+    if (target.closest("button, [data-canvas-interactive='true']")) return;
+
+    const pointers = activePointersRef.current;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     setSmoothCamera(false);
-    dragRef.current = {
-      startX: e.clientX,
-      startY: e.clientY,
-      origX: transform.x,
-      origY: transform.y,
-    };
-    setIsDragging(true);
-    (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+
+    if (pointers.size === 2) {
+      // Begin two-finger pinch-to-zoom
+      const pts = Array.from(pointers.values());
+      const p1 = pts[0]!;
+      const p2 = pts[1]!;
+      dragRef.current = null;
+      setIsDragging(true);
+      setActiveHub(null);
+      suppressNextClickRef.current = true;
+      pinchRef.current = {
+        startDist: Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y)),
+        startScale: transform.scale,
+        startMidX: (p1.x + p2.x) / 2,
+        startMidY: (p1.y + p2.y) / 2,
+        origX: transform.x,
+        origY: transform.y,
+      };
+      try {
+        (e.currentTarget as HTMLDivElement).setPointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+      return;
+    }
+
+    if (pointers.size === 1) {
+      pinchRef.current = null;
+      dragRef.current = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        origX: transform.x,
+        origY: transform.y,
+        moved: false,
+      };
+    }
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const pointers = activePointersRef.current;
+    if (pointers.has(e.pointerId)) {
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
+
+    // Two-finger pinch zoom & pan
+    if (pointers.size === 2 && pinchRef.current) {
+      const el = containerRef.current;
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      const pts = Array.from(pointers.values());
+      const p1 = pts[0]!;
+      const p2 = pts[1]!;
+      const currDist = Math.max(10, Math.hypot(p2.x - p1.x, p2.y - p1.y));
+      const currMidX = (p1.x + p2.x) / 2 - rect.left;
+      const currMidY = (p1.y + p2.y) / 2 - rect.top;
+      const startMidX = pinchRef.current.startMidX - rect.left;
+      const startMidY = pinchRef.current.startMidY - rect.top;
+
+      const nextScale = Math.max(
+        MIN_SCALE,
+        Math.min(MAX_SCALE, pinchRef.current.startScale * (currDist / pinchRef.current.startDist)),
+      );
+      const ratio = nextScale / pinchRef.current.startScale;
+      const nextX = currMidX - (startMidX - pinchRef.current.origX) * ratio;
+      const nextY = currMidY - (startMidY - pinchRef.current.origY) * ratio;
+
+      setTransform({ x: nextX, y: nextY, scale: nextScale });
+      return;
+    }
+
     const drag = dragRef.current;
-    if (!drag) return;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    const dx = e.clientX - drag.startX;
+    const dy = e.clientY - drag.startY;
+    if (!drag.moved) {
+      if (Math.hypot(dx, dy) < 5) return;
+      drag.moved = true;
+      setIsDragging(true);
+      setActiveHub(null);
+      try {
+        (e.currentTarget as HTMLDivElement).setPointerCapture(drag.pointerId);
+      } catch {
+        // ignore
+      }
+    }
     setTransform((prev) => ({
       ...prev,
-      x: drag.origX + (e.clientX - drag.startX),
-      y: drag.origY + (e.clientY - drag.startY),
+      x: drag.origX + dx,
+      y: drag.origY + dy,
     }));
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragRef.current) return;
-    dragRef.current = null;
-    setIsDragging(false);
-    try {
-      (e.currentTarget as HTMLDivElement).releasePointerCapture(e.pointerId);
-    } catch {
-      // ignore
+    const pointers = activePointersRef.current;
+    pointers.delete(e.pointerId);
+
+    if (pinchRef.current && pointers.size < 2) {
+      pinchRef.current = null;
+      if (pointers.size === 1) {
+        const [remId, remPos] = Array.from(pointers.entries())[0]!;
+        dragRef.current = {
+          pointerId: remId,
+          startX: remPos.x,
+          startY: remPos.y,
+          origX: transform.x,
+          origY: transform.y,
+          moved: true,
+        };
+        return;
+      }
+      setIsDragging(false);
     }
+
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+    dragRef.current = null;
+    if (drag.moved) {
+      suppressNextClickRef.current = true;
+      setIsDragging(false);
+      try {
+        (e.currentTarget as HTMLDivElement).releasePointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  const handleCanvasClick = () => {
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      return;
+    }
+    setActiveHub(null);
+    onSelectSim(null);
   };
 
   const zoomBy = (factor: number) => {
@@ -177,8 +311,9 @@ export function TreeCanvas({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
-      onClick={() => onSelectSim(null)}
-      className={`relative h-full w-full overflow-hidden bg-velvet-950 ${
+      onPointerCancel={handlePointerUp}
+      onClick={handleCanvasClick}
+      className={`relative h-full w-full touch-none overflow-hidden bg-velvet-950 ${
         isDragging ? "cursor-grabbing" : "cursor-grab"
       }`}
       style={{
@@ -278,33 +413,122 @@ export function TreeCanvas({
               );
             })}
 
-            {/* Life & Death rebirth arcs */}
+            {/* Life & Death rebirth arcs (clickable to jump to reborn Sim) */}
             {layout.rebirthArcs.map((arc) => (
-              <path
-                key={arc.id}
-                d={arc.path}
-                fill="none"
-                stroke="#e2c58e"
-                strokeWidth={2}
-                strokeDasharray="6 4"
-                strokeOpacity={0.85}
-                className="animate-edge-flow"
-              />
+              <g key={arc.id}>
+                <path
+                  d={arc.path}
+                  fill="none"
+                  stroke="#e2c58e"
+                  strokeWidth={2}
+                  strokeDasharray="6 4"
+                  strokeOpacity={0.85}
+                  className="animate-edge-flow"
+                />
+                <path
+                  data-canvas-interactive="true"
+                  d={arc.path}
+                  fill="none"
+                  stroke="transparent"
+                  strokeWidth={14}
+                  className="pointer-events-auto cursor-pointer"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    const targetId =
+                      selectedSimId === arc.fromSimId ? arc.toSimId : arc.fromSimId;
+                    setActiveHub(null);
+                    onSelectSim(targetId);
+                    centerOnSim(targetId);
+                  }}
+                >
+                  <title>Soul Rebirth link — click to inspect</title>
+                </path>
+              </g>
             ))}
 
-            {/* Pairing-Group Hubs (velvet & brass jewel pins) */}
+            {/* Pairing-Group Hubs (clickable velvet & brass jewel pins) */}
             {layout.hubs.map((hub) => {
               const hubColor = hub.partnerEdge
                 ? EDGE_TYPE_META[hub.partnerEdge.type].stroke
                 : "#33d88e";
+              const isSelectedHub = activeHub?.id === hub.id;
               return (
-                <g key={hub.id} transform={`translate(${hub.x}, ${hub.y})`}>
-                  <circle r={6.5} fill="#090e0c" stroke={hubColor} strokeWidth={1.8} />
+                <g
+                  key={hub.id}
+                  data-canvas-interactive="true"
+                  transform={`translate(${hub.x}, ${hub.y})`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setActiveHub((prev) => (prev?.id === hub.id ? null : hub));
+                  }}
+                  className="pointer-events-auto cursor-pointer"
+                >
+                  <circle r={14} fill="transparent" />
+                  {isSelectedHub && (
+                    <circle r={11} fill="none" stroke={hubColor} strokeOpacity={0.5} strokeWidth={1.5} />
+                  )}
+                  <circle r={6.5} fill="var(--color-velvet-950)" stroke={hubColor} strokeWidth={1.8} />
                   <circle r={2.5} fill={hubColor} />
+                  <title>Click to inspect pairing</title>
                 </g>
               );
             })}
           </svg>
+
+          {/* Interactive Pairing Hub Popover */}
+          {activeHub && (
+            <div
+              data-canvas-interactive="true"
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                left: activeHub.x,
+                top: activeHub.y - 16,
+              }}
+              className="animate-popover-in heirloom-surface absolute z-20 w-56 -translate-x-1/2 -translate-y-full rounded-xl border border-brass-400/35 p-3 text-xs shadow-2xl"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-brass-400/15 pb-1.5">
+                <span className="font-mono text-[10px] font-semibold tracking-wider text-brass-300 uppercase">
+                  {activeHub.partnerEdge
+                    ? EDGE_TYPE_META[activeHub.partnerEdge.type].label
+                    : "Parent Branch"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveHub(null)}
+                  className="rounded p-0.5 text-parchment-400 hover:bg-velvet-800 hover:text-parchment-100"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+              <div className="mt-2 space-y-1">
+                {activeHub.parentIds.map((pid) => {
+                  const pNode = layout.nodeMap.get(pid);
+                  if (!pNode) return null;
+                  return (
+                    <button
+                      key={pid}
+                      type="button"
+                      onClick={() => {
+                        setActiveHub(null);
+                        onSelectSim(pid);
+                        centerOnSim(pid);
+                      }}
+                      className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-parchment-100 transition hover:bg-velvet-800 hover:text-plumbob-200"
+                    >
+                      <span className="font-display truncate font-medium">{pNode.sim.name}</span>
+                      <span className="text-[10px] text-parchment-400">Inspect</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {activeHub.childIds.length > 0 && (
+                <p className="mt-2 border-t border-brass-400/12 pt-1.5 text-[10px] text-parchment-400">
+                  {activeHub.childIds.length} child
+                  {activeHub.childIds.length === 1 ? "" : "ren"} in this pairing branch
+                </p>
+              )}
+            </div>
+          )}
 
           {/* Interactive Sim cards */}
           {layout.nodes.map((node) => (
@@ -314,11 +538,41 @@ export function TreeCanvas({
               portraitUrl={portraits[node.simId] ?? null}
               selected={node.simId === selectedSimId}
               hasChildren={simsWithChildren.has(node.simId)}
-              onSelect={(id) => onSelectSim(id)}
+              onSelect={(id) => {
+                setActiveHub(null);
+                onSelectSim(id);
+              }}
+              onDoubleClick={(id) => {
+                onSelectSim(id);
+                centerOnSim(id);
+              }}
               onToggleCollapse={onToggleCollapse}
               onFocus={(id) => onFocusSim(id || null)}
             />
           ))}
+        </div>
+      )}
+
+      {/* Subtle onboarding hint pill when nothing is selected yet */}
+      {!selectedSimId && !hintDismissed && layout.nodes.length > 0 && (
+        <div
+          data-canvas-interactive="true"
+          onClick={(e) => e.stopPropagation()}
+          className="absolute top-3.5 left-1/2 z-20 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-brass-400/28 bg-velvet-900/90 px-3.5 py-1.5 text-[11px] text-parchment-200 shadow-lg backdrop-blur-md"
+        >
+          <MousePointerClick className="h-3.5 w-3.5 shrink-0 text-plumbob-400" />
+          <span className="truncate sm:hidden">Tap any Sim or pin · Pinch to zoom</span>
+          <span className="hidden sm:inline">
+            Click any Sim card or jewel pin to inspect · Drag to pan · Scroll to zoom
+          </span>
+          <button
+            type="button"
+            aria-label="Dismiss hint"
+            onClick={() => setHintDismissed(true)}
+            className="ml-1 rounded-full p-0.5 text-parchment-400 hover:bg-velvet-800 hover:text-parchment-100"
+          >
+            <X className="h-3 w-3" />
+          </button>
         </div>
       )}
 

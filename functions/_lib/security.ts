@@ -51,9 +51,47 @@ export function parseCookies(request: Request): Record<string, string> {
     if (idx <= 0) continue;
     const key = part.slice(0, idx).trim();
     const val = part.slice(idx + 1).trim();
-    if (key) cookies[key] = decodeURIComponent(val);
+    if (!key) continue;
+    try {
+      cookies[key] = decodeURIComponent(val);
+    } catch {
+      // Ignore malformed percent-encoding instead of crashing the request
+    }
   }
   return cookies;
+}
+
+export async function readBoundedRequestText(
+  request: Request,
+  maxBytes: number,
+): Promise<string | null> {
+  const contentLengthHeader = request.headers.get("content-length");
+  if (contentLengthHeader) {
+    const declared = Number(contentLengthHeader);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      return null;
+    }
+  }
+  const text = await request.text();
+  if (new TextEncoder().encode(text).byteLength > maxBytes) {
+    return null;
+  }
+  return text;
+}
+
+export function sanitizeHttpsUrl(
+  raw: string | null | undefined,
+  allowedHosts: readonly string[],
+): string | null {
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol !== "https:") return null;
+    if (!allowedHosts.includes(parsed.hostname)) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
 }
 
 export function isLocalHttp(request: Request): boolean {
@@ -162,13 +200,19 @@ export async function createSession(
   const rawToken = randomTokenBase64Url(32);
   const tokenHash = await sha256Hex(rawToken);
   const now = new Date();
+  const nowIso = now.toISOString();
   const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString();
+
+  // Opportunistically prune expired sessions so the sessions table stays bounded
+  await env.DB.prepare("DELETE FROM sessions WHERE expires_at <= ?")
+    .bind(nowIso)
+    .run();
 
   await env.DB.prepare(
     `INSERT INTO sessions (token_hash, user_id, expires_at, created_at)
      VALUES (?, ?, ?, ?)`,
   )
-    .bind(tokenHash, userId, expiresAt, now.toISOString())
+    .bind(tokenHash, userId, expiresAt, nowIso)
     .run();
 
   return rawToken;

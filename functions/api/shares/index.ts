@@ -9,6 +9,7 @@ import {
   MAX_CLOUD_WORKSPACE_BYTES,
   MAX_SHARES_PER_USER,
   randomTokenBase64Url,
+  readBoundedRequestText,
   verifyCsrfOrigin,
 } from "../../_lib/security";
 import type { PagesContext } from "../../_lib/types";
@@ -54,8 +55,8 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
   const user = await getAuthenticatedUser(ctx.request, ctx.env);
   if (!user) return jsonResponse({ error: "Authentication required" }, 401);
 
-  const rawBody = await ctx.request.text();
-  if (rawBody.length > MAX_CLOUD_WORKSPACE_BYTES) {
+  const rawBody = await readBoundedRequestText(ctx.request, MAX_CLOUD_WORKSPACE_BYTES);
+  if (rawBody === null) {
     return jsonResponse({ error: "Share payload exceeds 10 MB limit" }, 413);
   }
 

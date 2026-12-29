@@ -16,6 +16,7 @@ interface SidebarProps {
   onFiltersChange: (patch: Partial<TreeFiltersState>) => void;
   onClearFocus: () => void;
   onJumpToSim: (simId: string) => void;
+  onCloseMobile?: () => void;
 }
 
 export function Sidebar({
@@ -28,6 +29,7 @@ export function Sidebar({
   onFiltersChange,
   onClearFocus,
   onJumpToSim,
+  onCloseMobile,
 }: SidebarProps) {
   const allSims = useMemo(() => Object.values(workspace.save.sims), [workspace.save.sims]);
 
@@ -82,7 +84,24 @@ export function Sidebar({
   const focusSim = focusSimId ? workspace.save.sims[focusSimId] : null;
 
   return (
-    <aside className="flex h-full w-72 shrink-0 flex-col border-r border-brass-400/16 bg-velvet-900/85 backdrop-blur-sm">
+    <aside className="flex h-full w-[min(86vw,19rem)] shrink-0 flex-col border-r border-brass-400/16 bg-velvet-900/95 backdrop-blur-md lg:w-72 lg:bg-velvet-900/85">
+      {/* Mobile drawer header */}
+      {onCloseMobile && (
+        <div className="flex items-center justify-between border-b border-brass-400/14 px-3.5 py-2.5 lg:hidden">
+          <span className="font-display text-sm font-semibold text-parchment-50">
+            Search &amp; Filters
+          </span>
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close sidebar"
+            className="rounded-md p-1 text-parchment-400 hover:bg-velvet-800 hover:text-parchment-100"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
       {/* Search & Selectors */}
       <div className="border-b border-brass-400/14 p-3">
         <div className="relative">

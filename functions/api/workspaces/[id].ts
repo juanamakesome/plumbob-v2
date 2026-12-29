@@ -5,6 +5,7 @@ import {
   jsonResponse,
   MAX_CLOUD_WORKSPACE_BYTES,
   MAX_WORKSPACES_PER_USER,
+  readBoundedRequestText,
   verifyCsrfOrigin,
 } from "../../_lib/security";
 import type { PagesContext } from "../../_lib/types";
@@ -50,8 +51,8 @@ export async function onRequestPut(
   const id = ctx.params.id;
   if (!isValidWorkspaceId(id)) return jsonResponse({ error: "Invalid workspace ID" }, 400);
 
-  const rawBody = await ctx.request.text();
-  if (rawBody.length > MAX_CLOUD_WORKSPACE_BYTES) {
+  const rawBody = await readBoundedRequestText(ctx.request, MAX_CLOUD_WORKSPACE_BYTES);
+  if (rawBody === null) {
     return jsonResponse({ error: "Workspace exceeds 10 MB cloud sync limit" }, 413);
   }
 

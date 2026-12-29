@@ -10,7 +10,8 @@ const MAX_JSON_DEPTH = 32;
 const MAX_SIMS_PER_WORKSPACE = 25_000;
 const MAX_EDGES_PER_WORKSPACE = 100_000;
 const MAX_PORTRAITS_PER_WORKSPACE = 2_000;
-const SAFE_PORTRAIT_DATA_URL_RE = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/;
+const SAFE_PORTRAIT_DATA_URL_RE =
+  /^(?:data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+|\/demo-portraits\/[a-z0-9_-]+\.(?:jpg|jpeg|png|webp))$/;
 
 const LineageBadgeSchema = z.enum([
   "legacy_heir",

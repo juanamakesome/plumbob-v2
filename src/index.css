@@ -34,6 +34,278 @@
   --color-plumbob-600: #108f59;
 }
 
+:root {
+  --surface-card-top: rgba(27, 41, 36, 0.92);
+  --surface-card-bottom: rgba(16, 24, 21, 0.96);
+  --surface-plate-top: rgba(24, 37, 32, 0.94);
+  --surface-plate-bottom: rgba(13, 20, 17, 0.98);
+  --surface-highlight: rgba(242, 223, 185, 0.08);
+  --surface-shadow: rgba(0, 0, 0, 0.65);
+  --dot-grid-color: rgba(204, 168, 104, 0.14);
+}
+
+/* Ravenwood Midnight — Gothic plum & moonlight silver */
+:root[data-theme="ravenwood"] {
+  --color-velvet-950: #0c0913;
+  --color-velvet-900: #151021;
+  --color-velvet-850: #1c162b;
+  --color-velvet-800: #251d38;
+  --color-velvet-700: #352a4f;
+
+  --color-parchment-50: #f6f2fa;
+  --color-parchment-100: #eae2f2;
+  --color-parchment-200: #d1c4de;
+  --color-parchment-300: #ab9bbb;
+  --color-parchment-400: #857696;
+  --color-parchment-500: #615470;
+
+  --color-brass-200: #f0d7e8;
+  --color-brass-300: #dfb7d2;
+  --color-brass-400: #c994b8;
+  --color-brass-500: #a87197;
+  --color-brass-600: #7d4e6f;
+
+  --color-plumbob-200: #d6bcfa;
+  --color-plumbob-300: #b794f4;
+  --color-plumbob-400: #9f7aea;
+  --color-plumbob-500: #805ad5;
+  --color-plumbob-600: #6b46c1;
+
+  --surface-card-top: rgba(37, 29, 56, 0.92);
+  --surface-card-bottom: rgba(21, 16, 33, 0.96);
+  --surface-plate-top: rgba(31, 24, 48, 0.94);
+  --surface-plate-bottom: rgba(16, 12, 26, 0.98);
+  --surface-highlight: rgba(240, 215, 232, 0.09);
+  --dot-grid-color: rgba(201, 148, 184, 0.16);
+}
+
+/* Sulani Twilight — Deep ocean lagoon & sunlit gold */
+:root[data-theme="sulani"] {
+  --color-velvet-950: #071216;
+  --color-velvet-900: #0d1d24;
+  --color-velvet-850: #12262f;
+  --color-velvet-800: #18313d;
+  --color-velvet-700: #224454;
+
+  --color-parchment-50: #f6f7f2;
+  --color-parchment-100: #e8ede6;
+  --color-parchment-200: #cad6d0;
+  --color-parchment-300: #9db2b0;
+  --color-parchment-400: #728c8c;
+  --color-parchment-500: #526b6d;
+
+  --color-brass-200: #fae4bc;
+  --color-brass-300: #ecc889;
+  --color-brass-400: #d9ac62;
+  --color-brass-500: #bd8c42;
+  --color-brass-600: #91672b;
+
+  --color-plumbob-200: #99f6e4;
+  --color-plumbob-300: #5eead4;
+  --color-plumbob-400: #2dd4bf;
+  --color-plumbob-500: #14b8a6;
+  --color-plumbob-600: #0d9488;
+
+  --surface-card-top: rgba(24, 49, 61, 0.92);
+  --surface-card-bottom: rgba(13, 29, 36, 0.96);
+  --surface-plate-top: rgba(19, 40, 50, 0.94);
+  --surface-plate-bottom: rgba(9, 21, 27, 0.98);
+  --surface-highlight: rgba(250, 228, 188, 0.09);
+  --dot-grid-color: rgba(217, 172, 98, 0.15);
+}
+
+/* Cottage Parchment — Warm light archival scrapbook */
+:root[data-theme="parchment"] {
+  --color-velvet-950: #f5efe2;
+  --color-velvet-900: #eee5d3;
+  --color-velvet-850: #e7dcc7;
+  --color-velvet-800: #dfd1b8;
+  --color-velvet-700: #cbbba0;
+
+  --color-parchment-50: #1f1a14;
+  --color-parchment-100: #2c241b;
+  --color-parchment-200: #42372a;
+  --color-parchment-300: #5c4f3e;
+  --color-parchment-400: #786956;
+  --color-parchment-500: #948470;
+
+  --color-brass-200: #6b4b1e;
+  --color-brass-300: #855e28;
+  --color-brass-400: #9e7336;
+  --color-brass-500: #b58847;
+  --color-brass-600: #cfa565;
+
+  --color-plumbob-200: #0d5e3b;
+  --color-plumbob-300: #117549;
+  --color-plumbob-400: #168f5a;
+  --color-plumbob-500: #1aa367;
+  --color-plumbob-600: #1f7a51;
+
+  --surface-card-top: rgba(252, 248, 239, 0.96);
+  --surface-card-bottom: rgba(242, 234, 218, 0.98);
+  --surface-plate-top: rgba(250, 245, 234, 0.96);
+  --surface-plate-bottom: rgba(238, 229, 211, 0.98);
+  --surface-highlight: rgba(255, 255, 255, 0.75);
+  --surface-shadow: rgba(66, 51, 32, 0.16);
+  --dot-grid-color: rgba(133, 94, 40, 0.18);
+}
+
+/* Cobalt & Amber — Color-blind safe dark (Okabe-Ito blue/amber, high contrast) */
+:root[data-theme="cb-dark"] {
+  --color-velvet-950: #090e17;
+  --color-velvet-900: #101826;
+  --color-velvet-850: #162133;
+  --color-velvet-800: #1d2b42;
+  --color-velvet-700: #2a3e5e;
+
+  --color-parchment-50: #f8fafc;
+  --color-parchment-100: #e8eef5;
+  --color-parchment-200: #cbd5e1;
+  --color-parchment-300: #9fb0c7;
+  --color-parchment-400: #7c90ab;
+  --color-parchment-500: #5c708a;
+
+  --color-brass-200: #fde293;
+  --color-brass-300: #f6c244;
+  --color-brass-400: #e69f00;
+  --color-brass-500: #c48400;
+  --color-brass-600: #966400;
+
+  --color-plumbob-200: #bae6fd;
+  --color-plumbob-300: #7dd3fc;
+  --color-plumbob-400: #56b4e9;
+  --color-plumbob-500: #2b95d6;
+  --color-plumbob-600: #0072b2;
+
+  --surface-card-top: rgba(29, 43, 66, 0.94);
+  --surface-card-bottom: rgba(16, 24, 38, 0.97);
+  --surface-plate-top: rgba(22, 33, 51, 0.95);
+  --surface-plate-bottom: rgba(12, 19, 31, 0.98);
+  --surface-highlight: rgba(186, 230, 253, 0.1);
+  --surface-shadow: rgba(0, 0, 0, 0.72);
+  --dot-grid-color: rgba(230, 159, 0, 0.16);
+}
+
+/* Blueprint Ivory — Color-blind safe light (Okabe-Ito royal blue/vermilion) */
+:root[data-theme="cb-light"] {
+  --color-velvet-950: #f7f8fa;
+  --color-velvet-900: #eef1f6;
+  --color-velvet-850: #e4e9f0;
+  --color-velvet-800: #d7dfe9;
+  --color-velvet-700: #bcc8d8;
+
+  --color-parchment-50: #0f172a;
+  --color-parchment-100: #1e293b;
+  --color-parchment-200: #334155;
+  --color-parchment-300: #475569;
+  --color-parchment-400: #64748b;
+  --color-parchment-500: #7c8da3;
+
+  --color-brass-200: #9a3e00;
+  --color-brass-300: #b84d00;
+  --color-brass-400: #d55e00;
+  --color-brass-500: #e07624;
+  --color-brass-600: #e89452;
+
+  --color-plumbob-200: #004e7a;
+  --color-plumbob-300: #006096;
+  --color-plumbob-400: #0072b2;
+  --color-plumbob-500: #1c88c4;
+  --color-plumbob-600: #3b9ed6;
+
+  --surface-card-top: rgba(255, 255, 255, 0.98);
+  --surface-card-bottom: rgba(241, 245, 249, 0.98);
+  --surface-plate-top: rgba(255, 255, 255, 0.97);
+  --surface-plate-bottom: rgba(238, 242, 247, 0.98);
+  --surface-highlight: rgba(255, 255, 255, 0.85);
+  --surface-shadow: rgba(15, 23, 42, 0.14);
+  --dot-grid-color: rgba(0, 114, 178, 0.16);
+}
+
+/* High-contrast badge & semantic text overrides for light themes (Cottage Parchment & Blueprint Ivory) */
+:root[data-theme="parchment"] .text-rose-200,
+:root[data-theme="cb-light"] .text-rose-200,
+:root[data-theme="parchment"] .text-rose-300,
+:root[data-theme="cb-light"] .text-rose-300 {
+  color: #9f1239;
+}
+
+:root[data-theme="parchment"] .text-violet-200,
+:root[data-theme="cb-light"] .text-violet-200,
+:root[data-theme="parchment"] .text-violet-300,
+:root[data-theme="cb-light"] .text-violet-300 {
+  color: #5b21b6;
+}
+
+:root[data-theme="parchment"] .text-cyan-200,
+:root[data-theme="cb-light"] .text-cyan-200,
+:root[data-theme="parchment"] .text-cyan-300,
+:root[data-theme="cb-light"] .text-cyan-300 {
+  color: #155e75;
+}
+
+:root[data-theme="parchment"] .text-orange-200,
+:root[data-theme="cb-light"] .text-orange-200 {
+  color: #9a3412;
+}
+
+:root[data-theme="parchment"] .text-lime-200,
+:root[data-theme="cb-light"] .text-lime-200 {
+  color: #3f6212;
+}
+
+:root[data-theme="parchment"] .text-sky-200,
+:root[data-theme="cb-light"] .text-sky-200,
+:root[data-theme="parchment"] .text-sky-300,
+:root[data-theme="cb-light"] .text-sky-300 {
+  color: #075985;
+}
+
+:root[data-theme="parchment"] .text-slate-200,
+:root[data-theme="cb-light"] .text-slate-200 {
+  color: #334155;
+}
+
+:root[data-theme="parchment"] .text-green-200,
+:root[data-theme="cb-light"] .text-green-200,
+:root[data-theme="parchment"] .text-emerald-200,
+:root[data-theme="cb-light"] .text-emerald-200,
+:root[data-theme="parchment"] .text-emerald-300,
+:root[data-theme="cb-light"] .text-emerald-300 {
+  color: #065f46;
+}
+
+:root[data-theme="parchment"] .text-amber-200,
+:root[data-theme="cb-light"] .text-amber-200,
+:root[data-theme="parchment"] .text-amber-300,
+:root[data-theme="cb-light"] .text-amber-300 {
+  color: #92400e;
+}
+
+:root[data-theme="parchment"] .text-teal-200,
+:root[data-theme="cb-light"] .text-teal-200 {
+  color: #115e59;
+}
+
+:root[data-theme="parchment"] .text-zinc-200,
+:root[data-theme="cb-light"] .text-zinc-200,
+:root[data-theme="parchment"] .text-stone-300,
+:root[data-theme="cb-light"] .text-stone-300 {
+  color: #3f3f46;
+}
+
+:root[data-theme="parchment"] .text-fuchsia-200,
+:root[data-theme="cb-light"] .text-fuchsia-200,
+:root[data-theme="parchment"] .text-purple-300,
+:root[data-theme="cb-light"] .text-purple-300 {
+  color: #6b21a8;
+}
+
+:root[data-theme="parchment"] .text-indigo-100,
+:root[data-theme="cb-light"] .text-indigo-100 {
+  color: #3730a3;
+}
+
 @layer base {
   html,
   body {
@@ -156,6 +428,59 @@
   }
 }
 
+@keyframes compass-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes compass-spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes shimmer-sweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+@keyframes node-bloom {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.4;
+  }
+  65% {
+    transform: scale(1.16);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes drop-ripple {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1.38);
+    opacity: 0;
+  }
+}
+
 .animate-plumbob-float {
   animation: plumbob-float 4.2s ease-in-out infinite, plumbob-glow 4.2s ease-in-out infinite;
 }
@@ -184,16 +509,60 @@
   animation: edge-flow 1.4s linear infinite;
 }
 
+.animate-compass-spin {
+  animation: compass-spin 18s linear infinite;
+}
+
+.animate-compass-spin-reverse {
+  animation: compass-spin-reverse 26s linear infinite;
+}
+
+.animate-shimmer-sweep {
+  animation: shimmer-sweep 1.7s ease-in-out infinite;
+}
+
+.animate-node-bloom {
+  animation: node-bloom 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-drop-ripple {
+  animation: drop-ripple 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
 /* Velvet heirloom card sheen */
 .heirloom-surface {
-  background: linear-gradient(180deg, rgba(27, 41, 36, 0.92) 0%, rgba(16, 24, 21, 0.96) 100%);
+  background: linear-gradient(180deg, var(--surface-card-top) 0%, var(--surface-card-bottom) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(242, 223, 185, 0.08),
-    0 8px 24px -12px rgba(0, 0, 0, 0.65);
+    inset 0 1px 0 var(--surface-highlight),
+    0 8px 24px -12px var(--surface-shadow);
 }
 
 .brass-hairline {
   border-color: rgba(204, 168, 104, 0.22);
+}
+
+/* Archival heirloom scrapbook surfaces */
+.scrapbook-plate {
+  background: linear-gradient(165deg, var(--surface-plate-top) 0%, var(--surface-plate-bottom) 100%);
+  box-shadow:
+    inset 0 1px 0 var(--surface-highlight),
+    0 14px 36px -18px var(--surface-shadow);
+}
+
+.archival-dot-grid {
+  background-image: radial-gradient(var(--dot-grid-color) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+.vellum-tape {
+  background: linear-gradient(
+    90deg,
+    rgba(242, 223, 185, 0.12) 0%,
+    rgba(242, 223, 185, 0.22) 50%,
+    rgba(242, 223, 185, 0.1) 100%
+  );
+  border: 1px solid rgba(242, 223, 185, 0.18);
+  backdrop-filter: blur(2px);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -203,7 +572,12 @@
   .animate-toast-in,
   .animate-roll-pop,
   .animate-popover-in,
-  .animate-edge-flow {
+  .animate-edge-flow,
+  .animate-compass-spin,
+  .animate-compass-spin-reverse,
+  .animate-shimmer-sweep,
+  .animate-node-bloom,
+  .animate-drop-ripple {
     animation: none !important;
   }
 }

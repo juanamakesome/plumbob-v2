@@ -8,6 +8,7 @@ import {
   OAUTH_STATE_COOKIE_NAME,
   parseCookies,
   randomTokenBase64Url,
+  sanitizeHttpsUrl,
   SESSION_COOKIE_NAME,
   SESSION_TTL_SECONDS,
 } from "../../../_lib/security";
@@ -103,7 +104,10 @@ export async function onRequestGet(
       providerUserId = profile.id;
       displayName = (profile.global_name || profile.username || "Simmer").slice(0, 80);
       avatarUrl = profile.avatar
-        ? `https://cdn.discordapp.com/avatars/${encodeURIComponent(profile.id)}/${encodeURIComponent(profile.avatar)}.png?size=64`
+        ? sanitizeHttpsUrl(
+            `https://cdn.discordapp.com/avatars/${encodeURIComponent(profile.id)}/${encodeURIComponent(profile.avatar)}.png?size=64`,
+            ["cdn.discordapp.com"],
+          )
         : null;
     } else {
       if (!ctx.env.GOOGLE_CLIENT_ID || !ctx.env.GOOGLE_CLIENT_SECRET) {
@@ -136,7 +140,7 @@ export async function onRequestGet(
       };
       providerUserId = profile.sub;
       displayName = (profile.name || "Simmer").slice(0, 80);
-      avatarUrl = profile.picture ?? null;
+      avatarUrl = sanitizeHttpsUrl(profile.picture, ["lh3.googleusercontent.com"]);
     }
   } catch {
     return redirectError(origin, ctx.request, "oauth_error");

@@ -1,0 +1,33 @@
+# Plumbob Lineage
+
+> Free, local-first Sims 4 `.save` family tree scrapbook and second-monitor dynasty companion.
+
+Plumbob Lineage turns any Sims 4 `.save` file into an interactive heirloom family tree directly in your browser—with zero account required, zero file uploads, and zero manual data entry.
+
+- Website: https://plumboblineage.com
+- Live Demo: Interactive Ravencroft Dynasty built into the home page (no save file needed)
+- Cost: 100% free, fan-made, open-access web app (not affiliated with Electronic Arts or Maxis)
+
+## Core Capabilities
+
+- **Instant Local `.save` Parsing**: Drag and drop `Slot_XXXXXXXX.save` files from `Documents/Electronic Arts/The Sims 4/saves/`. All binary DBPF and Protobuf parsing happens client-side inside a Web Worker; `.save` files never leave your device.
+- **Live Save-Folder Watcher**: Point the Chromium File System Access API at your `saves/` folder for live second-monitor updates while you play.
+- **Culled Ancestor Archiving**: Snapshots and preserves deceased or game-culled ancestors across save reloads so multi-generation dynasties never lose history.
+- **Complex Family Graph Layouts**: Native support for multi-partner households, half-siblings, step-families, occult lineages (Vampires, Spellcasters, Werewolves, Mermaids, Aliens, Fairies), and *Life & Death* reincarnation/rebirth arcs.
+- **Heirloom Scrapbook & Lore Tools**: Lock custom lore notes, paste and crop portraits (`Ctrl+V`), track milestones, and follow legacy challenges (Not So Berry, Legacy, 100 Baby, Decade, custom rules).
+- **Spoiler-Free Public Sharing & Exports**: Export high-resolution portrait recap cards, JSON backups, or optional spoiler-free share links that strip secret-in-lore and hidden-spoiler edges server-side.
+- **Themes & Accessibility**: 6 live themes including Heirloom Velvet, Ravenwood Midnight, Sulani Twilight, Cottage Parchment, plus two Okabe-Ito color-blind-safe palettes (Cobalt & Amber dark, Blueprint Ivory light) and mobile pinch-to-zoom support.
+
+## Key Pages
+
+- [Home & Instant Save Dropzone](https://plumboblineage.com/): Launch the app, drop a `.save` file, or open the interactive Ravencroft demo dynasty.
+- [User Guide & FAQ](https://plumboblineage.com/guide): Step-by-step instructions for finding Sims 4 `.save` files on Windows and macOS, watching the `saves/` folder, cropping portraits, and exporting.
+- [About & Changelog](https://plumboblineage.com/about): Project philosophy, local-first architecture, and v2.0 release notes.
+- [Privacy Policy](https://plumboblineage.com/privacy): Local-first data guarantees, optional Discord/Google cloud sync details, and data deletion.
+- [Terms of Service](https://plumboblineage.com/terms): Usage terms and EA/Maxis fan-project trademark notice.
+
+## Frequently Asked Questions
+
+- **Does Plumbob Lineage upload my Sims 4 `.save` file?** No. Save parsing runs entirely in your browser and stores workspaces in local IndexedDB. Cloud sync is optional.
+- **Is it a replacement for The Plum Tree App?** Yes—unlike manual-only tree builders, Plumbob Lineage reads your `.save` file directly so you don't have to type every Sim, trait, career, or relationship by hand, while still letting you edit lore, add custom notes, and pin portraits.
+- **Does it work on mobile and tablets?** Yes. You can browse shared trees or the demo with touch pan and two-finger pinch-to-zoom, collapsible filters, and slide-over Sim inspector sheets.

@@ -2,8 +2,11 @@ import "@fontsource-variable/fraunces";
 import "@fontsource-variable/plus-jakarta-sans";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { applyTheme, getSavedTheme } from "@/ui/ThemeSwitcher";
 import { App } from "./App";
 import "./index.css";
+
+applyTheme(getSavedTheme());
 
 const rootEl = document.getElementById("root");
 if (!rootEl) {

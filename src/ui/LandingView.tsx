@@ -1,10 +1,27 @@
-// Clean, no-fluff local workspace launcher.
-// Drop a .save file, open a recent local tree, restore JSON, or load the demo.
+// Heirloom Velvet & Brass Editorial Scrapbook landing page.
+// Keeps the instant .save dropzone front-and-center while showcasing
+// real visual previews, feature hero cards, how-it-works steps, and the demo dynasty.
 
-import { Database, FolderOpen, Trash2, Upload } from "lucide-react";
+import {
+  ArrowRight,
+  BookOpen,
+  Camera,
+  Database,
+  FolderOpen,
+  FolderSync,
+  GitBranch,
+  History,
+  ImageDown,
+  Lock,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { useState } from "react";
 import type { SaveProfile } from "@/model/types";
-import { PlumbobMark } from "@/ui/PlumbobMark";
+import { SaveCompileStage } from "@/ui/SaveCompileStage";
+import { BrassPhotoCorners, type PublicRoute } from "@/ui/SiteShell";
 
 interface LandingViewProps {
   savedProfiles: SaveProfile[];
@@ -15,7 +32,113 @@ interface LandingViewProps {
   onLoadDemo: () => void;
   onOpenSaved: (id: string) => void;
   onDeleteSaved: (id: string) => void;
+  onNavigate: (path: PublicRoute) => void;
 }
+
+const FEATURE_CARDS = [
+  {
+    stamp: "01 · LOCAL PARSER",
+    title: "Reads .save files in your browser",
+    description:
+      "Decodes Sims 4 DBPF binary saves inside a local Web Worker. Your save never touches a server and no login is required.",
+    icon: Lock,
+    accent: "text-plumbob-300",
+    tag: "Zero uploads",
+  },
+  {
+    stamp: "02 · LINEAGE CANVAS",
+    title: "Multi-partner hubs & rebirth arcs",
+    description:
+      "Cleanly separates spouses, exes, and secret affairs into distinct pairing hubs—plus native Life & Death soul rebirth links.",
+    icon: GitBranch,
+    accent: "text-brass-300",
+    tag: "Life & Death ready",
+  },
+  {
+    stamp: "03 · ARCHIVAL MEMORY",
+    title: "Preserve culled ancestors",
+    description:
+      "When EA purges older ghosts from your save, Plumbob Lineage keeps their cards, portraits, traits, and lore intact across re-imports.",
+    icon: History,
+    accent: "text-plumbob-300",
+    tag: "Anti-culling",
+  },
+  {
+    stamp: "04 · SECOND MONITOR",
+    title: "Chronicle, Challenges & RNG",
+    description:
+      "Watch your saves/ folder for automatic 'Since You Last Played' diffs, track 10-gen Legacy checklists, and roll heirs or traits.",
+    icon: BookOpen,
+    accent: "text-brass-300",
+    tag: "Auto-syncs locally",
+  },
+  {
+    stamp: "05 · PORTRAIT ALBUM",
+    title: "Ctrl+V screenshot face cropper",
+    description:
+      "Copy any in-game screenshot, press Ctrl+V on a Sim card, frame their face, and store crisp WebP heirloom portraits offline.",
+    icon: Camera,
+    accent: "text-plumbob-300",
+    tag: "WebP IndexedDB",
+  },
+  {
+    stamp: "06 · SHARE & EXPORT",
+    title: "Spoiler-free links & Recap PNGs",
+    description:
+      "Export 1200×630 Dynasty Recap cards, full JSON backups, GEDCOM 5.5.1 files, or public share links with secret lore stripped.",
+    icon: ImageDown,
+    accent: "text-brass-300",
+    tag: "GEDCOM + PNG",
+  },
+] as const;
+
+const STEPS = [
+  {
+    num: "I",
+    title: "Locate your Sims 4 save",
+    detail:
+      "Open Documents / Electronic Arts / The Sims 4 / saves and pick any Slot_*.save file (skip .ver backups).",
+    icon: FolderOpen,
+  },
+  {
+    num: "II",
+    title: "Drop it or watch the folder",
+    detail:
+      "Drag the file into the dropzone above, or click Watch Saves/ in Chrome/Edge to auto-update every time you save in-game.",
+    icon: FolderSync,
+  },
+  {
+    num: "III",
+    title: "Curate your heirloom album",
+    detail:
+      "Paste portraits, lock custom drama, track challenge goals, and export a Dynasty Recap card whenever a generation wraps.",
+    icon: Sparkles,
+  },
+] as const;
+
+const SHOWCASE_SIMS = [
+  {
+    name: "Elara Ravencroft",
+    meta: "Gen I · Spellcaster · Reborn",
+    badge: "Founder",
+    img: "/demo-portraits/elara.jpg",
+    tilt: "-rotate-2",
+  },
+  {
+    name: "Caleb Vatore",
+    meta: "Gen I · Vampire · Spouse",
+    badge: "Forgotten Hollow",
+    img: "/demo-portraits/caleb.jpg",
+    tilt: "rotate-2",
+  },
+  {
+    name: "Rowan Ravencroft",
+    meta: "Gen II · Legacy Heir",
+    badge: "Reaper · Lvl 7",
+    img: "/demo-portraits/rowan.jpg",
+    tilt: "-rotate-1",
+  },
+] as const;
 
 export function LandingView({
   savedProfiles,
@@ -26,6 +149,7 @@ export function LandingView({
   onLoadDemo,
   onOpenSaved,
   onDeleteSaved,
+  onNavigate,
 }: LandingViewProps) {
   const [dragOver, setDragOver] = useState(false);
 
@@ -39,172 +163,412 @@ export function LandingView({
   };
 
   return (
-    <div className="relative min-h-screen bg-velvet-950 text-parchment-100">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0"
-        style={{
-          background:
-            "radial-gradient(55% 40% at 50% 0%, rgba(51, 216, 142, 0.06) 0%, transparent 70%)",
-        }}
-      />
+    <div className="mx-auto max-w-6xl px-5 pt-10 pb-8 sm:px-8 sm:pt-14">
+      {/* HERO: Split Editorial Dropzone + Scrapbook Showcase */}
+      <section className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        {/* Left column: Headline + Immediate Dropzone */}
+        <div className="lg:col-span-6">
+          <div className="inline-flex items-center gap-2 rounded-full border border-brass-400/30 bg-velvet-900/90 px-3 py-1 text-[11px] font-medium text-brass-200">
+            <ShieldCheck className="h-3.5 w-3.5 text-plumbob-400" />
+            Local-first Sims 4 family tree scrapbook
+          </div>
 
-      <div className="relative mx-auto flex min-h-screen max-w-3xl flex-col justify-center px-6 py-12">
-        {/* Minimal brand header */}
-        <div className="flex items-center gap-2.5">
-          <PlumbobMark size="md" animated />
-          <span className="font-display text-xl font-semibold tracking-tight text-parchment-50">
-            Plumbob Lineage
-          </span>
+          <h1 className="font-display mt-5 text-4xl leading-[1.08] font-semibold tracking-tight text-parchment-50 sm:text-5xl">
+            Every generation, kept like an{" "}
+            <span className="text-plumbob-300">heirloom chronicle.</span>
+          </h1>
+
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-parchment-300 sm:text-[15px]">
+            Drop any <code className="rounded bg-velvet-800 px-1.5 py-0.5 font-mono text-xs text-plumbob-200">.save</code>{" "}
+            file to map multi-partner branches, preserve culled ancestors, paste portraits, and run
+            a second-monitor legacy companion—100% inside your browser.
+          </p>
+
+          {/* Tactile File Dropzone */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                setDragOver(false);
+              }
+            }}
+            onDrop={handleDrop}
+            className={`scrapbook-plate relative mt-7 overflow-hidden rounded-2xl border p-6 transition-all duration-200 ${
+              dragOver
+                ? "scale-[1.01] border-plumbob-400 bg-velvet-850/95 shadow-2xl shadow-plumbob-500/25"
+                : "border-brass-400/28 hover:border-brass-400/50"
+            }`}
+          >
+            <BrassPhotoCorners />
+
+            {/* Ambient emerald bloom on drag-over */}
+            {dragOver && !parsingState.active && (
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    "radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--color-plumbob-400) 18%, transparent), transparent 70%)",
+                }}
+              />
+            )}
+
+            {parsingState.active ? (
+              <SaveCompileStage step={parsingState.step} percent={parsingState.percent} />
+            ) : dragOver ? (
+              <div className="relative z-10 flex flex-col items-center justify-center py-3 text-center">
+                <div className="relative flex h-14 w-14 items-center justify-center">
+                  <span className="animate-drop-ripple pointer-events-none absolute inset-0 rounded-full border border-plumbob-400/60" />
+                  <span className="animate-compass-spin pointer-events-none absolute inset-0.5 rounded-full border border-dashed border-brass-300/60" />
+                  <svg
+                    viewBox="0 0 28 36"
+                    className="animate-plumbob-float h-8 w-6"
+                    aria-hidden="true"
+                  >
+                    <polygon points="14,1 2,18 14,35" fill="var(--color-plumbob-300)" />
+                    <polygon points="14,1 26,18 14,35" fill="var(--color-plumbob-500)" />
+                    <polygon points="14,1 9,18 14,35 19,18" fill="var(--color-plumbob-200)" fillOpacity="0.35" />
+                  </svg>
+                </div>
+                <p className="font-display mt-3 text-base font-semibold text-parchment-50">
+                  Release to unseal your chronicle
+                </p>
+                <p className="mt-1 font-mono text-[11px] text-plumbob-300">
+                  Parsed locally in your browser · Zero uploads
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+                <div className="flex items-start gap-3.5">
+                  <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-brass-400/30 bg-velvet-950/90 text-plumbob-300 shadow-inner">
+                    <Upload className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-parchment-50">
+                      Drop a <span className="text-plumbob-300">.save</span> or{" "}
+                      <span className="text-brass-200">.json</span> file
+                    </p>
+                    <p className="mt-1 text-xs text-parchment-400">
+                      <span className="font-mono text-[11px] text-parchment-300">
+                        Documents/Electronic Arts/The Sims 4/saves
+                      </span>
+                    </p>
+                  </div>
+                </div>
+
+                <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-plumbob-400 px-4 py-2.5 text-sm font-semibold text-velvet-950 shadow-lg shadow-plumbob-500/20 transition hover:bg-plumbob-300 active:scale-[0.98]">
+                  <FolderOpen className="h-4 w-4" />
+                  Choose Save
+                  <input
+                    type="file"
+                    accept=".save"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) onSelectSaveFile(file);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
+            )}
+
+            {error && (
+              <p className="mt-4 rounded-xl border border-rose-500/35 bg-rose-950/60 px-3 py-2 text-xs text-rose-200">
+                {error}
+              </p>
+            )}
+          </div>
+
+          {/* Secondary actions */}
+          <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-parchment-400">
+            <button
+              type="button"
+              onClick={onLoadDemo}
+              className="inline-flex items-center gap-1.5 font-semibold text-plumbob-300 transition hover:text-plumbob-200"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Explore Ravencroft demo tree
+            </button>
+
+            <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-parchment-300 transition hover:text-parchment-50">
+              <Database className="h-3.5 w-3.5 text-brass-400/80" />
+              Restore JSON backup
+              <input
+                type="file"
+                accept=".json"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) onImportJsonFile(file);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={() => onNavigate("/guide")}
+              className="font-medium text-parchment-400 underline decoration-brass-400/30 underline-offset-4 transition hover:text-parchment-200"
+            >
+              Where are my saves?
+            </button>
+          </div>
         </div>
 
-        {/* Direct heading */}
-        <h1 className="font-display mt-6 text-3xl font-semibold tracking-tight text-parchment-50 sm:text-4xl">
-          Open a Sims 4 save.
-        </h1>
-        <p className="mt-2 max-w-xl text-sm text-parchment-300">
-          Reads <code className="rounded bg-velvet-800 px-1.5 py-0.5 text-xs text-plumbob-200">.save</code>{" "}
-          files directly in your browser. Nothing gets uploaded and no account is required.
-        </p>
+        {/* Right column: Curated Heirloom Scrapbook Visual Plate */}
+        <div className="lg:col-span-6">
+          <div className="scrapbook-plate archival-dot-grid relative overflow-hidden rounded-3xl border border-brass-400/28 p-5 sm:p-6">
+            <BrassPhotoCorners />
 
-        {/* Tactile file drop surface */}
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragOver(true);
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={handleDrop}
-          className={`heirloom-surface mt-7 rounded-2xl border p-8 transition-all duration-150 ${
-            dragOver
-              ? "border-plumbob-400 bg-velvet-850/90 shadow-2xl shadow-plumbob-500/15"
-              : "border-brass-400/22 hover:border-brass-400/40"
-          }`}
-        >
-          {parsingState.active ? (
-            <div className="py-4">
-              <div className="flex items-center justify-between text-xs text-plumbob-300">
-                <span className="truncate">{parsingState.step}</span>
-                <span className="ml-2 font-mono">{parsingState.percent}%</span>
+            {/* Subtle archival header bar */}
+            <div className="mb-4 flex items-center justify-between border-b border-brass-400/15 pb-3">
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-plumbob-400" />
+                <span className="font-mono text-[10px] tracking-widest text-brass-300 uppercase">
+                  Folio 01 · Ravencroft-Vatore Legacy
+                </span>
               </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-velvet-800">
-                <div
-                  className="h-full rounded-full bg-plumbob-400 transition-all duration-200"
-                  style={{ width: `${Math.max(8, parsingState.percent)}%` }}
-                />
-              </div>
+              <span className="rounded-full border border-brass-400/25 bg-velvet-950/80 px-2.5 py-0.5 font-mono text-[10px] text-parchment-300">
+                3 Generations
+              </span>
             </div>
-          ) : (
-            <div className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
-              <div className="flex items-start gap-3.5">
-                <div className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-brass-400/25 bg-velvet-950/80 text-plumbob-300">
-                  <Upload className="h-4 w-4" />
-                </div>
+
+            {/* Hero album artwork backdrop */}
+            <div className="relative overflow-hidden rounded-2xl border border-brass-400/25 bg-velvet-950">
+              <img
+                src="/media/hero-album.jpg"
+                alt="Heirloom velvet and brass family chronicle album"
+                className="h-52 w-full object-cover opacity-80 sm:h-60"
+              />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-velvet-950 via-velvet-950/35 to-transparent" />
+
+              {/* Archival caption overlaid cleanly on bottom-left */}
+              <div className="absolute right-4 bottom-3 left-4 flex items-end justify-between gap-3">
                 <div>
-                  <p className="text-sm font-semibold text-parchment-50">
-                    Drop a <span className="text-plumbob-300">.save</span> or{" "}
-                    <span className="text-brass-200">.json</span> file here
+                  <p className="font-mono text-[10px] tracking-wider text-brass-300 uppercase">
+                    Ravenwood · Glimmerbrook · Sulani
                   </p>
-                  <p className="mt-1 text-xs text-parchment-400">
-                    Usually in{" "}
-                    <span className="font-mono text-[11px] text-parchment-300">
-                      Documents/Electronic Arts/The Sims 4/saves
-                    </span>
+                  <p className="font-display text-lg font-semibold text-parchment-50">
+                    The Ravencroft Scrapbook
                   </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={onLoadDemo}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-plumbob-400/50 bg-velvet-950/85 px-3 py-1.5 text-[11px] font-semibold text-plumbob-200 backdrop-blur-sm transition hover:bg-plumbob-500/20"
+                >
+                  Open Demo
+                  <ArrowRight className="h-3 w-3" />
+                </button>
               </div>
-
-              <label className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-plumbob-400 px-4 py-2.5 text-sm font-semibold text-velvet-950 transition hover:bg-plumbob-300 active:scale-[0.98]">
-                <FolderOpen className="h-4 w-4" />
-                Choose File
-                <input
-                  type="file"
-                  accept=".save"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) onSelectSaveFile(file);
-                    e.target.value = "";
-                  }}
-                />
-              </label>
             </div>
-          )}
 
-          {error && (
-            <p className="mt-4 rounded-xl border border-rose-500/35 bg-rose-950/50 px-3 py-2 text-xs text-rose-200">
-              {error}
-            </p>
-          )}
+            {/* Pinned polaroid portrait strip */}
+            <div className="mt-5 grid grid-cols-3 gap-3">
+              {SHOWCASE_SIMS.map((sim) => (
+                <button
+                  key={sim.name}
+                  type="button"
+                  onClick={onLoadDemo}
+                  className={`group relative rounded-xl border border-brass-400/25 bg-velvet-900/95 p-2 text-left shadow-lg transition duration-200 hover:z-10 hover:rotate-0 hover:border-plumbob-400/60 hover:-translate-y-1 ${sim.tilt}`}
+                >
+                  {/* Vellum archival tape accent */}
+                  <span
+                    aria-hidden="true"
+                    className="vellum-tape pointer-events-none absolute -top-1.5 left-1/2 h-3 w-10 -translate-x-1/2 rounded-[2px]"
+                  />
+                  <div className="aspect-square overflow-hidden rounded-lg border border-brass-400/20 bg-velvet-950">
+                    <img
+                      src={sim.img}
+                      alt={sim.name}
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                  <p className="font-display mt-2 truncate text-xs font-semibold text-parchment-50">
+                    {sim.name}
+                  </p>
+                  <p className="truncate text-[10px] text-parchment-400">{sim.meta}</p>
+                  <span className="mt-1.5 inline-block rounded border border-brass-400/25 bg-brass-500/10 px-1.5 py-0.5 font-mono text-[9px] text-brass-200">
+                    {sim.badge}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* RECENT LOCAL TREES (for returning players) */}
+      {savedProfiles.length > 0 && (
+        <section className="mt-12">
+          <div className="flex items-center justify-between">
+            <h2 className="font-mono text-xs font-semibold tracking-widest text-brass-300 uppercase">
+              Your Saved Scrapbooks ({savedProfiles.length})
+            </h2>
+            <span className="text-[11px] text-parchment-400">Stored locally in IndexedDB</span>
+          </div>
+
+          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {savedProfiles.map((p) => (
+              <div
+                key={p.id}
+                onClick={() => onOpenSaved(p.id)}
+                className="heirloom-surface group relative flex cursor-pointer items-center justify-between rounded-xl border border-brass-400/22 px-4 py-3.5 transition hover:border-plumbob-400/50 hover:-translate-y-0.5"
+              >
+                <div className="min-w-0 pr-3">
+                  <p className="font-display truncate text-sm font-semibold text-parchment-50 group-hover:text-plumbob-200">
+                    {p.name}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-parchment-400">
+                    Slot {p.saveSlotId} · Updated {new Date(p.updatedAt).toLocaleDateString()}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  title="Delete local tree"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDeleteSaved(p.id);
+                  }}
+                  className="rounded-lg p-1.5 text-parchment-500 opacity-70 transition hover:bg-rose-950/60 hover:text-rose-300 group-hover:opacity-100"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* HERO FEATURE CARDS */}
+      <section className="mt-20">
+        <div className="max-w-2xl">
+          <p className="font-mono text-[11px] tracking-widest text-brass-300 uppercase">
+            Built for Long-Running Saves
+          </p>
+          <h2 className="font-display mt-2 text-2xl font-semibold tracking-tight text-parchment-50 sm:text-3xl">
+            Scrapbook charm, without the clutter.
+          </h2>
+          <p className="mt-2 text-sm text-parchment-300">
+            Designed around how Sims 4 legacies actually unfold—rotational households, occult
+            bloodlines, MCCC chaos, and ten generations of portraits.
+          </p>
         </div>
 
-        {/* Secondary actions row */}
-        <div className="mt-4 flex flex-wrap items-center gap-4 text-xs text-parchment-400">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURE_CARDS.map((card) => {
+            const Icon = card.icon;
+            return (
+              <article
+                key={card.title}
+                className="scrapbook-plate group relative flex flex-col justify-between rounded-2xl border border-brass-400/20 p-5 transition duration-200 hover:border-brass-400/45 hover:-translate-y-0.5"
+              >
+                <BrassPhotoCorners className="opacity-65 transition group-hover:opacity-100" />
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[10px] tracking-wider text-parchment-400 uppercase">
+                      {card.stamp}
+                    </span>
+                    <div
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg border border-brass-400/22 bg-velvet-950/90 ${card.accent}`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                  </div>
+                  <h3 className="font-display mt-4 text-lg font-semibold text-parchment-50">
+                    {card.title}
+                  </h3>
+                  <p className="mt-2 text-xs leading-relaxed text-parchment-300">
+                    {card.description}
+                  </p>
+                </div>
+
+                <div className="mt-5 pt-3 border-t border-brass-400/12">
+                  <span className="inline-block rounded-full border border-brass-400/20 bg-velvet-950/80 px-2.5 py-0.5 font-mono text-[10px] text-brass-200">
+                    {card.tag}
+                  </span>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* HOW IT WORKS 3-STEP STRIP */}
+      <section className="mt-20">
+        <div className="scrapbook-plate relative overflow-hidden rounded-3xl border border-brass-400/24 p-6 sm:p-9">
+          <BrassPhotoCorners />
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div>
+              <p className="font-mono text-[11px] tracking-widest text-plumbob-300 uppercase">
+                Three Minutes to Your First Tree
+              </p>
+              <h2 className="font-display mt-1.5 text-2xl font-semibold text-parchment-50">
+                How Plumbob Lineage works
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate("/guide")}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-brass-200 transition hover:text-plumbob-300"
+            >
+              Read the full Guide &amp; FAQ
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <div className="mt-7 grid gap-5 md:grid-cols-3">
+            {STEPS.map((step) => {
+              const Icon = step.icon;
+              return (
+                <div
+                  key={step.num}
+                  className="rounded-2xl border border-brass-400/16 bg-velvet-950/70 p-5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-display text-2xl font-semibold text-brass-300/80">
+                      {step.num}
+                    </span>
+                    <Icon className="h-4 w-4 text-plumbob-400" />
+                  </div>
+                  <h3 className="font-display mt-3 text-base font-semibold text-parchment-50">
+                    {step.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-parchment-400">
+                    {step.detail}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* FINAL DEMO CTA STRIP */}
+      <section className="mt-16">
+        <div className="flex flex-col items-start justify-between gap-6 rounded-2xl border border-plumbob-400/25 bg-gradient-to-r from-velvet-900 via-velvet-900 to-plumbob-600/12 p-6 sm:flex-row sm:items-center sm:p-8">
+          <div>
+            <h2 className="font-display text-xl font-semibold text-parchment-50 sm:text-2xl">
+              Not at your gaming PC right now?
+            </h2>
+            <p className="mt-1.5 max-w-xl text-xs leading-relaxed text-parchment-300 sm:text-sm">
+              Open the built-in Ravencroft-Vatore demo dynasty to test pairing hubs, rebirth arcs,
+              portrait cropping, Legacy checklists, and Recap PNG export immediately.
+            </p>
+          </div>
           <button
             type="button"
             onClick={onLoadDemo}
-            className="font-medium text-parchment-200 underline decoration-brass-400/40 underline-offset-4 transition hover:text-plumbob-300 hover:decoration-plumbob-400"
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-plumbob-400 px-5 py-3 text-sm font-semibold text-velvet-950 shadow-lg shadow-plumbob-500/20 transition hover:bg-plumbob-300 active:scale-[0.98]"
           >
-            Load demo tree
+            <Sparkles className="h-4 w-4" />
+            Open Demo Dynasty
           </button>
-
-          <span className="text-velvet-700">/</span>
-
-          <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-parchment-300 transition hover:text-parchment-50">
-            <Database className="h-3.5 w-3.5 text-brass-400/80" />
-            Import JSON backup
-            <input
-              type="file"
-              accept=".json"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) onImportJsonFile(file);
-                e.target.value = "";
-              }}
-            />
-          </label>
         </div>
-
-        {/* Recent local trees */}
-        {savedProfiles.length > 0 && (
-          <section className="mt-10">
-            <h2 className="text-xs font-semibold tracking-wider text-parchment-400 uppercase">
-              Recent trees ({savedProfiles.length})
-            </h2>
-
-            <div className="mt-2.5 divide-y divide-brass-400/12 overflow-hidden rounded-xl border border-brass-400/18 bg-velvet-900/75">
-              {savedProfiles.map((p) => (
-                <div
-                  key={p.id}
-                  onClick={() => onOpenSaved(p.id)}
-                  className="group flex cursor-pointer items-center justify-between px-4 py-3 transition hover:bg-velvet-800/80"
-                >
-                  <div className="min-w-0 pr-3">
-                    <p className="font-display truncate text-sm font-semibold text-parchment-50 group-hover:text-plumbob-200">
-                      {p.name}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-parchment-400">
-                      Slot {p.saveSlotId} · Updated {new Date(p.updatedAt).toLocaleDateString()}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    title="Delete local tree"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteSaved(p.id);
-                    }}
-                    className="rounded-lg p-1.5 text-parchment-500 opacity-0 transition hover:bg-rose-950/60 hover:text-rose-300 group-hover:opacity-100"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-      </div>
+      </section>
     </div>
   );
 }

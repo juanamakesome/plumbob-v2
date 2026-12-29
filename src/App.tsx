@@ -23,8 +23,28 @@ import { CloudShareModal } from "@/ui/CloudShareModal";
 import { CompanionPanel } from "@/ui/CompanionPanel";
 import { Header } from "@/ui/Header";
 import { LandingView } from "@/ui/LandingView";
+import { AboutPage } from "@/ui/pages/AboutPage";
+import { GuidePage } from "@/ui/pages/GuidePage";
+import { NotFoundPage } from "@/ui/pages/NotFoundPage";
+import { PrivacyPage } from "@/ui/pages/PrivacyPage";
+import { TermsPage } from "@/ui/pages/TermsPage";
+import { SaveCompileStage } from "@/ui/SaveCompileStage";
 import { Sidebar } from "@/ui/Sidebar";
 import { SimDrawer } from "@/ui/SimDrawer";
+import { BrassPhotoCorners, SiteShell, type PublicRoute } from "@/ui/SiteShell";
+
+function normalizePathname(raw: string): string {
+  const cleaned = raw.replace(/\/+$/, "");
+  return cleaned === "" ? "/" : cleaned;
+}
+
+const ROUTE_TITLES: Record<string, string> = {
+  "/": "Plumbob Lineage | Sims 4 Family Tree Scrapbook",
+  "/guide": "User Guide & FAQ | Plumbob Lineage",
+  "/about": "About & Changelog | Plumbob Lineage",
+  "/privacy": "Privacy Policy | Plumbob Lineage",
+  "/terms": "Terms of Service | Plumbob Lineage",
+};
 
 export function App() {
   const {
@@ -71,6 +91,7 @@ export function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [jumpTarget, setJumpTarget] = useState<{ id: string; seq: number } | null>(null);
   const [companionOpen, setCompanionOpen] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [cloudShareOpen, setCloudShareOpen] = useState(false);
   const [sharedWorkspace, setSharedWorkspace] = useState<{
     slug: string;
@@ -78,6 +99,7 @@ export function App() {
   } | null>(null);
   const [exportingRecap, setExportingRecap] = useState(false);
   const [watchingFileName, setWatchingFileName] = useState<string | null>(null);
+  const [pathname, setPathname] = useState<string>(() => normalizePathname(window.location.pathname));
 
   const watchHandleRef = useRef<FolderWatchHandle | null>(null);
   const folderWatchSupported = useMemo(() => isFolderWatchSupported(), []);
@@ -85,6 +107,26 @@ export function App() {
   useEffect(() => {
     void init();
   }, [init]);
+
+  // Sync browser back/forward navigation
+  useEffect(() => {
+    const onPopState = () => {
+      setPathname(normalizePathname(window.location.pathname));
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const handleNavigate = (nextPath: PublicRoute) => {
+    const normalized = normalizePathname(nextPath);
+    if (sharedWorkspace) setSharedWorkspace(null);
+    if (workspace) closeWorkspace();
+    if (normalized !== pathname || window.location.search) {
+      window.history.pushState({}, "", normalized);
+      setPathname(normalized);
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   // Handle ?share=<slug> read-only links and ?auth_error=... OAuth redirects
   useEffect(() => {
@@ -229,6 +271,15 @@ export function App() {
   const activeWorkspace = sharedWorkspace ? sharedWorkspace.workspace : workspace;
   const isReadOnlyShare = Boolean(sharedWorkspace);
 
+  // Dynamic document title based on active tree or current route
+  useEffect(() => {
+    if (activeWorkspace) {
+      document.title = `${activeWorkspace.profile.name} | Plumbob Lineage`;
+    } else {
+      document.title = ROUTE_TITLES[pathname] ?? "Page Not Found | Plumbob Lineage";
+    }
+  }, [activeWorkspace, pathname]);
+
   const collapsedSet = useMemo(
     () => new Set(activeWorkspace?.collapsedSimIds ?? []),
     [activeWorkspace?.collapsedSimIds],
@@ -251,17 +302,59 @@ export function App() {
   }, [activeWorkspace, filters, focusSimId, collapsedSet, isReadOnlyShare]);
 
   if (!activeWorkspace || !layout) {
+    const handleOpenDemo = () => {
+      if (pathname !== "/") {
+        window.history.pushState({}, "", "/");
+        setPathname("/");
+      }
+      void loadDemo().then(() => {
+        if (window.innerWidth >= 1024) {
+          selectSim("demo_elara");
+        }
+      });
+    };
+
+    let pageContent: React.ReactNode;
+    if (pathname === "/") {
+      pageContent = (
+        <LandingView
+          savedProfiles={savedProfiles}
+          parsingState={parsingState}
+          error={error}
+          onSelectSaveFile={(file) => void handleParseSaveFile(file)}
+          onImportJsonFile={(file) => void handleImportJsonFile(file)}
+          onLoadDemo={handleOpenDemo}
+          onOpenSaved={(id) => void openSavedWorkspace(id)}
+          onDeleteSaved={(id) => void deleteSavedWorkspace(id)}
+          onNavigate={handleNavigate}
+        />
+      );
+    } else if (pathname === "/guide") {
+      pageContent = <GuidePage onNavigate={handleNavigate} onLoadDemo={handleOpenDemo} />;
+    } else if (pathname === "/about") {
+      pageContent = <AboutPage onNavigate={handleNavigate} onLoadDemo={handleOpenDemo} />;
+    } else if (pathname === "/privacy") {
+      pageContent = <PrivacyPage onNavigate={handleNavigate} />;
+    } else if (pathname === "/terms") {
+      pageContent = <TermsPage onNavigate={handleNavigate} />;
+    } else {
+      pageContent = (
+        <NotFoundPage
+          path={pathname}
+          onNavigate={handleNavigate}
+          onLoadDemo={handleOpenDemo}
+        />
+      );
+    }
+
     return (
-      <LandingView
-        savedProfiles={savedProfiles}
-        parsingState={parsingState}
-        error={error}
-        onSelectSaveFile={(file) => void handleParseSaveFile(file)}
-        onImportJsonFile={(file) => void handleImportJsonFile(file)}
-        onLoadDemo={() => void loadDemo()}
-        onOpenSaved={(id) => void openSavedWorkspace(id)}
-        onDeleteSaved={(id) => void deleteSavedWorkspace(id)}
-      />
+      <SiteShell
+        currentPath={pathname}
+        onNavigate={handleNavigate}
+        onLoadDemo={handleOpenDemo}
+      >
+        {pageContent}
+      </SiteShell>
     );
   }
 
@@ -294,6 +387,7 @@ export function App() {
 
   const handleJumpToSim = (simId: string) => {
     selectSim(simId);
+    setMobileSidebarOpen(false);
     setJumpTarget((prev) => ({ id: simId, seq: (prev?.seq ?? 0) + 1 }));
   };
 
@@ -345,7 +439,7 @@ export function App() {
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-velvet-950 text-parchment-100">
+    <div className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-velvet-950 text-parchment-100">
       <Header
         workspace={activeWorkspace}
         visibleCount={layout.totalVisibleSims}
@@ -366,6 +460,7 @@ export function App() {
         onExportGedcom={handleExportGedcom}
         onOpenCloudShare={() => setCloudShareOpen(true)}
         onToggleCompanion={handleToggleCompanion}
+        onToggleMobileSidebar={() => setMobileSidebarOpen((v) => !v)}
       />
 
       {isReadOnlyShare && (
@@ -381,18 +476,32 @@ export function App() {
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <Sidebar
-          workspace={activeWorkspace}
-          selectedSimId={selectedSimId}
-          focusSimId={focusSimId}
-          searchQuery={searchQuery}
-          filters={filters}
-          onSearchChange={setSearchQuery}
-          onFiltersChange={setFilters}
-          onClearFocus={() => setFocusSim(null)}
-          onJumpToSim={handleJumpToSim}
-        />
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {/* Desktop docked sidebar / Mobile slide-over sidebar */}
+        {mobileSidebarOpen && (
+          <div
+            onClick={() => setMobileSidebarOpen(false)}
+            className="fixed inset-0 z-30 bg-black/55 backdrop-blur-[2px] lg:hidden"
+          />
+        )}
+        <div
+          className={`${
+            mobileSidebarOpen ? "fixed inset-y-0 left-0 z-40 flex" : "hidden"
+          } lg:static lg:z-auto lg:flex`}
+        >
+          <Sidebar
+            workspace={activeWorkspace}
+            selectedSimId={selectedSimId}
+            focusSimId={focusSimId}
+            searchQuery={searchQuery}
+            filters={filters}
+            onSearchChange={setSearchQuery}
+            onFiltersChange={setFilters}
+            onClearFocus={() => setFocusSim(null)}
+            onJumpToSim={handleJumpToSim}
+            onCloseMobile={() => setMobileSidebarOpen(false)}
+          />
+        </div>
 
         <main className="relative min-w-0 flex-1">
           <TreeCanvas
@@ -411,42 +520,74 @@ export function App() {
               {toast}
             </div>
           )}
+
+          {parsingState.active && (
+            <div className="absolute inset-0 z-40 flex items-center justify-center bg-velvet-950/75 p-4 backdrop-blur-sm">
+              <div className="animate-modal-in scrapbook-plate relative w-full max-w-md rounded-2xl border border-brass-400/35 p-5 shadow-2xl shadow-black/60">
+                <BrassPhotoCorners />
+                <p className="font-display mb-2 text-center text-sm font-semibold text-parchment-50">
+                  Weaving updated chronicle
+                </p>
+                <SaveCompileStage
+                  step={parsingState.step}
+                  percent={parsingState.percent}
+                  compact
+                />
+              </div>
+            </div>
+          )}
         </main>
 
         {selectedSim && (
-          <SimDrawer
-            workspace={activeWorkspace}
-            sim={selectedSim}
-            isFocused={focusSimId === selectedSim.simId}
-            onClose={() => selectSim(null)}
-            onFocus={setFocusSim}
-            onJumpToSim={handleJumpToSim}
-            onUpdateSim={isReadOnlyShare ? () => {} : updateSim}
-            onUpdateNote={isReadOnlyShare ? () => {} : updateSimNote}
-            onSetPortrait={isReadOnlyShare ? () => {} : setSimPortrait}
-            onSetRebirthNext={isReadOnlyShare ? () => {} : setRebirthNext}
-            onAddEdge={isReadOnlyShare ? () => {} : addEdge}
-            onUpdateEdge={isReadOnlyShare ? () => {} : updateEdge}
-            onDeleteEdge={isReadOnlyShare ? () => {} : deleteEdge}
-          />
+          <>
+            <div
+              onClick={() => selectSim(null)}
+              className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px] lg:hidden"
+            />
+            <div className="fixed inset-y-0 right-0 z-40 flex lg:static lg:z-auto">
+              <SimDrawer
+                workspace={activeWorkspace}
+                sim={selectedSim}
+                isFocused={focusSimId === selectedSim.simId}
+                onClose={() => selectSim(null)}
+                onFocus={setFocusSim}
+                onJumpToSim={handleJumpToSim}
+                onUpdateSim={isReadOnlyShare ? () => {} : updateSim}
+                onUpdateNote={isReadOnlyShare ? () => {} : updateSimNote}
+                onSetPortrait={isReadOnlyShare ? () => {} : setSimPortrait}
+                onSetRebirthNext={isReadOnlyShare ? () => {} : setRebirthNext}
+                onAddEdge={isReadOnlyShare ? () => {} : addEdge}
+                onUpdateEdge={isReadOnlyShare ? () => {} : updateEdge}
+                onDeleteEdge={isReadOnlyShare ? () => {} : deleteEdge}
+              />
+            </div>
+          </>
         )}
 
         {companionOpen && (
-          <CompanionPanel
-            workspace={activeWorkspace}
-            lastDiffSummary={lastDiffSummary}
-            selectedHouseholdId={filters.householdId}
-            onClose={() => setCompanionOpen(false)}
-            onJumpToSim={handleJumpToSim}
-            onCrownHeir={handleCrownHeir}
-            onAddEvent={isReadOnlyShare ? () => {} : addTimelineEvent}
-            onDeleteEvent={isReadOnlyShare ? () => {} : deleteTimelineEvent}
-            onSetChallengeRuleset={isReadOnlyShare ? () => {} : setChallengeRuleset}
-            onToggleChallengeGoal={isReadOnlyShare ? () => {} : toggleChallengeGoal}
-            onAddCustomGoal={isReadOnlyShare ? () => {} : addCustomChallengeGoal}
-            onToggleCustomGoal={isReadOnlyShare ? () => {} : toggleCustomChallengeGoal}
-            onDeleteCustomGoal={isReadOnlyShare ? () => {} : deleteCustomChallengeGoal}
-          />
+          <>
+            <div
+              onClick={() => setCompanionOpen(false)}
+              className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px] lg:hidden"
+            />
+            <div className="fixed inset-y-0 right-0 z-40 flex lg:static lg:z-auto">
+              <CompanionPanel
+                workspace={activeWorkspace}
+                lastDiffSummary={lastDiffSummary}
+                selectedHouseholdId={filters.householdId}
+                onClose={() => setCompanionOpen(false)}
+                onJumpToSim={handleJumpToSim}
+                onCrownHeir={handleCrownHeir}
+                onAddEvent={isReadOnlyShare ? () => {} : addTimelineEvent}
+                onDeleteEvent={isReadOnlyShare ? () => {} : deleteTimelineEvent}
+                onSetChallengeRuleset={isReadOnlyShare ? () => {} : setChallengeRuleset}
+                onToggleChallengeGoal={isReadOnlyShare ? () => {} : toggleChallengeGoal}
+                onAddCustomGoal={isReadOnlyShare ? () => {} : addCustomChallengeGoal}
+                onToggleCustomGoal={isReadOnlyShare ? () => {} : toggleCustomChallengeGoal}
+                onDeleteCustomGoal={isReadOnlyShare ? () => {} : deleteCustomChallengeGoal}
+              />
+            </div>
+          </>
         )}
       </div>
 

@@ -148,7 +148,7 @@ export function CompanionPanel({
   };
 
   return (
-    <aside className="animate-drawer-in flex w-88 shrink-0 flex-col border-l border-brass-400/18 bg-velvet-900/95 shadow-2xl shadow-black/40">
+    <aside className="animate-drawer-in flex h-full w-[min(94vw,24rem)] shrink-0 flex-col border-l border-brass-400/18 bg-velvet-900/98 shadow-2xl shadow-black/40 lg:w-88 lg:bg-velvet-900/95">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-brass-400/14 px-3.5 py-2.5">
         <div className="flex items-center gap-2">

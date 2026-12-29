@@ -15,6 +15,7 @@ interface SimCardProps {
   selected: boolean;
   hasChildren: boolean;
   onSelect: (simId: string) => void;
+  onDoubleClick?: (simId: string) => void;
   onToggleCollapse: (simId: string) => void;
   onFocus: (simId: string) => void;
 }
@@ -25,6 +26,7 @@ export function SimCard({
   selected,
   hasChildren,
   onSelect,
+  onDoubleClick,
   onToggleCollapse,
   onFocus,
 }: SimCardProps) {
@@ -47,6 +49,7 @@ export function SimCard({
 
   return (
     <div
+      data-sim-card="true"
       style={{
         left: node.x,
         top: node.y,
@@ -56,6 +59,10 @@ export function SimCard({
       onClick={(e) => {
         e.stopPropagation();
         onSelect(sim.simId);
+      }}
+      onDoubleClick={(e) => {
+        e.stopPropagation();
+        onDoubleClick?.(sim.simId);
       }}
       className={`heirloom-surface group absolute cursor-pointer select-none rounded-xl border p-2.5 text-left transition-all duration-150 hover:-translate-y-0.5 ${borderClass} ${
         isArchived ? "opacity-78" : ""

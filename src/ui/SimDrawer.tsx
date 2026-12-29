@@ -139,7 +139,7 @@ export function SimDrawer({
   };
 
   return (
-    <aside className="animate-drawer-in flex h-full w-96 shrink-0 flex-col border-l border-brass-400/18 bg-velvet-900/95 shadow-2xl shadow-black/40">
+    <aside className="animate-drawer-in flex h-full w-[min(94vw,24rem)] shrink-0 flex-col border-l border-brass-400/18 bg-velvet-900/98 shadow-2xl shadow-black/40 lg:w-96 lg:bg-velvet-900/95">
       {/* Header */}
       <div className="flex items-start justify-between border-b border-brass-400/14 p-4">
         <div className="flex min-w-0 flex-1 items-start gap-3 pr-2">
