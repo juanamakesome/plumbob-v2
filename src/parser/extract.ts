@@ -111,6 +111,23 @@ function decodeOccultMask(mask: number): string | null {
   return null;
 }
 
+function decodeExtendedSpecies(val: number | null): string | null {
+  // Sims 4 SimData.extended_species (field 57): 1=Human, 2=Dog, 3=Cat, 4=SmallDog, 5=Fox, 6=Horse
+  switch (val) {
+    case 2:
+    case 4:
+      return "dog";
+    case 3:
+      return "cat";
+    case 5:
+      return "fox";
+    case 6:
+      return "horse";
+    default:
+      return null;
+  }
+}
+
 function extractSims(sgd: RawSaveGameData, lookups: SimsLookups): Map<string, ExtractedSim> {
   const sims = new Map<string, ExtractedSim>();
 
@@ -160,7 +177,7 @@ function extractSims(sgd: RawSaveGameData, lookups: SimsLookups): Map<string, Ex
     }
 
     let occult: string | null = decodeOccultMask(raw.attributes?.occultTypes ?? 0);
-    let species: string | null = null;
+    let species: string | null = decodeExtendedSpecies(raw.extendedSpecies);
     const displayTraits: ExtractedTrait[] = [];
 
     if (raw.attributes) {
@@ -171,10 +188,12 @@ function extractSims(sgd: RawSaveGameData, lookups: SimsLookups): Map<string, Ex
         category: lookups.traits.get(tid)?.category,
       }));
 
-      for (const t of resolvedTraits) {
-        if (t.name && t.name in PET_SPECIES_MAP) {
-          species = PET_SPECIES_MAP[t.name]!;
-          break;
+      if (!species) {
+        for (const t of resolvedTraits) {
+          if (t.name && t.name in PET_SPECIES_MAP) {
+            species = PET_SPECIES_MAP[t.name]!;
+            break;
+          }
         }
       }
       for (const t of resolvedTraits) {
@@ -508,22 +527,30 @@ function filterByImportDepth(
   return { sims: kept, filtered: true };
 }
 
+const DIRECT_GENEALOGY_TYPES = new Set([
+  "RELATIONSHIP_MOTHER",
+  "RELATIONSHIP_FATHER",
+  "RELATIONSHIP_PARENT",
+  "RELATIONSHIP_SPOUSE",
+  "RELATIONSHIP_SIBLING",
+  "RELATIONSHIP_DESCENDANT",
+]);
+
 function addMissingReferenceStubs(sims: Map<string, ExtractedSim>): void {
   const stubs = new Set<string>();
   for (const sim of sims.values()) {
     for (const g of sim.genealogy) {
-      if (!sims.has(g.relatedSimId)) stubs.add(g.relatedSimId);
-    }
-    for (const r of sim.relationships) {
-      if (!sims.has(r.targetId)) stubs.add(r.targetId);
+      if (DIRECT_GENEALOGY_TYPES.has(g.relationType) && !sims.has(g.relatedSimId)) {
+        stubs.add(g.relatedSimId);
+      }
     }
   }
   for (const sid of stubs) {
     sims.set(sid, {
       simId: sid,
-      firstName: "",
-      lastName: "",
-      name: "Unknown Sim",
+      firstName: "Culled",
+      lastName: "Ancestor",
+      name: "Culled Ancestor",
       age: null,
       gender: null,
       householdId: null,
@@ -552,7 +579,7 @@ function addMissingReferenceStubs(sims: Map<string, ExtractedSim>): void {
 
 function buildFamilyGroups(
   sims: Map<string, ExtractedSim>,
-  households: Map<string, ExtractedHousehold>,
+  _households: Map<string, ExtractedHousehold>,
 ): string[][] {
   const parent = new Map<string, string>();
   const rank = new Map<string, number>();
@@ -586,29 +613,26 @@ function buildFamilyGroups(
     }
   };
 
-  for (const sid of sims.keys()) ensure(sid);
+  for (const [sid, sim] of sims.entries()) {
+    if (sim.species !== null) continue; // Keep pets out of genealogy family groups
+    ensure(sid);
+  }
 
   for (const [sid, sim] of sims.entries()) {
+    if (sim.species !== null) continue;
     for (const g of sim.genealogy) {
+      if (!DIRECT_GENEALOGY_TYPES.has(g.relationType)) continue;
+      const other = sims.get(g.relatedSimId);
+      if (!other || other.species !== null) continue;
       ensure(g.relatedSimId);
       union(sid, g.relatedSimId);
     }
-  }
-
-  for (const hh of households.values()) {
-    const active = hh.members.filter((m) => sims.has(m));
-    for (let i = 1; i < active.length; i++) {
-      union(active[0]!, active[i]!);
-    }
-  }
-
-  const familyPatterns = ["Family", "Parent", "Child", "Sibling", "Spouse", "Romantic"];
-  for (const [sid, sim] of sims.entries()) {
     for (const r of sim.relationships) {
-      if (r.decodedBits.some((label) => familyPatterns.some((p) => label.includes(p)))) {
-        ensure(r.targetId);
-        union(sid, r.targetId);
-      }
+      if (!r.decodedBits.some((b) => FAMILY_REL_BITS.has(b))) continue;
+      const other = sims.get(r.targetId);
+      if (!other || other.species !== null) continue;
+      ensure(r.targetId);
+      union(sid, r.targetId);
     }
   }
 

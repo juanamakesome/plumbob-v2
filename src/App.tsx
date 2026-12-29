@@ -43,6 +43,7 @@ export function App() {
     deleteEdge,
   } = useLineageStore();
 
+  const [importDepth, setImportDepth] = useState<1 | 2 | 3 | 4>(2);
   const [parsingState, setParsingState] = useState({ active: false, step: "", percent: 0 });
   const [error, setError] = useState<string | null>(null);
   const [jumpTarget, setJumpTarget] = useState<{ id: string; seq: number } | null>(null);
@@ -56,9 +57,14 @@ export function App() {
     setParsingState({ active: true, step: `Reading ${file.name}...`, percent: 5 });
     try {
       const buf = await file.arrayBuffer();
-      const extracted = await parseSaveInWorker(buf, file.name, (step, percent) => {
-        setParsingState({ active: true, step, percent });
-      });
+      const extracted = await parseSaveInWorker(
+        buf,
+        file.name,
+        (step, percent) => {
+          setParsingState({ active: true, step, percent });
+        },
+        { importDepth },
+      );
       await loadExtractedSave(extracted);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -89,6 +95,8 @@ export function App() {
       familyGroupIndex: filters.familyGroupIndex,
       hideMcccAutonomous: filters.hideMcccAutonomous,
       hideNpc: filters.hideNpc,
+      hidePets: filters.hidePets,
+      hideCulledStubs: filters.hideCulledStubs,
       hideSpoilers: filters.hideSpoilers,
       showSecretLore: filters.showSecretLore,
       focusSimId,
@@ -100,8 +108,10 @@ export function App() {
     return (
       <LandingView
         savedProfiles={savedProfiles}
+        importDepth={importDepth}
         parsingState={parsingState}
         error={error}
+        onImportDepthChange={setImportDepth}
         onSelectSaveFile={(file) => void handleParseSaveFile(file)}
         onImportJsonFile={(file) => void handleImportJsonFile(file)}
         onLoadDemo={() => void loadDemo()}

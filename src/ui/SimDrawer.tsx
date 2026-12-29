@@ -110,8 +110,20 @@ export function SimDrawer({
     <aside className="flex h-full w-96 shrink-0 flex-col border-l border-stone-800 bg-stone-900/95">
       {/* Header */}
       <div className="flex items-start justify-between border-b border-stone-800 p-4">
-        <div className="min-w-0">
-          <h2 className="truncate text-base font-bold text-stone-100">{sim.name}</h2>
+        <div className="min-w-0 flex-1 pr-2">
+          <input
+            type="text"
+            value={sim.name}
+            onChange={(e) => {
+              const name = e.target.value;
+              const parts = name.trim().split(/\s+/);
+              const firstName = parts[0] ?? "";
+              const lastName = parts.slice(1).join(" ");
+              onUpdateSim(sim.simId, { name, firstName, lastName });
+            }}
+            aria-label="Sim name"
+            className="w-full rounded-md border border-transparent bg-transparent px-1 -ml-1 text-base font-bold text-stone-100 hover:border-stone-700 focus:border-emerald-500 focus:bg-stone-950 focus:outline-none"
+          />
           <p className="mt-0.5 text-xs text-stone-400">
             {formatAgeLabel(sim.age)} · {formatGenderLabel(sim.gender)}
             {sim.occult ? ` · ${sim.occult}` : ""}

@@ -7,8 +7,10 @@ import type { SaveProfile } from "@/model/types";
 
 interface LandingViewProps {
   savedProfiles: SaveProfile[];
+  importDepth: 1 | 2 | 3 | 4;
   parsingState: { active: boolean; step: string; percent: number };
   error: string | null;
+  onImportDepthChange: (depth: 1 | 2 | 3 | 4) => void;
   onSelectSaveFile: (file: File) => void;
   onImportJsonFile: (file: File) => void;
   onLoadDemo: () => void;
@@ -18,8 +20,10 @@ interface LandingViewProps {
 
 export function LandingView({
   savedProfiles,
+  importDepth,
   parsingState,
   error,
+  onImportDepthChange,
   onSelectSaveFile,
   onImportJsonFile,
   onLoadDemo,
@@ -77,6 +81,20 @@ export function LandingView({
             Parsed 100% locally in your browser via a Web Worker. Your save file never leaves your
             machine — no account, no subscription, no uploads.
           </p>
+
+          {/* Import Scope Selector */}
+          <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-stone-800 bg-stone-950/80 px-3 py-1.5 text-xs">
+            <span className="text-stone-400">Import scope:</span>
+            <select
+              value={importDepth}
+              onChange={(e) => onImportDepthChange(Number(e.target.value) as 1 | 2 | 3 | 4)}
+              className="rounded-md bg-stone-900 px-2 py-0.5 font-medium text-emerald-300 focus:outline-none"
+            >
+              <option value={1}>Active Household Only</option>
+              <option value={2}>Played Families + Kin (Default)</option>
+              <option value={4}>Entire Save World (All Dynasties)</option>
+            </select>
+          </div>
 
           {parsingState.active ? (
             <div className="mx-auto mt-6 max-w-md">

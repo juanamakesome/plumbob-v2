@@ -145,6 +145,24 @@ export function Sidebar({
             />
           </label>
           <label className="flex cursor-pointer items-center justify-between text-stone-300">
+            <span>Hide Pets</span>
+            <input
+              type="checkbox"
+              checked={filters.hidePets}
+              onChange={(e) => onFiltersChange({ hidePets: e.target.checked })}
+              className="accent-emerald-500"
+            />
+          </label>
+          <label className="flex cursor-pointer items-center justify-between text-stone-300">
+            <span>Hide Culled Stubs</span>
+            <input
+              type="checkbox"
+              checked={filters.hideCulledStubs}
+              onChange={(e) => onFiltersChange({ hideCulledStubs: e.target.checked })}
+              className="accent-emerald-500"
+            />
+          </label>
+          <label className="flex cursor-pointer items-center justify-between text-stone-300">
             <span className="inline-flex items-center gap-1">
               <EyeOff className="h-3 w-3 text-stone-500" />
               Spoiler-Free Mode

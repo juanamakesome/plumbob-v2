@@ -24,6 +24,8 @@ export interface TreeFiltersState {
   familyGroupIndex: number | "all";
   hideMcccAutonomous: boolean;
   hideNpc: boolean;
+  hidePets: boolean;
+  hideCulledStubs: boolean;
   hideSpoilers: boolean;
   showSecretLore: boolean;
 }
@@ -68,6 +70,8 @@ const DEFAULT_FILTERS: TreeFiltersState = {
   familyGroupIndex: 0,
   hideMcccAutonomous: false,
   hideNpc: false,
+  hidePets: true,
+  hideCulledStubs: false,
   hideSpoilers: false,
   showSecretLore: true,
 };

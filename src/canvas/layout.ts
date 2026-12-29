@@ -19,6 +19,8 @@ export interface LayoutFilters {
   familyGroupIndex: number | "all";
   hideMcccAutonomous: boolean;
   hideNpc: boolean;
+  hidePets?: boolean;
+  hideCulledStubs?: boolean;
   hideSpoilers: boolean;
   showSecretLore: boolean;
   focusSimId: string | null;
@@ -186,6 +188,10 @@ export function computeTreeLayout(
     }
     if (filters.hideMcccAutonomous && sim.branchSource === "mccc_autonomous") continue;
     if (filters.hideNpc && sim.householdClassification === "npc") continue;
+    if (filters.hidePets && sim.species !== null) continue;
+    if (filters.hideCulledStubs && sim.status === "purged_from_save" && sim.name === "Culled Ancestor") {
+      continue;
+    }
     filteredIds.add(id);
   }
 
@@ -393,40 +399,18 @@ export function computeTreeLayout(
   const nodeX = new Map<string, number>();
   const nodeY = new Map<string, number>();
 
+  // Build partner-chains per generation once so we can sweep top-down & bottom-up
+  const rowChains = new Map<number, string[][]>();
   for (let g = 0; g <= maxGen; g++) {
     const rowIds = rows.get(g) ?? [];
-    if (rowIds.length === 0) continue;
-
-    // Desired X for each sim based on parents' average X (or name sort for Gen 0)
-    const desiredX = new Map<string, number>();
-    for (const id of rowIds) {
-      const pids = parentsOf.get(id) ?? [];
-      const placedParents = pids.filter((p) => nodeX.has(p));
-      if (placedParents.length > 0) {
-        const avg =
-          placedParents.reduce((sum, p) => sum + (nodeX.get(p) ?? 0), 0) / placedParents.length;
-        desiredX.set(id, avg);
-      } else {
-        desiredX.set(id, Number.POSITIVE_INFINITY);
-      }
-    }
-
-    // Group row into partner chains (e.g. [PartnerA, CoreSim, PartnerB]) so multi-partner
-    // sims sit in the middle of their partners instead of clumping.
     const visited = new Set<string>();
-    const chains: { members: string[]; sortKey: number }[] = [];
-
-    // Sort rowIds so sims with parents (bloodline members) are processed first
-    const sortedRow = [...rowIds].sort((a, b) => {
-      const da = desiredX.get(a) ?? Infinity;
-      const db = desiredX.get(b) ?? Infinity;
-      if (da !== db) return da - db;
-      return (save.sims[a]?.name ?? "").localeCompare(save.sims[b]?.name ?? "");
-    });
+    const chains: string[][] = [];
+    const sortedRow = [...rowIds].sort((a, b) =>
+      (save.sims[a]?.name ?? "").localeCompare(save.sims[b]?.name ?? ""),
+    );
 
     for (const id of sortedRow) {
       if (visited.has(id)) continue;
-      // Collect connected component of same-gen partners
       const comp: string[] = [];
       const q = [id];
       visited.add(id);
@@ -440,9 +424,6 @@ export function computeTreeLayout(
           }
         }
       }
-
-      // If a sim has 2+ partners, place that hub sim in the center of the chain:
-      // [partner1, centerSim, partner2, ...]
       let ordered = comp;
       if (comp.length >= 3) {
         const center = [...comp].sort(
@@ -453,51 +434,80 @@ export function computeTreeLayout(
         const right = others.slice(Math.ceil(others.length / 2));
         ordered = [...left, center, ...right];
       }
-
-      const finiteDesired = ordered
-        .map((m) => desiredX.get(m) ?? Infinity)
-        .filter((v) => Number.isFinite(v));
-      const sortKey =
-        finiteDesired.length > 0
-          ? finiteDesired.reduce((a, b) => a + b, 0) / finiteDesired.length
-          : Infinity;
-
-      chains.push({ members: ordered, sortKey });
+      chains.push(ordered);
     }
+    rowChains.set(g, chains);
+  }
 
-    chains.sort((a, b) => {
-      if (a.sortKey !== b.sortKey) return a.sortKey - b.sortKey;
-      const na = save.sims[a.members[0]!]?.name ?? "";
-      const nb = save.sims[b.members[0]!]?.name ?? "";
-      return na.localeCompare(nb);
+  const placeRow = (
+    g: number,
+    barycenterFn: (simId: string) => number | null,
+    pullTowardIdeal: boolean,
+  ) => {
+    const chains = rowChains.get(g) ?? [];
+    if (chains.length === 0) return;
+
+    const scored = chains.map((members, origIdx) => {
+      const vals = members
+        .map((m) => barycenterFn(m))
+        .filter((v): v is number => v !== null && Number.isFinite(v));
+      const sortKey =
+        vals.length > 0 ? vals.reduce((a, b) => a + b, 0) / vals.length : Number.POSITIVE_INFINITY;
+      return { members, sortKey, origIdx };
     });
 
-    // Place chains left-to-right, pulling toward sortKey when space permits
+    scored.sort((a, b) => {
+      if (a.sortKey !== b.sortKey) return a.sortKey - b.sortKey;
+      return a.origIdx - b.origIdx;
+    });
+
+    rowChains.set(
+      g,
+      scored.map((s) => s.members),
+    );
+
     let cursorX = CANVAS_PAD_X;
     const y = CANVAS_PAD_Y + g * (CARD_HEIGHT + GENERATION_GAP);
-
-    for (const chain of chains) {
+    for (const item of scored) {
       const chainWidth =
-        chain.members.length * CARD_WIDTH + Math.max(0, chain.members.length - 1) * PARTNER_GAP;
-
+        item.members.length * CARD_WIDTH + Math.max(0, item.members.length - 1) * PARTNER_GAP;
       let startX = cursorX;
-      if (Number.isFinite(chain.sortKey)) {
-        const idealStart = chain.sortKey - chainWidth / 2 + CARD_WIDTH / 2;
-        if (idealStart > cursorX) {
-          startX = idealStart;
-        }
+      if (pullTowardIdeal && Number.isFinite(item.sortKey)) {
+        const idealStart = item.sortKey - chainWidth / 2;
+        if (idealStart > cursorX) startX = idealStart;
       }
-
-      for (let i = 0; i < chain.members.length; i++) {
-        const mId = chain.members[i]!;
-        const x = startX + i * (CARD_WIDTH + PARTNER_GAP);
-        nodeX.set(mId, x);
+      for (let i = 0; i < item.members.length; i++) {
+        const mId = item.members[i]!;
+        nodeX.set(mId, startX + i * (CARD_WIDTH + PARTNER_GAP));
         nodeY.set(mId, y);
       }
-
-      // Use tighter gap between siblings sharing a pairing group, wider gap between unrelated units
-      cursorX = startX + chainWidth + (chain.members.length > 1 ? UNIT_GAP : SIBLING_GAP + 20);
+      cursorX = startX + chainWidth + (item.members.length > 1 ? UNIT_GAP : SIBLING_GAP + 20);
     }
+  };
+
+  const parentBarycenter = (id: string): number | null => {
+    const pids = (parentsOf.get(id) ?? []).filter((p) => nodeX.has(p));
+    if (pids.length === 0) return null;
+    return pids.reduce((s, p) => s + (nodeX.get(p)! + CARD_WIDTH / 2), 0) / pids.length;
+  };
+
+  const childBarycenter = (id: string): number | null => {
+    const cids = (childrenOf.get(id) ?? []).filter((c) => nodeX.has(c));
+    if (cids.length === 0) return null;
+    return cids.reduce((s, c) => s + (nodeX.get(c)! + CARD_WIDTH / 2), 0) / cids.length;
+  };
+
+  // Pass 1: Initial top-down placement
+  for (let g = 0; g <= maxGen; g++) {
+    placeRow(g, parentBarycenter, false);
+  }
+  // Pass 2: Bottom-up barycenter sweep (pulls intermarried parent families adjacent)
+  for (let g = maxGen - 1; g >= 0; g--) {
+    placeRow(g, childBarycenter, false);
+  }
+  // Pass 3: Final top-down alignment with ideal centering
+  for (let g = 0; g <= maxGen; g++) {
+    placeRow(g, g === 0 ? childBarycenter : parentBarycenter, true);
   }
 
   // 5. Center rows horizontally relative to widest row if Gen 0 is narrower than descendants
