@@ -230,13 +230,22 @@ function layoutSingleComponent(
   originY: number,
 ): SubLayout {
   const activeParentEdges = allParentEdges.filter(
-    (e) => compIds.has(e.sourceSimId) && compIds.has(e.targetSimId),
+    (e) =>
+      e.sourceSimId !== e.targetSimId &&
+      compIds.has(e.sourceSimId) &&
+      compIds.has(e.targetSimId),
   );
   const activePartnerEdges = allPartnerEdges.filter(
-    (e) => compIds.has(e.sourceSimId) && compIds.has(e.targetSimId),
+    (e) =>
+      e.sourceSimId !== e.targetSimId &&
+      compIds.has(e.sourceSimId) &&
+      compIds.has(e.targetSimId),
   );
   const activeOtherEdges = allOtherEdges.filter(
-    (e) => compIds.has(e.sourceSimId) && compIds.has(e.targetSimId),
+    (e) =>
+      e.sourceSimId !== e.targetSimId &&
+      compIds.has(e.sourceSimId) &&
+      compIds.has(e.targetSimId),
   );
 
   const parentsOf = new Map<string, string[]>();
@@ -847,7 +856,7 @@ export function computeTreeLayout(
   const seenRebirth = new Set<string>();
   for (const node of allNodes) {
     const nextId = node.sim.rebirthNextSimId;
-    if (!nextId) continue;
+    if (!nextId || nextId === node.simId) continue;
     const target = nodeMap.get(nextId);
     if (!target) continue;
     const key = `${node.simId}->${nextId}`;

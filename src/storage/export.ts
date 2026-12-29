@@ -5,6 +5,140 @@ import { z } from "zod";
 import { isParentEdgeType, isPartnerEdgeType, makePairingGroupId, type LineageWorkspace } from "@/model/helpers";
 import { GENDER_FEMALE, GENDER_MALE } from "@/parser/constants";
 
+export const MAX_IMPORT_JSON_BYTES = 50 * 1024 * 1024; // 50 MB
+const MAX_JSON_DEPTH = 32;
+const MAX_SIMS_PER_WORKSPACE = 25_000;
+const MAX_EDGES_PER_WORKSPACE = 100_000;
+const MAX_PORTRAITS_PER_WORKSPACE = 2_000;
+const SAFE_PORTRAIT_DATA_URL_RE = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/;
+
+const LineageBadgeSchema = z.enum([
+  "legacy_heir",
+  "sulani_mana",
+  "grim_descendant",
+  "spellcaster_bloodline",
+  "father_winter",
+  "occult_custom",
+]);
+
+const ExtractedCareerSchema = z.object({
+  careerId: z.string().max(128).nullable(),
+  careerName: z.string().max(200).nullable(),
+  careerLevel: z.number().finite(),
+  currentLevel: z.number().finite(),
+  trackUid: z.number().finite().nullable(),
+  attendedWork: z.boolean(),
+  companyNameHash: z.string().max(128),
+  pendingPromotion: z.boolean(),
+  joinTime: z.string().max(128),
+});
+
+const ExtractedSimSchema = z.object({
+  simId: z.string().min(1).max(128),
+  firstName: z.string().max(200),
+  lastName: z.string().max(200),
+  name: z.string().max(400),
+  age: z.number().finite().nullable(),
+  gender: z.number().finite().nullable(),
+  householdId: z.string().max(128).nullable(),
+  householdName: z.string().max(200).nullable(),
+  householdClassification: z.enum(["active", "player", "npc"]),
+  worldId: z.number().finite().nullable(),
+  worldName: z.string().max(200).nullable(),
+  genealogy: z
+    .array(
+      z.object({
+        relatedSimId: z.string().max(128),
+        relationType: z.string().max(80),
+        relationTypeValue: z.number().finite(),
+      }),
+    )
+    .max(500)
+    .default([]),
+  relationships: z
+    .array(
+      z.object({
+        targetId: z.string().max(128),
+        value: z.number().finite().nullable(),
+        bits: z.array(z.string().max(128)).max(200).default([]),
+        decodedBits: z.array(z.string().max(128)).max(200).default([]),
+      }),
+    )
+    .max(1000)
+    .default([]),
+  traits: z
+    .array(z.object({ id: z.string().max(128), name: z.string().max(200) }))
+    .max(200)
+    .default([]),
+  skills: z
+    .array(
+      z.object({
+        skillId: z.string().max(128),
+        name: z.string().max(200),
+        level: z.number().finite(),
+        points: z.number().finite(),
+      }),
+    )
+    .max(200)
+    .default([]),
+  career: ExtractedCareerSchema.nullable().default(null),
+  careersExtra: z.array(ExtractedCareerSchema).max(20).optional(),
+  aspiration: z
+    .object({
+      aspirationId: z.string().max(128),
+      aspirationIdRaw: z.string().max(128),
+      name: z.string().max(200),
+    })
+    .nullable()
+    .default(null),
+  death: z
+    .object({
+      deathType: z.number().finite(),
+      deathTime: z.string().max(128),
+    })
+    .nullable()
+    .default(null),
+  occult: z.string().max(80).nullable().default(null),
+  species: z.string().max(80).nullable().default(null),
+  status: z
+    .enum([
+      "active",
+      "ghost_playable",
+      "deceased_archived",
+      "purged_from_save",
+      "offscreen_ancestor",
+    ])
+    .default("active"),
+  branchSource: z
+    .enum(["played_household", "rotational", "mccc_autonomous"])
+    .default("played_household"),
+  lineageBadges: z.array(LineageBadgeSchema).max(20).default([]),
+  rebirthPrevSimId: z.string().max(128).nullable().default(null),
+  rebirthNextSimId: z.string().max(128).nullable().default(null),
+  customTraits: z.array(z.string().max(120)).max(100).default([]),
+});
+
+const ExtractedHouseholdSchema = z.object({
+  householdId: z.string().min(1).max(128),
+  name: z.string().max(200).nullable(),
+  funds: z.string().max(64).nullable(),
+  members: z.array(z.string().max(128)).max(500).default([]),
+  classification: z.enum(["active", "player", "npc"]),
+  zoneId: z.string().max(128).nullable(),
+  hidden: z.boolean(),
+  worldId: z.number().finite().nullable(),
+  worldName: z.string().max(200).nullable(),
+});
+
+const ExtractedWorldSchema = z.object({
+  worldId: z.number().finite(),
+  name: z.string().max(200),
+  neighborhoodIds: z.array(z.string().max(128)).max(500).default([]),
+  householdIds: z.array(z.string().max(128)).max(5000).default([]),
+  zoneIds: z.array(z.string().max(128)).max(5000).default([]),
+  neighborhoodNames: z.record(z.string().max(128), z.string().max(200)).default({}),
+});
+
 const RelationshipEdgeSchema = z.object({
   id: z.string().min(1).max(200),
   sourceSimId: z.string().min(1).max(128),
@@ -63,42 +197,45 @@ const WorkspaceSchema = z.object({
   version: z.literal(2),
   profile: SaveProfileSchema,
   save: z.object({
-    saveFile: z.string(),
-    saveSlotId: z.string(),
-    slotName: z.string().nullable(),
-    timestamp: z.string().nullable(),
-    simCount: z.number(),
-    totalSimCount: z.number(),
-    householdCount: z.number(),
-    playedHouseholdCount: z.number(),
-    neighborhoodCount: z.number(),
-    zoneCount: z.number(),
-    simsWithGenealogy: z.number(),
-    totalRelations: z.number(),
-    familyGroupCount: z.number(),
+    saveFile: z.string().max(256),
+    saveSlotId: z.string().max(128),
+    slotName: z.string().max(200).nullable(),
+    timestamp: z.string().max(128).nullable(),
+    simCount: z.number().finite(),
+    totalSimCount: z.number().finite(),
+    householdCount: z.number().finite(),
+    playedHouseholdCount: z.number().finite(),
+    neighborhoodCount: z.number().finite(),
+    zoneCount: z.number().finite(),
+    simsWithGenealogy: z.number().finite(),
+    totalRelations: z.number().finite(),
+    familyGroupCount: z.number().finite(),
     filtered: z.boolean(),
-    sims: z.record(z.string(), z.any()),
-    households: z.record(z.string(), z.any()),
-    familyGroups: z.array(z.array(z.string())),
-    worlds: z.record(z.string(), z.any()),
+    sims: z
+      .record(z.string().max(128), ExtractedSimSchema)
+      .refine((r) => Object.keys(r).length <= MAX_SIMS_PER_WORKSPACE, "Too many Sims in backup"),
+    households: z.record(z.string().max(128), ExtractedHouseholdSchema),
+    familyGroups: z.array(z.array(z.string().max(128)).max(5000)).max(5000),
+    worlds: z.record(z.string().max(128), ExtractedWorldSchema),
   }),
-  edges: z.array(RelationshipEdgeSchema),
-  events: z.array(TimelineEventSchema),
-  collapsedSimIds: z.array(z.string()),
-  notes: z.record(z.string(), z.string()),
+  edges: z.array(RelationshipEdgeSchema).max(MAX_EDGES_PER_WORKSPACE),
+  events: z.array(TimelineEventSchema).max(1000),
+  collapsedSimIds: z.array(z.string().max(128)).max(MAX_SIMS_PER_WORKSPACE),
+  notes: z.record(z.string().max(128), z.string().max(20_000)),
   portraits: z
     .record(
-      z.string(),
+      z.string().max(128),
       z
         .string()
         .max(250_000)
         .refine(
-          (val) =>
-            val.startsWith("data:image/webp;base64,") ||
-            val.startsWith("data:image/jpeg;base64,") ||
-            val.startsWith("data:image/png;base64,"),
-          "Portrait must be a safe WebP/JPEG/PNG data URL",
+          (val) => SAFE_PORTRAIT_DATA_URL_RE.test(val),
+          "Portrait must be a safe base64 WebP/JPEG/PNG data URL",
         ),
+    )
+    .refine(
+      (r) => Object.keys(r).length <= MAX_PORTRAITS_PER_WORKSPACE,
+      "Too many portraits in backup",
     )
     .optional(),
   challengeProgress: z
@@ -120,13 +257,18 @@ const WorkspaceSchema = z.object({
 
 const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
-function sanitizeJsonObject(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(sanitizeJsonObject);
+function sanitizeJsonObject(value: unknown, depth = 0): unknown {
+  if (depth > MAX_JSON_DEPTH) {
+    throw new Error("JSON nesting depth exceeds security limit.");
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeJsonObject(item, depth + 1));
+  }
   if (value && typeof value === "object") {
     const clean: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
       if (DANGEROUS_KEYS.has(k)) continue;
-      clean[k] = sanitizeJsonObject(v);
+      clean[k] = sanitizeJsonObject(v, depth + 1);
     }
     return clean;
   }
@@ -138,22 +280,31 @@ export function serializeWorkspaceJson(workspace: LineageWorkspace): string {
 }
 
 export function parseWorkspaceJson(rawText: string): LineageWorkspace {
+  if (rawText.length > MAX_IMPORT_JSON_BYTES) {
+    throw new Error("Backup file exceeds the 50 MB size limit.");
+  }
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawText);
   } catch (err) {
     throw new Error(`Invalid JSON file: ${err instanceof Error ? err.message : String(err)}`);
   }
-  const safe = sanitizeJsonObject(parsed);
+  const safe = sanitizeJsonObject(parsed, 0);
   const result = WorkspaceSchema.safeParse(safe);
   if (!result.success) {
-    throw new Error(`Invalid Plumbob v2 backup: ${result.error.issues[0]?.message ?? "schema mismatch"}`);
+    const issue = result.error.issues[0];
+    const path = issue?.path?.length ? `${issue.path.join(".")}: ` : "";
+    throw new Error(`Invalid Plumbob v2 backup: ${path}${issue?.message ?? "schema mismatch"}`);
   }
   return result.data as LineageWorkspace;
 }
 
 function gedcomClean(text: string): string {
-  return text.replace(/[\r\n]+/g, " ").trim();
+  // Strip ASCII control chars & newlines so names/notes cannot inject fake GEDCOM tags
+  return text
+    .replace(/[\x00-\x1f\x7f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function exportWorkspaceGedcom(workspace: LineageWorkspace): string {
@@ -298,5 +449,5 @@ export function triggerFileDownload(content: string, fileName: string, mimeType:
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

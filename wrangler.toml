@@ -1,0 +1,12 @@
+name = "plumbob-lineage"
+compatibility_date = "2025-05-01"
+pages_build_output_dir = "dist"
+
+# Optional Cloudflare D1 database for Phase 4 cloud sync & public share links.
+# Create with: wrangler d1 create plumbob-lineage-db
+# Then set the real database_id below and run:
+#   wrangler d1 migrations apply plumbob-lineage-db --remote
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "plumbob-lineage-db"
+# database_id = "REPLACE_WITH_D1_DATABASE_ID"

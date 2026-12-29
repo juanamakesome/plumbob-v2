@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   BookOpen,
   ChevronDown,
+  Cloud,
   Download,
   FileCode2,
   FolderSync,
@@ -27,12 +28,14 @@ interface HeaderProps {
   companionOpen: boolean;
   unreadChronicleCount: number;
   exportingRecap: boolean;
+  readOnlyShare?: boolean;
   onBack: () => void;
   onToggleFolderWatch: () => void;
   onReimportSave: (file: File) => void;
   onExportRecapCard: () => void;
   onExportJson: () => void;
   onExportGedcom: () => void;
+  onOpenCloudShare: () => void;
   onToggleCompanion: () => void;
 }
 
@@ -47,12 +50,14 @@ export function Header({
   companionOpen,
   unreadChronicleCount,
   exportingRecap,
+  readOnlyShare = false,
   onBack,
   onToggleFolderWatch,
   onReimportSave,
   onExportRecapCard,
   onExportJson,
   onExportGedcom,
+  onOpenCloudShare,
   onToggleCompanion,
 }: HeaderProps) {
   const [exportOpen, setExportOpen] = useState(false);
@@ -115,51 +120,65 @@ export function Header({
           </span>
         )}
 
-        <button
-          type="button"
-          onClick={onToggleFolderWatch}
-          disabled={!folderWatchSupported}
-          title={
-            !folderWatchSupported
-              ? "Auto-watch requires Chrome, Edge, or Brave on HTTPS/localhost. Use Re-import .save anytime."
-              : watchingFileName
-                ? `Watching ${watchingFileName} (click to stop)`
-                : "Watch your Sims 4 saves/ folder (read-only) to auto-update after every in-game save"
-          }
-          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-            watchingFileName
-              ? "border-plumbob-400/60 bg-plumbob-500/15 text-plumbob-200 hover:bg-plumbob-500/25"
-              : folderWatchSupported
-                ? "border-velvet-700 bg-velvet-850 text-parchment-200 hover:border-plumbob-400/50 hover:text-parchment-50"
-                : "cursor-not-allowed border-velvet-800 bg-velvet-950/60 text-parchment-500"
-          }`}
-        >
-          <span
-            className={`h-2 w-2 rounded-full ${
-              watchingFileName ? "animate-pulse bg-plumbob-400" : "bg-parchment-500"
-            }`}
-          />
-          <FolderSync className="h-3.5 w-3.5" />
-          <span className="hidden lg:inline">
-            {watchingFileName ? `Watching ${watchingFileName}` : "Watch Saves/"}
-          </span>
-        </button>
+        {!readOnlyShare && (
+          <>
+            <button
+              type="button"
+              onClick={onToggleFolderWatch}
+              disabled={!folderWatchSupported}
+              title={
+                !folderWatchSupported
+                  ? "Auto-watch requires Chrome, Edge, or Brave on HTTPS/localhost. Use Re-import .save anytime."
+                  : watchingFileName
+                    ? `Watching ${watchingFileName} (click to stop)`
+                    : "Watch your Sims 4 saves/ folder (read-only) to auto-update after every in-game save"
+              }
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                watchingFileName
+                  ? "border-plumbob-400/60 bg-plumbob-500/15 text-plumbob-200 hover:bg-plumbob-500/25"
+                  : folderWatchSupported
+                    ? "border-velvet-700 bg-velvet-850 text-parchment-200 hover:border-plumbob-400/50 hover:text-parchment-50"
+                    : "cursor-not-allowed border-velvet-800 bg-velvet-950/60 text-parchment-500"
+              }`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${
+                  watchingFileName ? "animate-pulse bg-plumbob-400" : "bg-parchment-500"
+                }`}
+              />
+              <FolderSync className="h-3.5 w-3.5" />
+              <span className="hidden lg:inline">
+                {watchingFileName ? `Watching ${watchingFileName}` : "Watch Saves/"}
+              </span>
+            </button>
 
-        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-velvet-700 bg-velvet-850 px-2.5 py-1.5 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/50 hover:text-parchment-50">
-          <RefreshCw className={`h-3.5 w-3.5 ${parsing ? "animate-spin text-plumbob-400" : ""}`} />
-          <span className="hidden sm:inline">{parsing ? "Parsing..." : "Re-import"}</span>
-          <input
-            type="file"
-            accept=".save"
-            disabled={parsing}
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) onReimportSave(file);
-              e.target.value = "";
-            }}
-          />
-        </label>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-velvet-700 bg-velvet-850 px-2.5 py-1.5 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/50 hover:text-parchment-50">
+              <RefreshCw className={`h-3.5 w-3.5 ${parsing ? "animate-spin text-plumbob-400" : ""}`} />
+              <span className="hidden sm:inline">{parsing ? "Parsing..." : "Re-import"}</span>
+              <input
+                type="file"
+                accept=".save"
+                disabled={parsing}
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) onReimportSave(file);
+                  e.target.value = "";
+                }}
+              />
+            </label>
+
+            <button
+              type="button"
+              onClick={onOpenCloudShare}
+              title="Share spoiler-free link or sync to cloud"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-velvet-700 bg-velvet-850 px-2.5 py-1.5 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/50 hover:text-parchment-50"
+            >
+              <Cloud className="h-3.5 w-3.5 text-plumbob-400" />
+              <span className="hidden md:inline">Share</span>
+            </button>
+          </>
+        )}
 
         {/* Grouped Export Popover */}
         <div ref={exportMenuRef} className="relative">

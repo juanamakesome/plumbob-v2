@@ -351,7 +351,7 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
 
   setRebirthNext: (simId, nextSimId) => {
     const ws = get().workspace;
-    if (!ws || !ws.save.sims[simId]) return;
+    if (!ws || !ws.save.sims[simId] || simId === nextSimId) return;
     const sims = { ...ws.save.sims };
     const prevNext = sims[simId]!.rebirthNextSimId;
     if (prevNext && sims[prevNext]) {
