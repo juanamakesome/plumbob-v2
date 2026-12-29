@@ -5,7 +5,14 @@ import { useState, type ReactNode } from "react";
 import { PlumbobMark } from "@/ui/PlumbobMark";
 import { ThemeSwitcher } from "@/ui/ThemeSwitcher";
 
-export type PublicRoute = "/" | "/guide" | "/about" | "/privacy" | "/terms";
+export type PublicRoute =
+  | "/"
+  | "/guide"
+  | "/about"
+  | "/privacy"
+  | "/terms"
+  | "/plum-tree-app-alternative"
+  | "/sims-4-legacy-challenge-tracker";
 
 interface SiteShellProps {
   currentPath: string;
@@ -203,6 +210,24 @@ export function SiteShell({
                     className="transition hover:text-plumbob-300"
                   >
                     User Guide &amp; FAQ
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/plum-tree-app-alternative"
+                    onClick={(e) => handleLinkClick(e, "/plum-tree-app-alternative")}
+                    className="transition hover:text-plumbob-300"
+                  >
+                    Plum Tree App Alternative
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/sims-4-legacy-challenge-tracker"
+                    onClick={(e) => handleLinkClick(e, "/sims-4-legacy-challenge-tracker")}
+                    className="transition hover:text-plumbob-300"
+                  >
+                    Legacy Challenge Tracker
                   </a>
                 </li>
                 <li>

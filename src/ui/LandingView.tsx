@@ -282,6 +282,19 @@ export function LandingView({
             )}
           </div>
 
+          {/* Mobile-first Demo CTA (for visitors scrolling from Reddit/TikTok/Tumblr on their phone) */}
+          <button
+            type="button"
+            onClick={onLoadDemo}
+            className="mt-4 flex w-full items-center justify-between rounded-xl border border-plumbob-400/40 bg-plumbob-500/12 px-4 py-3 text-left transition hover:bg-plumbob-500/20 sm:hidden"
+          >
+            <span className="flex items-center gap-2 text-xs font-semibold text-plumbob-200">
+              <Sparkles className="h-4 w-4 text-plumbob-400" />
+              On your phone? Try the Demo Dynasty
+            </span>
+            <ArrowRight className="h-4 w-4 text-plumbob-300" />
+          </button>
+
           {/* Secondary actions */}
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-parchment-400">
             <button

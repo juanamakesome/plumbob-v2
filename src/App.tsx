@@ -25,7 +25,9 @@ import { Header } from "@/ui/Header";
 import { LandingView } from "@/ui/LandingView";
 import { AboutPage } from "@/ui/pages/AboutPage";
 import { GuidePage } from "@/ui/pages/GuidePage";
+import { LegacyTrackerPage } from "@/ui/pages/LegacyTrackerPage";
 import { NotFoundPage } from "@/ui/pages/NotFoundPage";
+import { PlumTreeAlternativePage } from "@/ui/pages/PlumTreeAlternativePage";
 import { PrivacyPage } from "@/ui/pages/PrivacyPage";
 import { TermsPage } from "@/ui/pages/TermsPage";
 import { SaveCompileStage } from "@/ui/SaveCompileStage";
@@ -38,12 +40,42 @@ function normalizePathname(raw: string): string {
   return cleaned === "" ? "/" : cleaned;
 }
 
-const ROUTE_TITLES: Record<string, string> = {
-  "/": "Plumbob Lineage | Sims 4 Family Tree Scrapbook",
-  "/guide": "User Guide & FAQ | Plumbob Lineage",
-  "/about": "About & Changelog | Plumbob Lineage",
-  "/privacy": "Privacy Policy | Plumbob Lineage",
-  "/terms": "Terms of Service | Plumbob Lineage",
+const ROUTE_META: Record<string, { title: string; description: string }> = {
+  "/": {
+    title: "Plumbob Lineage | Sims 4 Family Tree Scrapbook",
+    description:
+      "Free, local-first Sims 4 .save family tree scrapbook and second-monitor dynasty companion. Parse saves in your browser, archive culled ancestors, track legacy challenges, and export heirloom recap cards.",
+  },
+  "/guide": {
+    title: "User Guide & FAQ | Plumbob Lineage",
+    description:
+      "How to find your Sims 4 .save files on Windows and macOS, set up live Watch Saves/ folder sync, crop heirloom portraits, and export JSON or GEDCOM backups.",
+  },
+  "/about": {
+    title: "About & Changelog | Plumbob Lineage",
+    description:
+      "Learn how Plumbob Lineage parses Sims 4 .save files locally in your browser with zero uploads, no subscriptions, and full data portability.",
+  },
+  "/plum-tree-app-alternative": {
+    title: "Free Plum Tree App Alternative (Auto .save Import) | Plumbob Lineage",
+    description:
+      "Looking for a free Plum Tree App alternative? Drop any Sims 4 .save file into Plumbob Lineage to build an interactive family tree automatically in your browser—no login or manual typing.",
+  },
+  "/sims-4-legacy-challenge-tracker": {
+    title: "Free Sims 4 Legacy Challenge Tracker & Second-Monitor Companion | Plumbob Lineage",
+    description:
+      "Track Sims 4 Legacy, Not So Berry, 100 Baby, and Decades challenges right beside your auto-updating family tree. Live Watch Saves/ sync, RNG rollers, culled ancestor archiving, and Recap PNGs.",
+  },
+  "/privacy": {
+    title: "Privacy Policy | Plumbob Lineage",
+    description:
+      "Local-first privacy guarantees for Plumbob Lineage. Your Sims 4 .save files are parsed locally in your browser and never uploaded.",
+  },
+  "/terms": {
+    title: "Terms of Service | Plumbob Lineage",
+    description:
+      "Terms of service and Electronic Arts / Maxis fan-project trademark notice for Plumbob Lineage.",
+  },
 };
 
 export function App() {
@@ -271,12 +303,24 @@ export function App() {
   const activeWorkspace = sharedWorkspace ? sharedWorkspace.workspace : workspace;
   const isReadOnlyShare = Boolean(sharedWorkspace);
 
-  // Dynamic document title based on active tree or current route
+  // Dynamic document title, meta description, and canonical URL based on active tree or route
   useEffect(() => {
+    const meta = ROUTE_META[pathname];
     if (activeWorkspace) {
       document.title = `${activeWorkspace.profile.name} | Plumbob Lineage`;
     } else {
-      document.title = ROUTE_TITLES[pathname] ?? "Page Not Found | Plumbob Lineage";
+      document.title = meta?.title ?? "Page Not Found | Plumbob Lineage";
+    }
+    if (meta) {
+      const descEl = document.querySelector('meta[name="description"]');
+      if (descEl) descEl.setAttribute("content", meta.description);
+      const canonEl = document.querySelector('link[rel="canonical"]');
+      if (canonEl) {
+        canonEl.setAttribute(
+          "href",
+          pathname === "/" ? "https://plumboblineage.com/" : `https://plumboblineage.com${pathname}`,
+        );
+      }
     }
   }, [activeWorkspace, pathname]);
 
@@ -331,6 +375,12 @@ export function App() {
       );
     } else if (pathname === "/guide") {
       pageContent = <GuidePage onNavigate={handleNavigate} onLoadDemo={handleOpenDemo} />;
+    } else if (pathname === "/plum-tree-app-alternative") {
+      pageContent = (
+        <PlumTreeAlternativePage onNavigate={handleNavigate} onLoadDemo={handleOpenDemo} />
+      );
+    } else if (pathname === "/sims-4-legacy-challenge-tracker") {
+      pageContent = <LegacyTrackerPage onNavigate={handleNavigate} onLoadDemo={handleOpenDemo} />;
     } else if (pathname === "/about") {
       pageContent = <AboutPage onNavigate={handleNavigate} onLoadDemo={handleOpenDemo} />;
     } else if (pathname === "/privacy") {
@@ -464,15 +514,24 @@ export function App() {
       />
 
       {isReadOnlyShare && (
-        <div className="flex items-center justify-between border-b border-plumbob-400/25 bg-plumbob-500/10 px-4 py-1.5 text-xs text-plumbob-200">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-plumbob-400/25 bg-plumbob-500/10 px-4 py-2 text-xs text-plumbob-200">
           <span>Viewing a spoiler-free shared tree (read-only).</span>
-          <button
-            type="button"
-            onClick={() => void handleSaveSharedCopyLocally()}
-            className="rounded-md border border-plumbob-400/50 bg-plumbob-500/20 px-2.5 py-1 text-[11px] font-semibold text-plumbob-100 transition hover:bg-plumbob-500/30"
-          >
-            Save local copy
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleSaveSharedCopyLocally()}
+              className="rounded-md border border-plumbob-400/45 bg-plumbob-500/15 px-2.5 py-1 text-[11px] font-semibold text-plumbob-100 transition hover:bg-plumbob-500/25"
+            >
+              Save local copy
+            </button>
+            <button
+              type="button"
+              onClick={handleCloseActive}
+              className="rounded-md bg-plumbob-400 px-2.5 py-1 text-[11px] font-semibold text-velvet-950 transition hover:bg-plumbob-300"
+            >
+              Build your own free tree →
+            </button>
+          </div>
         </div>
       )}
 

@@ -288,9 +288,14 @@ export async function renderDynastyRecapCard(
   }
 
   // Footer
-  ctx.fillStyle = "#7c8982";
+  ctx.fillStyle = "#cca868";
+  ctx.font = `600 13px ${SANS_FONT}`;
+  const brandText = "plumboblineage.com";
+  ctx.fillText(brandText, 56, CARD_H - 38);
+  const brandW = ctx.measureText(brandText).width;
+  ctx.fillStyle = "#98a69e";
   ctx.font = `500 12px ${SANS_FONT}`;
-  ctx.fillText("plumboblineage.com · Free, Local-First Sims 4 Family Tree", 56, CARD_H - 38);
+  ctx.fillText(" · Free, Local-First Sims 4 Family Tree", 56 + brandW, CARD_H - 38);
 
   const dateLabel = new Date().toLocaleDateString(undefined, {
     year: "numeric",
