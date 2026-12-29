@@ -26,6 +26,11 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://plumboblineage.com/contact</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.5</priority>
+  </url>
+  <url>
     <loc>https://plumboblineage.com/privacy</loc>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>

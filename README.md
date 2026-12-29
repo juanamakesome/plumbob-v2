@@ -27,8 +27,9 @@ Local mode works out of the box on any static host. To enable optional Cloud Syn
    # Add the database_id to wrangler.toml under [[d1_databases]]
    wrangler d1 migrations apply plumbob-lineage-db --remote
    ```
-2. Configure OAuth secrets in Cloudflare Pages (`Settings -> Environment variables`):
+2. Configure secrets in Cloudflare Pages (`Settings -> Environment variables`):
    - `APP_ORIGIN` (e.g. `https://plumboblineage.com`)
    - `DISCORD_CLIENT_ID` and `DISCORD_CLIENT_SECRET` (callback: `https://plumboblineage.com/api/auth/discord/callback`)
    - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` (callback: `https://plumboblineage.com/api/auth/google/callback`)
+   - `RESEND_API_KEY` (optional, enables the `/contact` form via Resend; defaults to `hello@plumboblineage.com`, overrideable with `CONTACT_TO_EMAIL` / `CONTACT_FROM_EMAIL`)
 3. Deploy `dist/` + `functions/` via Cloudflare Pages Git integration or `wrangler pages deploy dist`.

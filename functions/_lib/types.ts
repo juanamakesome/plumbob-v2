@@ -19,6 +19,9 @@ export interface Env {
   DISCORD_CLIENT_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  RESEND_API_KEY?: string;
+  CONTACT_TO_EMAIL?: string;
+  CONTACT_FROM_EMAIL?: string;
 }
 
 export interface PagesContext<P extends Record<string, string> = Record<string, string>> {

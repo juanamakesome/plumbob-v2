@@ -122,6 +122,22 @@ export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
             privacy policy.
           </p>
         </section>
+
+        <section>
+          <h2 className="font-display text-lg font-semibold text-parchment-50">
+            6. Contact
+          </h2>
+          <p className="mt-2">
+            For privacy questions, account deletion assistance, or abuse reports, email{" "}
+            <a
+              href="mailto:hello@plumboblineage.com"
+              className="text-plumbob-300 underline decoration-plumbob-400/40 underline-offset-4 hover:text-plumbob-200"
+            >
+              hello@plumboblineage.com
+            </a>
+            .
+          </p>
+        </section>
       </article>
     </div>
   );

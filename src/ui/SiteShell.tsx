@@ -9,6 +9,7 @@ export type PublicRoute =
   | "/"
   | "/guide"
   | "/about"
+  | "/contact"
   | "/privacy"
   | "/terms"
   | "/plum-tree-app-alternative"
@@ -25,6 +26,7 @@ const NAV_ITEMS: { path: PublicRoute; label: string }[] = [
   { path: "/", label: "Home" },
   { path: "/guide", label: "Guide & FAQ" },
   { path: "/about", label: "About" },
+  { path: "/contact", label: "Contact" },
 ];
 
 export function SiteShell({
@@ -273,6 +275,23 @@ export function SiteShell({
                   >
                     Save File Troubleshooting
                     <ArrowUpRight className="h-3 w-3 opacity-60" />
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="/contact"
+                    onClick={(e) => handleLinkClick(e, "/contact")}
+                    className="transition hover:text-plumbob-300"
+                  >
+                    Contact
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="mailto:hello@plumboblineage.com"
+                    className="transition hover:text-plumbob-300"
+                  >
+                    hello@plumboblineage.com
                   </a>
                 </li>
               </ul>

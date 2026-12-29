@@ -24,6 +24,7 @@ import { CompanionPanel } from "@/ui/CompanionPanel";
 import { Header } from "@/ui/Header";
 import { LandingView } from "@/ui/LandingView";
 import { AboutPage } from "@/ui/pages/AboutPage";
+import { ContactPage } from "@/ui/pages/ContactPage";
 import { GuidePage } from "@/ui/pages/GuidePage";
 import { LegacyTrackerPage } from "@/ui/pages/LegacyTrackerPage";
 import { NotFoundPage } from "@/ui/pages/NotFoundPage";
@@ -55,6 +56,11 @@ const ROUTE_META: Record<string, { title: string; description: string }> = {
     title: "About & Changelog | Plumbob Lineage",
     description:
       "Learn how Plumbob Lineage parses Sims 4 .save files locally in your browser with zero uploads, no subscriptions, and full data portability.",
+  },
+  "/contact": {
+    title: "Contact | Plumbob Lineage",
+    description:
+      "Get in touch with Plumbob Lineage for feedback, save-parsing bug reports, or privacy requests.",
   },
   "/plum-tree-app-alternative": {
     title: "Free Plum Tree App Alternative (Auto .save Import) | Plumbob Lineage",
@@ -383,6 +389,8 @@ export function App() {
       pageContent = <LegacyTrackerPage onNavigate={handleNavigate} onLoadDemo={handleOpenDemo} />;
     } else if (pathname === "/about") {
       pageContent = <AboutPage onNavigate={handleNavigate} onLoadDemo={handleOpenDemo} />;
+    } else if (pathname === "/contact") {
+      pageContent = <ContactPage onNavigate={handleNavigate} />;
     } else if (pathname === "/privacy") {
       pageContent = <PrivacyPage onNavigate={handleNavigate} />;
     } else if (pathname === "/terms") {

@@ -108,7 +108,14 @@ export function TermsPage({ onNavigate }: TermsPageProps) {
               Privacy Policy
             </button>{" "}
             as new features ship. Continued use of the site after changes are posted constitutes
-            acceptance of the updated terms.
+            acceptance of the updated terms. Questions or takedown requests can be sent to{" "}
+            <a
+              href="mailto:hello@plumboblineage.com"
+              className="text-plumbob-300 underline decoration-plumbob-400/40 underline-offset-4 hover:text-plumbob-200"
+            >
+              hello@plumboblineage.com
+            </a>
+            .
           </p>
         </section>
       </article>

@@ -5,6 +5,7 @@
 Plumbob Lineage turns any Sims 4 `.save` file into an interactive heirloom family tree directly in your browser—with zero account required, zero file uploads, and zero manual data entry.
 
 - Website: https://plumboblineage.com
+- Contact: hello@plumboblineage.com
 - Live Demo: Interactive Ravencroft Dynasty built into the home page (no save file needed)
 - Cost: 100% free, fan-made, open-access web app (not affiliated with Electronic Arts or Maxis)
 
@@ -25,6 +26,7 @@ Plumbob Lineage turns any Sims 4 `.save` file into an interactive heirloom famil
 - [Plum Tree App Alternative](https://plumboblineage.com/plum-tree-app-alternative): Side-by-side comparison of Plumbob Lineage's automatic `.save` import vs. manual Sims 4 family tree builders.
 - [Sims 4 Legacy Challenge Tracker](https://plumboblineage.com/sims-4-legacy-challenge-tracker): Second-monitor companion features including Watch Saves/ auto-sync, challenge checklists, RNG rollers, and Recap PNG cards.
 - [About & Changelog](https://plumboblineage.com/about): Project philosophy, local-first architecture, and v2.0 release notes.
+- [Contact](https://plumboblineage.com/contact): Send feedback, save-parsing bug reports, or privacy requests to hello@plumboblineage.com.
 - [Privacy Policy](https://plumboblineage.com/privacy): Local-first data guarantees, optional Discord/Google cloud sync details, and data deletion.
 - [Terms of Service](https://plumboblineage.com/terms): Usage terms and EA/Maxis fan-project trademark notice.
 
