@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import { deriveEdgesFromSave } from "@/canvas/graph";
+import { computeTreeLayout, type LayoutFilters } from "@/canvas/layout";
+import { createDemoWorkspace } from "@/data/demo-dynasty";
+import {
+  exportWorkspaceGedcom,
+  parseWorkspaceJson,
+  serializeWorkspaceJson,
+} from "@/storage/export";
+
+const BASE_FILTERS: LayoutFilters = {
+  familyGroupIndex: 0,
+  hideMcccAutonomous: false,
+  hideNpc: false,
+  hideSpoilers: false,
+  showSecretLore: true,
+  focusSimId: null,
+  collapsedSimIds: new Set(),
+};
+
+describe("Pairing-group layout engine", () => {
+  it("separates multi-partner children into distinct pairing hubs", () => {
+    const demo = createDemoWorkspace();
+    const layout = computeTreeLayout(demo.save, demo.edges, BASE_FILTERS);
+
+    expect(layout.totalVisibleSims).toBe(11);
+    expect(layout.generationCount).toBe(4);
+
+    // Rowan has two distinct pairing hubs: Nalani (Kaia, Lyra) and Morgyn (Vesper)
+    const rowanHubs = layout.hubs.filter((h) => h.parentIds.includes("demo_rowan"));
+    expect(rowanHubs).toHaveLength(2);
+
+    const nalaniHub = rowanHubs.find((h) => h.parentIds.includes("demo_nalani"));
+    const morgynHub = rowanHubs.find((h) => h.parentIds.includes("demo_morgyn"));
+    expect(nalaniHub?.childIds.sort()).toEqual(["demo_kaia", "demo_lyra"]);
+    expect(morgynHub?.childIds).toEqual(["demo_vesper"]);
+    expect(nalaniHub!.x).not.toBe(morgynHub!.x);
+  });
+
+  it("renders Life & Death rebirth arcs", () => {
+    const demo = createDemoWorkspace();
+    const layout = computeTreeLayout(demo.save, demo.edges, BASE_FILTERS);
+    expect(layout.rebirthArcs).toHaveLength(1);
+    expect(layout.rebirthArcs[0]?.fromSimId).toBe("demo_elara");
+    expect(layout.rebirthArcs[0]?.toSimId).toBe("demo_lyra");
+  });
+
+  it("filters out MCCC autonomous branches when toggled", () => {
+    const demo = createDemoWorkspace();
+    const layout = computeTreeLayout(demo.save, demo.edges, {
+      ...BASE_FILTERS,
+      hideMcccAutonomous: true,
+    });
+    expect(layout.nodeMap.has("demo_silas")).toBe(false);
+    expect(layout.nodeMap.has("demo_milo")).toBe(false);
+    expect(layout.nodeMap.has("demo_rowan")).toBe(true);
+  });
+
+  it("hides descendants and tracks count when collapsing a Sim", () => {
+    const demo = createDemoWorkspace();
+    const layout = computeTreeLayout(demo.save, demo.edges, {
+      ...BASE_FILTERS,
+      collapsedSimIds: new Set(["demo_rowan"]),
+    });
+    const rowan = layout.nodeMap.get("demo_rowan");
+    expect(rowan?.isCollapsed).toBe(true);
+    expect(rowan?.hiddenDescendantCount).toBe(3);
+    expect(layout.nodeMap.has("demo_kaia")).toBe(false);
+    expect(layout.nodeMap.has("demo_lyra")).toBe(false);
+    expect(layout.nodeMap.has("demo_vesper")).toBe(false);
+  });
+});
+
+describe("Edge derivation & lock preservation", () => {
+  it("preserves user-locked edges when re-deriving from save", () => {
+    const demo = createDemoWorkspace();
+    const lockedAffair = demo.edges.find((e) => e.type === "affair")!;
+    const rederived = deriveEdgesFromSave(demo.save, [lockedAffair]);
+    expect(rederived.some((e) => e.id === lockedAffair.id && e.isLocked)).toBe(true);
+  });
+});
+
+describe("Workspace JSON & GEDCOM export", () => {
+  it("round-trips workspace JSON and strips __proto__ keys", () => {
+    const demo = createDemoWorkspace();
+    const json = serializeWorkspaceJson(demo);
+    const poisoned = json.replace("{", '{"__proto__":{"polluted":true},');
+    const restored = parseWorkspaceJson(poisoned);
+
+    expect(restored.profile.id).toBe(demo.profile.id);
+    expect(Object.keys(restored.save.sims)).toHaveLength(11);
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  it("exports valid GEDCOM 5.5.1 with INDI and FAM records", () => {
+    const demo = createDemoWorkspace();
+    const ged = exportWorkspaceGedcom(demo);
+
+    expect(ged).toContain("0 HEAD");
+    expect(ged).toContain("2 VERS 5.5.1");
+    expect(ged).toContain("1 NAME Elara /Ravencroft/");
+    expect(ged).toContain("1 DEAT Y");
+    expect(ged).toContain("1 MARR Y");
+    expect(ged).toContain("0 TRLR");
+  });
+});

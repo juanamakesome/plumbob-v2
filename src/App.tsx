@@ -1,63 +1,193 @@
-import { useState } from "react";
-import type { ExtractedSave } from "@/model/types";
+import { useEffect, useMemo, useState } from "react";
+import { computeTreeLayout } from "@/canvas/layout";
+import { TreeCanvas } from "@/canvas/TreeCanvas";
+import { useLineageStore } from "@/model/store";
 import { parseSaveInWorker } from "@/parser/client";
+import {
+  exportWorkspaceGedcom,
+  parseWorkspaceJson,
+  serializeWorkspaceJson,
+  triggerFileDownload,
+} from "@/storage/export";
+import { Header } from "@/ui/Header";
+import { LandingView } from "@/ui/LandingView";
+import { Sidebar } from "@/ui/Sidebar";
+import { SimDrawer } from "@/ui/SimDrawer";
 
 export function App() {
-  const [result, setResult] = useState<ExtractedSave | null>(null);
-  const [status, setStatus] = useState<string>("Drop a Sims 4 .save file to inspect it locally — nothing leaves your browser.");
-  const [error, setError] = useState<string | null>(null);
+  const {
+    workspace,
+    savedProfiles,
+    storagePersisted,
+    selectedSimId,
+    focusSimId,
+    searchQuery,
+    filters,
+    init,
+    loadExtractedSave,
+    loadDemo,
+    openSavedWorkspace,
+    importWorkspace,
+    deleteSavedWorkspace,
+    closeWorkspace,
+    selectSim,
+    setFocusSim,
+    setSearchQuery,
+    setFilters,
+    toggleCollapseSim,
+    updateSim,
+    updateSimNote,
+    setRebirthNext,
+    addEdge,
+    updateEdge,
+    deleteEdge,
+  } = useLineageStore();
 
-  async function handleFile(file: File) {
+  const [parsingState, setParsingState] = useState({ active: false, step: "", percent: 0 });
+  const [error, setError] = useState<string | null>(null);
+  const [jumpTarget, setJumpTarget] = useState<{ id: string; seq: number } | null>(null);
+
+  useEffect(() => {
+    void init();
+  }, [init]);
+
+  const handleParseSaveFile = async (file: File) => {
     setError(null);
-    setStatus(`Parsing ${file.name}...`);
+    setParsingState({ active: true, step: `Reading ${file.name}...`, percent: 5 });
     try {
       const buf = await file.arrayBuffer();
-      const extracted = await parseSaveInWorker(buf, file.name, (step, pct) => {
-        setStatus(`${step} (${pct}%)`);
+      const extracted = await parseSaveInWorker(buf, file.name, (step, percent) => {
+        setParsingState({ active: true, step, percent });
       });
-      setResult(extracted);
-      setStatus(
-        `Parsed ${extracted.simCount} sims (${extracted.totalSimCount} total in save), ${extracted.householdCount} households, ${extracted.familyGroups.length} family groups.`,
-      );
+      await loadExtractedSave(extracted);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-      setStatus("Failed to parse save file.");
+    } finally {
+      setParsingState({ active: false, step: "", percent: 0 });
     }
+  };
+
+  const handleImportJsonFile = async (file: File) => {
+    setError(null);
+    try {
+      const text = await file.text();
+      const parsed = parseWorkspaceJson(text);
+      await importWorkspace(parsed);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const collapsedSet = useMemo(
+    () => new Set(workspace?.collapsedSimIds ?? []),
+    [workspace?.collapsedSimIds],
+  );
+
+  const layout = useMemo(() => {
+    if (!workspace) return null;
+    return computeTreeLayout(workspace.save, workspace.edges, {
+      familyGroupIndex: filters.familyGroupIndex,
+      hideMcccAutonomous: filters.hideMcccAutonomous,
+      hideNpc: filters.hideNpc,
+      hideSpoilers: filters.hideSpoilers,
+      showSecretLore: filters.showSecretLore,
+      focusSimId,
+      collapsedSimIds: collapsedSet,
+    });
+  }, [workspace, filters, focusSimId, collapsedSet]);
+
+  if (!workspace || !layout) {
+    return (
+      <LandingView
+        savedProfiles={savedProfiles}
+        parsingState={parsingState}
+        error={error}
+        onSelectSaveFile={(file) => void handleParseSaveFile(file)}
+        onImportJsonFile={(file) => void handleImportJsonFile(file)}
+        onLoadDemo={() => void loadDemo()}
+        onOpenSaved={(id) => void openSavedWorkspace(id)}
+        onDeleteSaved={(id) => void deleteSavedWorkspace(id)}
+      />
+    );
   }
 
+  const selectedSim = selectedSimId ? workspace.save.sims[selectedSimId] ?? null : null;
+
+  const handleJumpToSim = (simId: string) => {
+    selectSim(simId);
+    setJumpTarget((prev) => ({ id: simId, seq: (prev?.seq ?? 0) + 1 }));
+  };
+
+  const handleExportJson = () => {
+    const slug = workspace.profile.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "plumbob";
+    triggerFileDownload(
+      serializeWorkspaceJson(workspace),
+      `${slug}.plumbob.json`,
+      "application/json",
+    );
+  };
+
+  const handleExportGedcom = () => {
+    const slug = workspace.profile.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "plumbob";
+    triggerFileDownload(exportWorkspaceGedcom(workspace), `${slug}.ged`, "text/plain;charset=utf-8");
+  };
+
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
-      <h1 className="text-3xl font-bold tracking-tight text-emerald-400">Plumbob Lineage v2</h1>
-      <p className="mt-2 text-stone-400">
-        100% client-side Sims 4 .save parser &amp; lineage companion. Zero uploads, zero login wall.
-      </p>
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-stone-950 text-stone-100">
+      <Header
+        workspace={workspace}
+        visibleCount={layout.totalVisibleSims}
+        generationCount={layout.generationCount}
+        storagePersisted={storagePersisted}
+        parsing={parsingState.active}
+        onBack={closeWorkspace}
+        onReimportSave={(file) => void handleParseSaveFile(file)}
+        onExportJson={handleExportJson}
+        onExportGedcom={handleExportGedcom}
+      />
 
-      <label className="mt-8 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-700 bg-stone-900/60 p-10 transition hover:border-emerald-500">
-        <span className="text-sm font-medium text-stone-200">Select a Sims 4 .save file</span>
-        <input
-          type="file"
-          accept=".save"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void handleFile(file);
-          }}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <Sidebar
+          workspace={workspace}
+          selectedSimId={selectedSimId}
+          focusSimId={focusSimId}
+          searchQuery={searchQuery}
+          filters={filters}
+          onSearchChange={setSearchQuery}
+          onFiltersChange={setFilters}
+          onClearFocus={() => setFocusSim(null)}
+          onJumpToSim={handleJumpToSim}
         />
-      </label>
 
-      <p className="mt-4 text-sm text-stone-300">{status}</p>
-      {error && <p className="mt-2 text-sm text-rose-400">{error}</p>}
+        <main className="relative min-w-0 flex-1">
+          <TreeCanvas
+            layout={layout}
+            allEdges={workspace.edges}
+            selectedSimId={selectedSimId}
+            jumpToSimId={jumpTarget}
+            onSelectSim={selectSim}
+            onToggleCollapse={toggleCollapseSim}
+            onFocusSim={setFocusSim}
+          />
+        </main>
 
-      {result && (
-        <section className="mt-6 rounded-xl border border-stone-800 bg-stone-900/50 p-5">
-          <h2 className="text-lg font-semibold text-stone-100">
-            Slot {result.saveSlotId} ({result.saveFile})
-          </h2>
-          <p className="mt-1 text-xs text-stone-400">
-            Worlds: {Object.keys(result.worlds).length} · Played households: {result.playedHouseholdCount}
-          </p>
-        </section>
-      )}
-    </main>
+        {selectedSim && (
+          <SimDrawer
+            workspace={workspace}
+            sim={selectedSim}
+            isFocused={focusSimId === selectedSim.simId}
+            onClose={() => selectSim(null)}
+            onFocus={setFocusSim}
+            onJumpToSim={handleJumpToSim}
+            onUpdateSim={updateSim}
+            onUpdateNote={updateSimNote}
+            onSetRebirthNext={setRebirthNext}
+            onAddEdge={addEdge}
+            onUpdateEdge={updateEdge}
+            onDeleteEdge={deleteEdge}
+          />
+        )}
+      </div>
+    </div>
   );
 }

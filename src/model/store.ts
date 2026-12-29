@@ -1,0 +1,320 @@
+// Central Zustand store for Plumbob Lineage v2.
+// Manages active workspace, IndexedDB persistence, filters, focus, and edits.
+
+import { create } from "zustand";
+import { deriveEdgesFromSave } from "@/canvas/graph";
+import { createDemoWorkspace } from "@/data/demo-dynasty";
+import { makePairingGroupId, type LineageWorkspace } from "@/model/helpers";
+import type {
+  ExtractedSave,
+  ExtractedSim,
+  RelationshipEdge,
+  RelationshipEdgeType,
+  SaveProfile,
+} from "@/model/types";
+import {
+  deleteWorkspaceFromDb,
+  listWorkspaceProfiles,
+  loadWorkspaceFromDb,
+  requestPersistentStorage,
+  saveWorkspaceToDb,
+} from "@/storage/db";
+
+export interface TreeFiltersState {
+  familyGroupIndex: number | "all";
+  hideMcccAutonomous: boolean;
+  hideNpc: boolean;
+  hideSpoilers: boolean;
+  showSecretLore: boolean;
+}
+
+interface LineageStore {
+  workspace: LineageWorkspace | null;
+  savedProfiles: SaveProfile[];
+  storagePersisted: boolean;
+  selectedSimId: string | null;
+  focusSimId: string | null;
+  searchQuery: string;
+  filters: TreeFiltersState;
+
+  init: () => Promise<void>;
+  loadExtractedSave: (save: ExtractedSave) => Promise<void>;
+  loadDemo: () => Promise<void>;
+  openSavedWorkspace: (id: string) => Promise<void>;
+  importWorkspace: (workspace: LineageWorkspace) => Promise<void>;
+  deleteSavedWorkspace: (id: string) => Promise<void>;
+  closeWorkspace: () => void;
+
+  selectSim: (simId: string | null) => void;
+  setFocusSim: (simId: string | null) => void;
+  setSearchQuery: (q: string) => void;
+  setFilters: (patch: Partial<TreeFiltersState>) => void;
+  toggleCollapseSim: (simId: string) => void;
+
+  updateSim: (simId: string, patch: Partial<ExtractedSim>) => void;
+  updateSimNote: (simId: string, note: string) => void;
+  setRebirthNext: (simId: string, nextSimId: string | null) => void;
+  addEdge: (input: {
+    sourceSimId: string;
+    targetSimId: string;
+    type: RelationshipEdgeType;
+    pairingGroupId?: string | null;
+  }) => void;
+  updateEdge: (edgeId: string, patch: Partial<RelationshipEdge>) => void;
+  deleteEdge: (edgeId: string) => void;
+}
+
+const DEFAULT_FILTERS: TreeFiltersState = {
+  familyGroupIndex: 0,
+  hideMcccAutonomous: false,
+  hideNpc: false,
+  hideSpoilers: false,
+  showSecretLore: true,
+};
+
+function persistQuietly(workspace: LineageWorkspace, onDone?: () => void) {
+  const updated: LineageWorkspace = {
+    ...workspace,
+    profile: { ...workspace.profile, updatedAt: new Date().toISOString() },
+  };
+  void saveWorkspaceToDb(updated).then(() => onDone?.());
+}
+
+export const useLineageStore = create<LineageStore>((set, get) => ({
+  workspace: null,
+  savedProfiles: [],
+  storagePersisted: false,
+  selectedSimId: null,
+  focusSimId: null,
+  searchQuery: "",
+  filters: { ...DEFAULT_FILTERS },
+
+  init: async () => {
+    const [persisted, profiles] = await Promise.all([
+      requestPersistentStorage(),
+      listWorkspaceProfiles(),
+    ]);
+    set({ storagePersisted: persisted, savedProfiles: profiles });
+  },
+
+  loadExtractedSave: async (save) => {
+    const now = new Date().toISOString();
+    const id = `slot-${save.saveSlotId}`;
+    const existing = await loadWorkspaceFromDb(id);
+    const edges = deriveEdgesFromSave(save, existing?.edges ?? []);
+
+    // Preserve user archival overrides (e.g. purged_from_save sims) if re-importing same slot
+    const mergedSims: Record<string, ExtractedSim> = { ...save.sims };
+    if (existing) {
+      for (const [simId, prevSim] of Object.entries(existing.save.sims)) {
+        if (!mergedSims[simId]) {
+          // Sim vanished from save (likely EA culling!) -> archive as purged_from_save
+          mergedSims[simId] = { ...prevSim, status: "purged_from_save" };
+        } else {
+          // Preserve user-authored metadata
+          mergedSims[simId] = {
+            ...mergedSims[simId]!,
+            lineageBadges: prevSim.lineageBadges,
+            rebirthPrevSimId: prevSim.rebirthPrevSimId,
+            rebirthNextSimId: prevSim.rebirthNextSimId,
+            customTraits: prevSim.customTraits,
+            branchSource: prevSim.branchSource,
+          };
+        }
+      }
+    }
+
+    const workspace: LineageWorkspace = {
+      version: 2,
+      profile: {
+        id,
+        saveSlotId: save.saveSlotId,
+        name: existing?.profile.name ?? save.slotName ?? `Save Slot ${save.saveSlotId}`,
+        modLoadoutTags: existing?.profile.modLoadoutTags ?? [],
+        challengeRulesetId: existing?.profile.challengeRulesetId ?? null,
+        createdAt: existing?.profile.createdAt ?? now,
+        updatedAt: now,
+      },
+      save: { ...save, sims: mergedSims },
+      edges,
+      events: existing?.events ?? [],
+      collapsedSimIds: existing?.collapsedSimIds ?? [],
+      notes: existing?.notes ?? {},
+    };
+
+    await saveWorkspaceToDb(workspace);
+    const profiles = await listWorkspaceProfiles();
+    set({
+      workspace,
+      savedProfiles: profiles,
+      selectedSimId: null,
+      focusSimId: null,
+      searchQuery: "",
+      filters: {
+        ...DEFAULT_FILTERS,
+        familyGroupIndex: save.familyGroups.length > 0 ? 0 : "all",
+      },
+    });
+  },
+
+  loadDemo: async () => {
+    const demo = createDemoWorkspace();
+    await saveWorkspaceToDb(demo);
+    const profiles = await listWorkspaceProfiles();
+    set({
+      workspace: demo,
+      savedProfiles: profiles,
+      selectedSimId: "demo_rowan",
+      focusSimId: null,
+      searchQuery: "",
+      filters: { ...DEFAULT_FILTERS, familyGroupIndex: 0 },
+    });
+  },
+
+  openSavedWorkspace: async (id) => {
+    const ws = await loadWorkspaceFromDb(id);
+    if (!ws) return;
+    set({
+      workspace: ws,
+      selectedSimId: null,
+      focusSimId: null,
+      searchQuery: "",
+      filters: {
+        ...DEFAULT_FILTERS,
+        familyGroupIndex: ws.save.familyGroups.length > 0 ? 0 : "all",
+      },
+    });
+  },
+
+  importWorkspace: async (workspace) => {
+    const updated: LineageWorkspace = {
+      ...workspace,
+      profile: { ...workspace.profile, updatedAt: new Date().toISOString() },
+    };
+    await saveWorkspaceToDb(updated);
+    const profiles = await listWorkspaceProfiles();
+    set({
+      workspace: updated,
+      savedProfiles: profiles,
+      selectedSimId: null,
+      focusSimId: null,
+      searchQuery: "",
+      filters: {
+        ...DEFAULT_FILTERS,
+        familyGroupIndex: updated.save.familyGroups.length > 0 ? 0 : "all",
+      },
+    });
+  },
+
+  deleteSavedWorkspace: async (id) => {
+    await deleteWorkspaceFromDb(id);
+    const profiles = await listWorkspaceProfiles();
+    const current = get().workspace;
+    set({
+      savedProfiles: profiles,
+      workspace: current?.profile.id === id ? null : current,
+    });
+  },
+
+  closeWorkspace: () => {
+    set({ workspace: null, selectedSimId: null, focusSimId: null, searchQuery: "" });
+  },
+
+  selectSim: (simId) => set({ selectedSimId: simId }),
+  setFocusSim: (simId) => set({ focusSimId: simId }),
+  setSearchQuery: (searchQuery) => set({ searchQuery }),
+  setFilters: (patch) => set((s) => ({ filters: { ...s.filters, ...patch } })),
+
+  toggleCollapseSim: (simId) => {
+    const ws = get().workspace;
+    if (!ws) return;
+    const setIds = new Set(ws.collapsedSimIds);
+    if (setIds.has(simId)) setIds.delete(simId);
+    else setIds.add(simId);
+    const nextWs: LineageWorkspace = { ...ws, collapsedSimIds: Array.from(setIds) };
+    set({ workspace: nextWs });
+    persistQuietly(nextWs);
+  },
+
+  updateSim: (simId, patch) => {
+    const ws = get().workspace;
+    if (!ws || !ws.save.sims[simId]) return;
+    const nextSim: ExtractedSim = { ...ws.save.sims[simId]!, ...patch };
+    const nextWs: LineageWorkspace = {
+      ...ws,
+      save: {
+        ...ws.save,
+        sims: { ...ws.save.sims, [simId]: nextSim },
+      },
+    };
+    set({ workspace: nextWs });
+    persistQuietly(nextWs);
+  },
+
+  updateSimNote: (simId, note) => {
+    const ws = get().workspace;
+    if (!ws) return;
+    const nextWs: LineageWorkspace = {
+      ...ws,
+      notes: { ...ws.notes, [simId]: note },
+    };
+    set({ workspace: nextWs });
+    persistQuietly(nextWs);
+  },
+
+  setRebirthNext: (simId, nextSimId) => {
+    const ws = get().workspace;
+    if (!ws || !ws.save.sims[simId]) return;
+    const sims = { ...ws.save.sims };
+    const prevNext = sims[simId]!.rebirthNextSimId;
+    if (prevNext && sims[prevNext]) {
+      sims[prevNext] = { ...sims[prevNext]!, rebirthPrevSimId: null };
+    }
+    sims[simId] = { ...sims[simId]!, rebirthNextSimId: nextSimId };
+    if (nextSimId && sims[nextSimId]) {
+      sims[nextSimId] = { ...sims[nextSimId]!, rebirthPrevSimId: simId };
+    }
+    const nextWs: LineageWorkspace = { ...ws, save: { ...ws.save, sims } };
+    set({ workspace: nextWs });
+    persistQuietly(nextWs);
+  },
+
+  addEdge: ({ sourceSimId, targetSimId, type, pairingGroupId }) => {
+    const ws = get().workspace;
+    if (!ws || sourceSimId === targetSimId) return;
+    const newEdge: RelationshipEdge = {
+      id: `manual:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
+      sourceSimId,
+      targetSimId,
+      type,
+      pairingGroupId:
+        pairingGroupId !== undefined
+          ? pairingGroupId
+          : makePairingGroupId([sourceSimId, targetSimId]),
+      isLocked: true,
+      visibility: "public",
+      isExtracted: false,
+    };
+    const nextWs: LineageWorkspace = { ...ws, edges: [...ws.edges, newEdge] };
+    set({ workspace: nextWs });
+    persistQuietly(nextWs);
+  },
+
+  updateEdge: (edgeId, patch) => {
+    const ws = get().workspace;
+    if (!ws) return;
+    const nextEdges = ws.edges.map((e) => (e.id === edgeId ? { ...e, ...patch } : e));
+    const nextWs: LineageWorkspace = { ...ws, edges: nextEdges };
+    set({ workspace: nextWs });
+    persistQuietly(nextWs);
+  },
+
+  deleteEdge: (edgeId) => {
+    const ws = get().workspace;
+    if (!ws) return;
+    const nextEdges = ws.edges.filter((e) => e.id !== edgeId);
+    const nextWs: LineageWorkspace = { ...ws, edges: nextEdges };
+    set({ workspace: nextWs });
+    persistQuietly(nextWs);
+  },
+}));
