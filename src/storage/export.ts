@@ -86,6 +86,21 @@ const WorkspaceSchema = z.object({
   events: z.array(TimelineEventSchema),
   collapsedSimIds: z.array(z.string()),
   notes: z.record(z.string(), z.string()),
+  portraits: z
+    .record(
+      z.string(),
+      z
+        .string()
+        .max(250_000)
+        .refine(
+          (val) =>
+            val.startsWith("data:image/webp;base64,") ||
+            val.startsWith("data:image/jpeg;base64,") ||
+            val.startsWith("data:image/png;base64,"),
+          "Portrait must be a safe WebP/JPEG/PNG data URL",
+        ),
+    )
+    .optional(),
 });
 
 const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);

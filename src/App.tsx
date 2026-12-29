@@ -37,13 +37,13 @@ export function App() {
     toggleCollapseSim,
     updateSim,
     updateSimNote,
+    setSimPortrait,
     setRebirthNext,
     addEdge,
     updateEdge,
     deleteEdge,
   } = useLineageStore();
 
-  const [importDepth, setImportDepth] = useState<1 | 2 | 3 | 4>(2);
   const [parsingState, setParsingState] = useState({ active: false, step: "", percent: 0 });
   const [error, setError] = useState<string | null>(null);
   const [jumpTarget, setJumpTarget] = useState<{ id: string; seq: number } | null>(null);
@@ -63,7 +63,7 @@ export function App() {
         (step, percent) => {
           setParsingState({ active: true, step, percent });
         },
-        { importDepth },
+        { importDepth: 2 },
       );
       await loadExtractedSave(extracted);
     } catch (err) {
@@ -109,10 +109,8 @@ export function App() {
     return (
       <LandingView
         savedProfiles={savedProfiles}
-        importDepth={importDepth}
         parsingState={parsingState}
         error={error}
-        onImportDepthChange={setImportDepth}
         onSelectSaveFile={(file) => void handleParseSaveFile(file)}
         onImportJsonFile={(file) => void handleImportJsonFile(file)}
         onLoadDemo={() => void loadDemo()}
@@ -174,6 +172,7 @@ export function App() {
           <TreeCanvas
             layout={layout}
             allEdges={workspace.edges}
+            portraits={workspace.portraits ?? {}}
             selectedSimId={selectedSimId}
             jumpToSimId={jumpTarget}
             onSelectSim={selectSim}
@@ -192,6 +191,7 @@ export function App() {
             onJumpToSim={handleJumpToSim}
             onUpdateSim={updateSim}
             onUpdateNote={updateSimNote}
+            onSetPortrait={setSimPortrait}
             onSetRebirthNext={setRebirthNext}
             onAddEdge={addEdge}
             onUpdateEdge={updateEdge}

@@ -21,6 +21,8 @@ export interface LineageWorkspace {
   events: TimelineEvent[];
   collapsedSimIds: string[];
   notes: Record<string, string>;
+  /** Compact 256x256 WebP data URLs keyed by simId */
+  portraits?: Record<string, string>;
 }
 
 export function formatAgeLabel(age: number | null): string {

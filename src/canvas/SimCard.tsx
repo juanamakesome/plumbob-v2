@@ -11,6 +11,7 @@ import {
 
 interface SimCardProps {
   node: LayoutNode;
+  portraitUrl: string | null;
   selected: boolean;
   hasChildren: boolean;
   onSelect: (simId: string) => void;
@@ -20,6 +21,7 @@ interface SimCardProps {
 
 export function SimCard({
   node,
+  portraitUrl,
   selected,
   hasChildren,
   onSelect,
@@ -65,7 +67,16 @@ export function SimCard({
               : "border-stone-700 bg-stone-800 text-stone-200"
           }`}
         >
-          {initials}
+          {portraitUrl ? (
+            <img
+              src={portraitUrl}
+              alt={sim.name}
+              draggable={false}
+              className="h-full w-full rounded-[7px] object-cover"
+            />
+          ) : (
+            initials
+          )}
           <span
             title={statusMeta.label}
             className={`absolute -right-1 -bottom-1 h-2.5 w-2.5 rounded-full border border-stone-900 ${statusMeta.dotClass}`}

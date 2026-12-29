@@ -56,6 +56,7 @@ interface LineageStore {
 
   updateSim: (simId: string, patch: Partial<ExtractedSim>) => void;
   updateSimNote: (simId: string, note: string) => void;
+  setSimPortrait: (simId: string, dataUrl: string | null) => void;
   setRebirthNext: (simId: string, nextSimId: string | null) => void;
   addEdge: (input: {
     sourceSimId: string;
@@ -146,6 +147,7 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
       events: existing?.events ?? [],
       collapsedSimIds: existing?.collapsedSimIds ?? [],
       notes: existing?.notes ?? {},
+      portraits: existing?.portraits ?? {},
     };
 
     await saveWorkspaceToDb(workspace);
@@ -264,6 +266,20 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
     const nextWs: LineageWorkspace = {
       ...ws,
       notes: { ...ws.notes, [simId]: note },
+    };
+    set({ workspace: nextWs });
+    persistQuietly(nextWs);
+  },
+
+  setSimPortrait: (simId, dataUrl) => {
+    const ws = get().workspace;
+    if (!ws) return;
+    const nextPortraits = { ...(ws.portraits ?? {}) };
+    if (dataUrl) nextPortraits[simId] = dataUrl;
+    else delete nextPortraits[simId];
+    const nextWs: LineageWorkspace = {
+      ...ws,
+      portraits: nextPortraits,
     };
     set({ workspace: nextWs });
     persistQuietly(nextWs);

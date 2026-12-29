@@ -2,8 +2,9 @@
 // Supports archival status, bloodline badges, Life & Death rebirth linking,
 // MCCC branch tagging, edge locking, custom edges, custom traits, and lore notes.
 
-import { Focus, Lock, Plus, RefreshCw, Trash2, Unlock, X } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Camera, Focus, Lock, Plus, RefreshCw, Trash2, Unlock, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { PortraitCropperModal } from "@/ui/PortraitCropperModal";
 import {
   BRANCH_SOURCE_META,
   EDGE_TYPE_META,
@@ -33,6 +34,7 @@ interface SimDrawerProps {
   onJumpToSim: (simId: string) => void;
   onUpdateSim: (simId: string, patch: Partial<ExtractedSim>) => void;
   onUpdateNote: (simId: string, note: string) => void;
+  onSetPortrait: (simId: string, dataUrl: string | null) => void;
   onSetRebirthNext: (simId: string, nextSimId: string | null) => void;
   onAddEdge: (input: {
     sourceSimId: string;
@@ -58,6 +60,7 @@ export function SimDrawer({
   onJumpToSim,
   onUpdateSim,
   onUpdateNote,
+  onSetPortrait,
   onSetRebirthNext,
   onAddEdge,
   onUpdateEdge,
@@ -67,6 +70,35 @@ export function SimDrawer({
   const [addingEdge, setAddingEdge] = useState(false);
   const [edgeTargetId, setEdgeTargetId] = useState("");
   const [edgeType, setEdgeType] = useState<RelationshipEdgeType>("partner");
+  const [cropperOpen, setCropperOpen] = useState(false);
+  const [pastedBlob, setPastedBlob] = useState<Blob | null>(null);
+
+  const portraitUrl = workspace.portraits?.[sim.simId] ?? null;
+  const initials = `${sim.firstName.slice(0, 1)}${sim.lastName.slice(0, 1)}`.toUpperCase() || "?";
+
+  // Allow Ctrl+V image paste while a Sim is selected to open the Face Cropper immediately
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      if (cropperOpen) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith("image/")) {
+          const blob = item.getAsFile();
+          if (blob) {
+            e.preventDefault();
+            setPastedBlob(blob);
+            setCropperOpen(true);
+            return;
+          }
+        }
+      }
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  }, [cropperOpen]);
 
   const otherSims = useMemo(
     () =>
@@ -110,28 +142,49 @@ export function SimDrawer({
     <aside className="flex h-full w-96 shrink-0 flex-col border-l border-stone-800 bg-stone-900/95">
       {/* Header */}
       <div className="flex items-start justify-between border-b border-stone-800 p-4">
-        <div className="min-w-0 flex-1 pr-2">
-          <input
-            type="text"
-            value={sim.name}
-            onChange={(e) => {
-              const name = e.target.value;
-              const parts = name.trim().split(/\s+/);
-              const firstName = parts[0] ?? "";
-              const lastName = parts.slice(1).join(" ");
-              onUpdateSim(sim.simId, { name, firstName, lastName });
+        <div className="flex min-w-0 flex-1 items-start gap-3 pr-2">
+          <button
+            type="button"
+            title="Set or crop Sim portrait (or press Ctrl+V to paste a screenshot)"
+            onClick={() => {
+              setPastedBlob(null);
+              setCropperOpen(true);
             }}
-            aria-label="Sim name"
-            className="w-full rounded-md border border-transparent bg-transparent px-1 -ml-1 text-base font-bold text-stone-100 hover:border-stone-700 focus:border-emerald-500 focus:bg-stone-950 focus:outline-none"
-          />
-          <p className="mt-0.5 text-xs text-stone-400">
-            {formatAgeLabel(sim.age)} · {formatGenderLabel(sim.gender)}
-            {sim.occult ? ` · ${sim.occult}` : ""}
-          </p>
-          <p className="mt-0.5 text-[11px] text-stone-500">
-            {sim.householdName ?? "No household"}
-            {sim.worldName ? ` · ${sim.worldName}` : ""}
-          </p>
+            className="group relative flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-stone-700 bg-stone-800 text-sm font-bold text-stone-200 transition hover:border-emerald-400"
+          >
+            {portraitUrl ? (
+              <img src={portraitUrl} alt={sim.name} className="h-full w-full object-cover" />
+            ) : (
+              initials
+            )}
+            <span className="absolute inset-0 flex items-center justify-center bg-black/55 opacity-0 transition group-hover:opacity-100">
+              <Camera className="h-4 w-4 text-emerald-300" />
+            </span>
+          </button>
+
+          <div className="min-w-0 flex-1">
+            <input
+              type="text"
+              value={sim.name}
+              onChange={(e) => {
+                const name = e.target.value;
+                const parts = name.trim().split(/\s+/);
+                const firstName = parts[0] ?? "";
+                const lastName = parts.slice(1).join(" ");
+                onUpdateSim(sim.simId, { name, firstName, lastName });
+              }}
+              aria-label="Sim name"
+              className="w-full rounded-md border border-transparent bg-transparent px-1 -ml-1 text-base font-bold text-stone-100 hover:border-stone-700 focus:border-emerald-500 focus:bg-stone-950 focus:outline-none"
+            />
+            <p className="mt-0.5 text-xs text-stone-400">
+              {formatAgeLabel(sim.age)} · {formatGenderLabel(sim.gender)}
+              {sim.occult ? ` · ${sim.occult}` : ""}
+            </p>
+            <p className="mt-0.5 text-[11px] text-stone-500">
+              {sim.householdName ?? "No household"}
+              {sim.worldName ? ` · ${sim.worldName}` : ""}
+            </p>
+          </div>
         </div>
 
         <div className="flex items-center gap-1">
@@ -493,6 +546,20 @@ export function SimDrawer({
           />
         </div>
       </div>
+
+      {cropperOpen && (
+        <PortraitCropperModal
+          simName={sim.name}
+          existingPortraitUrl={portraitUrl}
+          initialFile={pastedBlob}
+          onSave={(dataUrl) => onSetPortrait(sim.simId, dataUrl)}
+          onRemove={() => onSetPortrait(sim.simId, null)}
+          onClose={() => {
+            setCropperOpen(false);
+            setPastedBlob(null);
+          }}
+        />
+      )}
     </aside>
   );
 }

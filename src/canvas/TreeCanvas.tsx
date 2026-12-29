@@ -11,6 +11,7 @@ import type { RelationshipEdge } from "@/model/types";
 interface TreeCanvasProps {
   layout: LayoutResult;
   allEdges: RelationshipEdge[];
+  portraits: Record<string, string>;
   selectedSimId: string | null;
   jumpToSimId: { id: string; seq: number } | null;
   onSelectSim: (simId: string | null) => void;
@@ -24,6 +25,7 @@ const MAX_SCALE = 2.0;
 export function TreeCanvas({
   layout,
   allEdges,
+  portraits,
   selectedSimId,
   jumpToSimId,
   onSelectSim,
@@ -299,6 +301,7 @@ export function TreeCanvas({
             <SimCard
               key={node.simId}
               node={node}
+              portraitUrl={portraits[node.simId] ?? null}
               selected={node.simId === selectedSimId}
               hasChildren={simsWithChildren.has(node.simId)}
               onSelect={(id) => onSelectSim(id)}

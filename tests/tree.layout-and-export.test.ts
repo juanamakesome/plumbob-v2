@@ -7,6 +7,7 @@ import {
   parseWorkspaceJson,
   serializeWorkspaceJson,
 } from "@/storage/export";
+import { sniffImageMime } from "@/storage/portraits";
 
 const BASE_FILTERS: LayoutFilters = {
   familyGroupIndex: 0,
@@ -102,5 +103,25 @@ describe("Workspace JSON & GEDCOM export", () => {
     expect(ged).toContain("1 DEAT Y");
     expect(ged).toContain("1 MARR Y");
     expect(ged).toContain("0 TRLR");
+  });
+
+  it("rejects SVG data URLs in imported JSON backups and sniffs portrait magic bytes", () => {
+    const pngHeader = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+    const jpgHeader = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const webpHeader = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50]);
+    const svgBytes = new TextEncoder().encode("<svg onload=alert(1)></svg>");
+
+    expect(sniffImageMime(pngHeader)).toBe("image/png");
+    expect(sniffImageMime(jpgHeader)).toBe("image/jpeg");
+    expect(sniffImageMime(webpHeader)).toBe("image/webp");
+    expect(sniffImageMime(svgBytes)).toBeNull();
+
+    const demo = createDemoWorkspace();
+    demo.portraits = { demo_rowan: "data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=" };
+    expect(() => parseWorkspaceJson(serializeWorkspaceJson(demo))).toThrow(/Invalid Plumbob v2 backup/);
+
+    demo.portraits = { demo_rowan: "data:image/webp;base64,UklGRh4AAABXRUJQVlA4" };
+    const restored = parseWorkspaceJson(serializeWorkspaceJson(demo));
+    expect(restored.portraits?.demo_rowan).toBe("data:image/webp;base64,UklGRh4AAABXRUJQVlA4");
   });
 });
