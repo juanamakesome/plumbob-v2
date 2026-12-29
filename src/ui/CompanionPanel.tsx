@@ -1,0 +1,579 @@
+// Second-Monitor Companion Panel:
+// 1. Chronicle ("Since You Last Played" auto-diff feed + manual story beats)
+// 2. Legacy Challenge Checklists (10-Gen, Not So Berry, Rags to Riches, Custom)
+// 3. Play-Loop RNG (Trait Roller, Heir Picker, Chaos Prompts)
+
+import { useMemo, useState } from "react";
+import {
+  BookOpen,
+  CheckSquare,
+  Crown,
+  Dices,
+  Plus,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
+import {
+  CHALLENGE_RULESETS,
+  createDefaultChallengeProgress,
+  getChallengeRuleset,
+} from "@/companion/challenges";
+import {
+  pickRandomHeir,
+  rollChaosPrompt,
+  rollRandomTraits,
+  type TraitDefinition,
+} from "@/companion/rng";
+import type { SaveDiffSummary } from "@/diff/diffSaves";
+import { formatAgeLabel, type LineageWorkspace } from "@/model/helpers";
+import type { ExtractedSim, TimelineEvent } from "@/model/types";
+
+type CompanionTab = "chronicle" | "challenges" | "rng";
+
+interface CompanionPanelProps {
+  workspace: LineageWorkspace;
+  lastDiffSummary: SaveDiffSummary | null;
+  selectedHouseholdId: string | null;
+  onClose: () => void;
+  onJumpToSim: (simId: string) => void;
+  onCrownHeir: (simId: string) => void;
+  onAddEvent: (input: {
+    title: string;
+    description: string;
+    kind: TimelineEvent["kind"];
+  }) => void;
+  onDeleteEvent: (eventId: string) => void;
+  onSetChallengeRuleset: (rulesetId: string) => void;
+  onToggleChallengeGoal: (goalId: string) => void;
+  onAddCustomGoal: (label: string) => void;
+  onToggleCustomGoal: (goalId: string) => void;
+  onDeleteCustomGoal: (goalId: string) => void;
+}
+
+const KIND_STYLE: Record<TimelineEvent["kind"], { label: string; badge: string }> = {
+  birth: { label: "Birth", badge: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" },
+  death: { label: "Death", badge: "bg-stone-600/30 text-stone-300 border-stone-500/40" },
+  marriage: { label: "Romance", badge: "bg-pink-500/20 text-pink-300 border-pink-500/30" },
+  affair: { label: "Affair", badge: "bg-amber-500/20 text-amber-300 border-amber-500/30" },
+  move: { label: "Move", badge: "bg-sky-500/20 text-sky-300 border-sky-500/30" },
+  occult: { label: "Occult", badge: "bg-violet-500/20 text-violet-300 border-violet-500/30" },
+  culling: { label: "Archived", badge: "bg-amber-500/20 text-amber-200 border-amber-400/40" },
+  milestone: { label: "Milestone", badge: "bg-teal-500/20 text-teal-300 border-teal-500/30" },
+  custom: { label: "Story", badge: "bg-indigo-500/20 text-indigo-300 border-indigo-500/30" },
+};
+
+export function CompanionPanel({
+  workspace,
+  lastDiffSummary,
+  selectedHouseholdId,
+  onClose,
+  onJumpToSim,
+  onCrownHeir,
+  onAddEvent,
+  onDeleteEvent,
+  onSetChallengeRuleset,
+  onToggleChallengeGoal,
+  onAddCustomGoal,
+  onToggleCustomGoal,
+  onDeleteCustomGoal,
+}: CompanionPanelProps) {
+  const [tab, setTab] = useState<CompanionTab>("chronicle");
+  const [kindFilter, setKindFilter] = useState<TimelineEvent["kind"] | "all">("all");
+  const [newTitle, setNewTitle] = useState("");
+  const [newDesc, setNewDesc] = useState("");
+  const [newKind, setNewKind] = useState<TimelineEvent["kind"]>("custom");
+  const [showAddForm, setShowAddForm] = useState(false);
+
+  // Challenges state
+  const [customGoalInput, setCustomGoalInput] = useState("");
+  const progress =
+    workspace.challengeProgress ?? createDefaultChallengeProgress("legacy-10-gen");
+  const ruleset = getChallengeRuleset(progress.rulesetId);
+
+  const challengeStats = useMemo(() => {
+    const presetTotal = ruleset.goals.length;
+    const presetDone = ruleset.goals.filter((g) =>
+      progress.completedGoalIds.includes(g.id),
+    ).length;
+    const customTotal = progress.customGoals.length;
+    const customDone = progress.customGoals.filter((g) => g.completed).length;
+    const total = presetTotal + customTotal;
+    const done = presetDone + customDone;
+    return { done, total, pct: total > 0 ? Math.round((done / total) * 100) : 0 };
+  }, [ruleset, progress]);
+
+  // RNG state
+  const [rolledTraits, setRolledTraits] = useState<TraitDefinition[]>(() =>
+    rollRandomTraits(3),
+  );
+  const [pickedHeir, setPickedHeir] = useState<ExtractedSim | null>(null);
+  const [chaosPrompt, setChaosPrompt] = useState<string | null>(null);
+
+  const filteredEvents = useMemo(() => {
+    if (kindFilter === "all") return workspace.events;
+    return workspace.events.filter((e) => e.kind === kindFilter);
+  }, [workspace.events, kindFilter]);
+
+  const handleSubmitEvent = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTitle.trim()) return;
+    onAddEvent({ title: newTitle, description: newDesc, kind: newKind });
+    setNewTitle("");
+    setNewDesc("");
+    setShowAddForm(false);
+  };
+
+  const handleRollHeir = () => {
+    const sims = Object.values(workspace.save.sims);
+    const chosen =
+      pickRandomHeir(sims, { householdId: selectedHouseholdId, onlyLiving: true }) ??
+      pickRandomHeir(sims, { onlyLiving: true });
+    setPickedHeir(chosen);
+  };
+
+  return (
+    <aside className="flex w-88 shrink-0 flex-col border-l border-stone-800 bg-stone-900/95">
+      {/* Header */}
+      <div className="flex items-center justify-between border-b border-stone-800 px-3.5 py-2.5">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-4 w-4 text-emerald-400" />
+          <h2 className="text-xs font-semibold tracking-wide text-stone-100 uppercase">
+            Companion
+          </h2>
+        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          title="Close companion panel"
+          className="rounded-md p-1 text-stone-400 transition hover:bg-stone-800 hover:text-stone-100"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      {/* Tabs */}
+      <div className="grid grid-cols-3 border-b border-stone-800 bg-stone-950/60 p-1 text-xs">
+        <button
+          type="button"
+          onClick={() => setTab("chronicle")}
+          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition ${
+            tab === "chronicle"
+              ? "bg-stone-800 text-emerald-300"
+              : "text-stone-400 hover:text-stone-200"
+          }`}
+        >
+          <BookOpen className="h-3.5 w-3.5" />
+          Chronicle
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("challenges")}
+          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition ${
+            tab === "challenges"
+              ? "bg-stone-800 text-emerald-300"
+              : "text-stone-400 hover:text-stone-200"
+          }`}
+        >
+          <CheckSquare className="h-3.5 w-3.5" />
+          Legacy
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("rng")}
+          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition ${
+            tab === "rng"
+              ? "bg-stone-800 text-emerald-300"
+              : "text-stone-400 hover:text-stone-200"
+          }`}
+        >
+          <Dices className="h-3.5 w-3.5" />
+          RNG
+        </button>
+      </div>
+
+      {/* Body */}
+      <div className="min-h-0 flex-1 overflow-y-auto p-3.5 space-y-3">
+        {tab === "chronicle" && (
+          <>
+            {lastDiffSummary && lastDiffSummary.total > 0 && (
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
+                <div className="font-semibold text-emerald-300">
+                  Since You Last Played ({lastDiffSummary.total} updates)
+                </div>
+                <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-emerald-200/90">
+                  {lastDiffSummary.births > 0 && <span>+{lastDiffSummary.births} births</span>}
+                  {lastDiffSummary.marriages > 0 && (
+                    <span>· {lastDiffSummary.marriages} romance</span>
+                  )}
+                  {lastDiffSummary.deaths > 0 && <span>· {lastDiffSummary.deaths} deaths</span>}
+                  {lastDiffSummary.moves > 0 && <span>· {lastDiffSummary.moves} moves</span>}
+                  {lastDiffSummary.ageUps > 0 && <span>· {lastDiffSummary.ageUps} age-ups</span>}
+                  {lastDiffSummary.culledArchived > 0 && (
+                    <span>· {lastDiffSummary.culledArchived} culled archived</span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2">
+              <select
+                value={kindFilter}
+                onChange={(e) => setKindFilter(e.target.value as TimelineEvent["kind"] | "all")}
+                className="rounded-lg border border-stone-800 bg-stone-950 px-2 py-1 text-xs text-stone-200 focus:border-emerald-500 focus:outline-none"
+              >
+                <option value="all">All events ({workspace.events.length})</option>
+                <option value="birth">Births</option>
+                <option value="marriage">Romance / Marriages</option>
+                <option value="death">Deaths</option>
+                <option value="move">Household Moves</option>
+                <option value="occult">Occult</option>
+                <option value="culling">EA Culling Archived</option>
+                <option value="milestone">Milestones / Age-Ups</option>
+                <option value="custom">Custom Story</option>
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setShowAddForm((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-lg border border-stone-700 bg-stone-800 px-2.5 py-1 text-xs font-medium text-stone-200 transition hover:border-emerald-500/60 hover:text-white"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Log Beat
+              </button>
+            </div>
+
+            {showAddForm && (
+              <form
+                onSubmit={handleSubmitEvent}
+                className="space-y-2 rounded-xl border border-stone-800 bg-stone-950/90 p-3"
+              >
+                <input
+                  type="text"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  placeholder="Headline (e.g. Secret wedding in Sulani)"
+                  className="w-full rounded-lg border border-stone-800 bg-stone-900 px-2.5 py-1.5 text-xs text-stone-100 placeholder-stone-500 focus:border-emerald-500 focus:outline-none"
+                  required
+                />
+                <textarea
+                  value={newDesc}
+                  onChange={(e) => setNewDesc(e.target.value)}
+                  rows={2}
+                  placeholder="Optional story details..."
+                  className="w-full rounded-lg border border-stone-800 bg-stone-900 px-2.5 py-1.5 text-xs text-stone-100 placeholder-stone-500 focus:border-emerald-500 focus:outline-none"
+                />
+                <div className="flex items-center justify-between gap-2">
+                  <select
+                    value={newKind}
+                    onChange={(e) => setNewKind(e.target.value as TimelineEvent["kind"])}
+                    className="rounded-lg border border-stone-800 bg-stone-900 px-2 py-1 text-xs text-stone-300"
+                  >
+                    <option value="custom">Story Beat</option>
+                    <option value="milestone">Milestone</option>
+                    <option value="affair">Affair / Drama</option>
+                    <option value="marriage">Marriage</option>
+                    <option value="birth">Birth</option>
+                    <option value="death">Death</option>
+                  </select>
+                  <button
+                    type="submit"
+                    className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                  >
+                    Save
+                  </button>
+                </div>
+              </form>
+            )}
+
+            {filteredEvents.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-stone-800 p-5 text-center text-xs text-stone-400">
+                <p className="font-medium text-stone-300">No chronicle entries yet</p>
+                <p className="mt-1 leading-relaxed text-stone-500">
+                  Use <strong className="text-stone-300">Watch Saves/</strong> or{" "}
+                  <strong className="text-stone-300">Re-import .save</strong> after playing to
+                  auto-log births, deaths, marriages, moves, and EA culling.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {filteredEvents.map((ev) => {
+                  const meta = KIND_STYLE[ev.kind];
+                  return (
+                    <div
+                      key={ev.id}
+                      className="group rounded-xl border border-stone-800 bg-stone-950/70 p-3 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <span
+                          className={`inline-block rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${meta.badge}`}
+                        >
+                          {meta.label}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onDeleteEvent(ev.id)}
+                          title="Delete entry"
+                          className="opacity-0 transition group-hover:opacity-100 text-stone-500 hover:text-rose-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <div className="mt-1.5 font-semibold text-stone-100">{ev.title}</div>
+                      {ev.description && (
+                        <p className="mt-1 leading-relaxed text-stone-400">{ev.description}</p>
+                      )}
+                      {ev.taggedSimIds.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {ev.taggedSimIds.slice(0, 4).map((sid) => {
+                            const s = workspace.save.sims[sid];
+                            if (!s) return null;
+                            return (
+                              <button
+                                key={sid}
+                                type="button"
+                                onClick={() => onJumpToSim(sid)}
+                                className="rounded-md border border-stone-800 bg-stone-900 px-1.5 py-0.5 text-[11px] text-emerald-300 transition hover:border-emerald-500/50"
+                              >
+                                {s.name}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </>
+        )}
+
+        {tab === "challenges" && (
+          <>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-semibold tracking-wider text-stone-400 uppercase">
+                Ruleset
+              </label>
+              <select
+                value={ruleset.id}
+                onChange={(e) => onSetChallengeRuleset(e.target.value)}
+                className="w-full rounded-lg border border-stone-800 bg-stone-950 px-2.5 py-1.5 text-xs text-stone-100 focus:border-emerald-500 focus:outline-none"
+              >
+                {CHALLENGE_RULESETS.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.name}
+                  </option>
+                ))}
+              </select>
+              <p className="text-[11px] text-stone-400">{ruleset.description}</p>
+            </div>
+
+            {/* Progress bar */}
+            <div className="rounded-xl border border-stone-800 bg-stone-950/70 p-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-medium text-stone-200">Progress</span>
+                <span className="font-semibold text-emerald-400">
+                  {challengeStats.done} / {challengeStats.total} ({challengeStats.pct}%)
+                </span>
+              </div>
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-stone-800">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-all"
+                  style={{ width: `${challengeStats.pct}%` }}
+                />
+              </div>
+            </div>
+
+            {/* Built-in goals */}
+            {ruleset.goals.length > 0 && (
+              <div className="space-y-1.5">
+                {ruleset.goals.map((goal) => {
+                  const checked = progress.completedGoalIds.includes(goal.id);
+                  return (
+                    <label
+                      key={goal.id}
+                      className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 text-xs transition ${
+                        checked
+                          ? "border-emerald-500/30 bg-emerald-500/5 text-stone-400 line-through"
+                          : "border-stone-800 bg-stone-950/60 text-stone-200 hover:border-stone-700"
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => onToggleChallengeGoal(goal.id)}
+                        className="mt-0.5 accent-emerald-500"
+                      />
+                      <span className="leading-snug">{goal.label}</span>
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Custom goals */}
+            <div className="space-y-2 pt-1">
+              <div className="text-[11px] font-semibold tracking-wider text-stone-400 uppercase">
+                Custom Goals
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!customGoalInput.trim()) return;
+                  onAddCustomGoal(customGoalInput);
+                  setCustomGoalInput("");
+                }}
+                className="flex gap-1.5"
+              >
+                <input
+                  type="text"
+                  value={customGoalInput}
+                  onChange={(e) => setCustomGoalInput(e.target.value)}
+                  placeholder="Add a custom dynasty rule..."
+                  className="min-w-0 flex-1 rounded-lg border border-stone-800 bg-stone-950 px-2.5 py-1.5 text-xs text-stone-100 placeholder-stone-500 focus:border-emerald-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  className="rounded-lg bg-stone-800 px-2.5 py-1.5 text-xs font-medium text-stone-200 transition hover:bg-emerald-600 hover:text-white"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </form>
+
+              {progress.customGoals.map((cg) => (
+                <div
+                  key={cg.id}
+                  className="group flex items-start justify-between gap-2 rounded-lg border border-stone-800 bg-stone-950/60 p-2.5 text-xs"
+                >
+                  <label className="flex flex-1 cursor-pointer items-start gap-2">
+                    <input
+                      type="checkbox"
+                      checked={cg.completed}
+                      onChange={() => onToggleCustomGoal(cg.id)}
+                      className="mt-0.5 accent-emerald-500"
+                    />
+                    <span
+                      className={cg.completed ? "text-stone-500 line-through" : "text-stone-200"}
+                    >
+                      {cg.label}
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteCustomGoal(cg.id)}
+                    className="text-stone-500 opacity-0 transition group-hover:opacity-100 hover:text-rose-400"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
+
+        {tab === "rng" && (
+          <div className="space-y-4">
+            {/* Trait Roller */}
+            <section className="rounded-xl border border-stone-800 bg-stone-950/70 p-3 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold text-stone-100">Trait Roller</h3>
+                <button
+                  type="button"
+                  onClick={() => setRolledTraits(rollRandomTraits(3))}
+                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                >
+                  <Dices className="h-3.5 w-3.5" />
+                  Roll 3
+                </button>
+              </div>
+              <p className="text-[11px] text-stone-400">
+                Automatically avoids conflicting traits (e.g. Good vs. Evil, Neat vs. Slob).
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {rolledTraits.map((t) => (
+                  <span
+                    key={t.name}
+                    className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-200"
+                  >
+                    {t.name}
+                    <span className="ml-1.5 text-[10px] text-emerald-400/70">{t.category}</span>
+                  </span>
+                ))}
+              </div>
+            </section>
+
+            {/* Heir Picker */}
+            <section className="rounded-xl border border-stone-800 bg-stone-950/70 p-3 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold text-stone-100">Heir Picker</h3>
+                <button
+                  type="button"
+                  onClick={handleRollHeir}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+                >
+                  <Crown className="h-3.5 w-3.5" />
+                  Pick Heir
+                </button>
+              </div>
+              {pickedHeir ? (
+                <div className="rounded-lg border border-amber-500/30 bg-stone-900 p-2.5 text-xs">
+                  <div className="font-semibold text-amber-200">{pickedHeir.name}</div>
+                  <div className="mt-0.5 text-[11px] text-stone-400">
+                    {formatAgeLabel(pickedHeir.age)}
+                    {pickedHeir.householdName ? ` · ${pickedHeir.householdName}` : ""}
+                  </div>
+                  <div className="mt-2 flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onJumpToSim(pickedHeir.simId)}
+                      className="rounded-md border border-stone-700 bg-stone-800 px-2 py-1 text-[11px] font-medium text-stone-200 hover:border-stone-500"
+                    >
+                      Jump to Sim
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onCrownHeir(pickedHeir.simId)}
+                      className="rounded-md bg-amber-500/20 px-2 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-500/30"
+                    >
+                      👑 Add Heir Badge
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[11px] text-stone-400">
+                  Randomly chooses a living Sim from{" "}
+                  {selectedHouseholdId ? "the selected household" : "your tree"}.
+                </p>
+              )}
+            </section>
+
+            {/* Chaos Prompt */}
+            <section className="rounded-xl border border-stone-800 bg-stone-950/70 p-3 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold text-stone-100">Story Chaos Prompt</h3>
+                <button
+                  type="button"
+                  onClick={() => setChaosPrompt(rollChaosPrompt())}
+                  className="inline-flex items-center gap-1 rounded-lg border border-violet-500/40 bg-violet-500/15 px-2.5 py-1 text-xs font-semibold text-violet-200 transition hover:bg-violet-500/25"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Roll Drama
+                </button>
+              </div>
+              {chaosPrompt ? (
+                <p className="rounded-lg border border-violet-500/30 bg-violet-500/10 p-2.5 text-xs leading-relaxed text-violet-100">
+                  {chaosPrompt}
+                </p>
+              ) : (
+                <p className="text-[11px] text-stone-400">
+                  Need a twist for tonight&apos;s play session? Roll a random plot hook.
+                </p>
+              )}
+            </section>
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+}

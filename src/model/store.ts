@@ -1,9 +1,12 @@
 // Central Zustand store for Plumbob Lineage v2.
-// Manages active workspace, IndexedDB persistence, filters, focus, and edits.
+// Manages active workspace, IndexedDB persistence, filters, focus, edits,
+// save-to-save Chronicle diffs, and Legacy Challenge progress.
 
 import { create } from "zustand";
 import { deriveEdgesFromSave } from "@/canvas/graph";
+import { createDefaultChallengeProgress } from "@/companion/challenges";
 import { createDemoWorkspace } from "@/data/demo-dynasty";
+import { diffSaves, type SaveDiffSummary } from "@/diff/diffSaves";
 import { makePairingGroupId, type LineageWorkspace } from "@/model/helpers";
 import type {
   ExtractedSave,
@@ -11,6 +14,7 @@ import type {
   RelationshipEdge,
   RelationshipEdgeType,
   SaveProfile,
+  TimelineEvent,
 } from "@/model/types";
 import {
   deleteWorkspaceFromDb,
@@ -39,9 +43,11 @@ interface LineageStore {
   focusSimId: string | null;
   searchQuery: string;
   filters: TreeFiltersState;
+  lastDiffSummary: SaveDiffSummary | null;
+  unreadChronicleCount: number;
 
   init: () => Promise<void>;
-  loadExtractedSave: (save: ExtractedSave) => Promise<void>;
+  loadExtractedSave: (save: ExtractedSave) => Promise<SaveDiffSummary | null>;
   loadDemo: () => Promise<void>;
   openSavedWorkspace: (id: string) => Promise<void>;
   importWorkspace: (workspace: LineageWorkspace) => Promise<void>;
@@ -66,6 +72,21 @@ interface LineageStore {
   }) => void;
   updateEdge: (edgeId: string, patch: Partial<RelationshipEdge>) => void;
   deleteEdge: (edgeId: string) => void;
+
+  // Slice 3: Chronicle & Challenge actions
+  clearUnreadChronicle: () => void;
+  addTimelineEvent: (input: {
+    title: string;
+    description: string;
+    kind: TimelineEvent["kind"];
+    taggedSimIds?: string[];
+  }) => void;
+  deleteTimelineEvent: (eventId: string) => void;
+  setChallengeRuleset: (rulesetId: string) => void;
+  toggleChallengeGoal: (goalId: string) => void;
+  addCustomChallengeGoal: (label: string) => void;
+  toggleCustomChallengeGoal: (goalId: string) => void;
+  deleteCustomChallengeGoal: (goalId: string) => void;
 }
 
 const DEFAULT_FILTERS: TreeFiltersState = {
@@ -95,6 +116,8 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
   focusSimId: null,
   searchQuery: "",
   filters: { ...DEFAULT_FILTERS },
+  lastDiffSummary: null,
+  unreadChronicleCount: 0,
 
   init: async () => {
     const [persisted, profiles] = await Promise.all([
@@ -109,6 +132,15 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
     const id = `slot-${save.saveSlotId}`;
     const existing = await loadWorkspaceFromDb(id);
     const edges = deriveEdgesFromSave(save, existing?.edges ?? []);
+
+    // Run save-to-save diff BEFORE merging archived sims so EA culling is detected accurately
+    let diffEvents: TimelineEvent[] = [];
+    let diffSummary: SaveDiffSummary | null = null;
+    if (existing) {
+      const diff = diffSaves(existing.save, existing.edges, save, edges, now);
+      diffEvents = diff.events;
+      diffSummary = diff.summary;
+    }
 
     // Preserve user archival overrides (e.g. purged_from_save sims) if re-importing same slot
     const mergedSims: Record<string, ExtractedSim> = { ...save.sims };
@@ -131,6 +163,8 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
       }
     }
 
+    const mergedEvents = [...diffEvents, ...(existing?.events ?? [])].slice(0, 500);
+
     const workspace: LineageWorkspace = {
       version: 2,
       profile: {
@@ -144,26 +178,39 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
       },
       save: { ...save, sims: mergedSims },
       edges,
-      events: existing?.events ?? [],
+      events: mergedEvents,
       collapsedSimIds: existing?.collapsedSimIds ?? [],
       notes: existing?.notes ?? {},
       portraits: existing?.portraits ?? {},
+      challengeProgress:
+        existing?.challengeProgress ?? createDefaultChallengeProgress("legacy-10-gen"),
     };
 
     await saveWorkspaceToDb(workspace);
     const profiles = await listWorkspaceProfiles();
-    set({
+    const isReimportOfCurrent = get().workspace?.profile.id === id;
+
+    set((state) => ({
       workspace,
       savedProfiles: profiles,
-      selectedSimId: null,
-      focusSimId: null,
-      searchQuery: "",
-      filters: {
-        ...DEFAULT_FILTERS,
-        familyGroupIndex:
-          save.familyGroups.length === 0 || save.familyGroups.length >= 4 ? "all" : 0,
-      },
-    });
+      selectedSimId: isReimportOfCurrent ? state.selectedSimId : null,
+      focusSimId: isReimportOfCurrent ? state.focusSimId : null,
+      searchQuery: isReimportOfCurrent ? state.searchQuery : "",
+      lastDiffSummary: diffSummary,
+      unreadChronicleCount:
+        diffEvents.length > 0
+          ? (isReimportOfCurrent ? state.unreadChronicleCount : 0) + diffEvents.length
+          : state.unreadChronicleCount,
+      filters: isReimportOfCurrent
+        ? state.filters
+        : {
+            ...DEFAULT_FILTERS,
+            familyGroupIndex:
+              save.familyGroups.length === 0 || save.familyGroups.length >= 4 ? "all" : 0,
+          },
+    }));
+
+    return diffSummary;
   },
 
   loadDemo: async () => {
@@ -176,6 +223,8 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
       selectedSimId: "demo_rowan",
       focusSimId: null,
       searchQuery: "",
+      lastDiffSummary: null,
+      unreadChronicleCount: 0,
       filters: { ...DEFAULT_FILTERS, familyGroupIndex: 0 },
     });
   },
@@ -188,9 +237,12 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
       selectedSimId: null,
       focusSimId: null,
       searchQuery: "",
+      lastDiffSummary: null,
+      unreadChronicleCount: 0,
       filters: {
         ...DEFAULT_FILTERS,
-        familyGroupIndex: ws.save.familyGroups.length > 0 ? 0 : "all",
+        familyGroupIndex:
+          ws.save.familyGroups.length === 0 || ws.save.familyGroups.length >= 4 ? "all" : 0,
       },
     });
   },
@@ -208,9 +260,14 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
       selectedSimId: null,
       focusSimId: null,
       searchQuery: "",
+      lastDiffSummary: null,
+      unreadChronicleCount: 0,
       filters: {
         ...DEFAULT_FILTERS,
-        familyGroupIndex: updated.save.familyGroups.length > 0 ? 0 : "all",
+        familyGroupIndex:
+          updated.save.familyGroups.length === 0 || updated.save.familyGroups.length >= 4
+            ? "all"
+            : 0,
       },
     });
   },
@@ -226,7 +283,14 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
   },
 
   closeWorkspace: () => {
-    set({ workspace: null, selectedSimId: null, focusSimId: null, searchQuery: "" });
+    set({
+      workspace: null,
+      selectedSimId: null,
+      focusSimId: null,
+      searchQuery: "",
+      lastDiffSummary: null,
+      unreadChronicleCount: 0,
+    });
   },
 
   selectSim: (simId) => set({ selectedSimId: simId }),
@@ -337,6 +401,120 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
     if (!ws) return;
     const nextEdges = ws.edges.filter((e) => e.id !== edgeId);
     const nextWs: LineageWorkspace = { ...ws, edges: nextEdges };
+    set({ workspace: nextWs });
+    persistQuietly(nextWs);
+  },
+
+  clearUnreadChronicle: () => set({ unreadChronicleCount: 0 }),
+
+  addTimelineEvent: ({ title, description, kind, taggedSimIds }) => {
+    const ws = get().workspace;
+    if (!ws || !title.trim()) return;
+    const event: TimelineEvent = {
+      id: `manual:${Date.now()}:${Math.random().toString(36).slice(2, 6)}`,
+      title: title.trim(),
+      description: description.trim(),
+      inGameDate: ws.save.timestamp ?? null,
+      generationNumber: null,
+      taggedSimIds: taggedSimIds ?? [],
+      kind,
+      createdAt: new Date().toISOString(),
+    };
+    const nextWs: LineageWorkspace = {
+      ...ws,
+      events: [event, ...ws.events].slice(0, 500),
+    };
+    set({ workspace: nextWs });
+    persistQuietly(nextWs);
+  },
+
+  deleteTimelineEvent: (eventId) => {
+    const ws = get().workspace;
+    if (!ws) return;
+    const nextWs: LineageWorkspace = {
+      ...ws,
+      events: ws.events.filter((e) => e.id !== eventId),
+    };
+    set({ workspace: nextWs });
+    persistQuietly(nextWs);
+  },
+
+  setChallengeRuleset: (rulesetId) => {
+    const ws = get().workspace;
+    if (!ws) return;
+    const prev = ws.challengeProgress ?? createDefaultChallengeProgress(rulesetId);
+    const nextWs: LineageWorkspace = {
+      ...ws,
+      profile: { ...ws.profile, challengeRulesetId: rulesetId },
+      challengeProgress: { ...prev, rulesetId },
+    };
+    set({ workspace: nextWs });
+    persistQuietly(nextWs);
+  },
+
+  toggleChallengeGoal: (goalId) => {
+    const ws = get().workspace;
+    if (!ws) return;
+    const prev = ws.challengeProgress ?? createDefaultChallengeProgress();
+    const setIds = new Set(prev.completedGoalIds);
+    if (setIds.has(goalId)) setIds.delete(goalId);
+    else setIds.add(goalId);
+    const nextWs: LineageWorkspace = {
+      ...ws,
+      challengeProgress: { ...prev, completedGoalIds: Array.from(setIds) },
+    };
+    set({ workspace: nextWs });
+    persistQuietly(nextWs);
+  },
+
+  addCustomChallengeGoal: (label) => {
+    const ws = get().workspace;
+    if (!ws || !label.trim()) return;
+    const prev = ws.challengeProgress ?? createDefaultChallengeProgress("custom");
+    const nextGoal = {
+      id: `cg:${Date.now()}:${Math.random().toString(36).slice(2, 6)}`,
+      label: label.trim(),
+      completed: false,
+    };
+    const nextWs: LineageWorkspace = {
+      ...ws,
+      challengeProgress: {
+        ...prev,
+        customGoals: [...prev.customGoals, nextGoal],
+      },
+    };
+    set({ workspace: nextWs });
+    persistQuietly(nextWs);
+  },
+
+  toggleCustomChallengeGoal: (goalId) => {
+    const ws = get().workspace;
+    if (!ws) return;
+    const prev = ws.challengeProgress ?? createDefaultChallengeProgress("custom");
+    const nextWs: LineageWorkspace = {
+      ...ws,
+      challengeProgress: {
+        ...prev,
+        customGoals: prev.customGoals.map((g) =>
+          g.id === goalId ? { ...g, completed: !g.completed } : g,
+        ),
+      },
+    };
+    set({ workspace: nextWs });
+    persistQuietly(nextWs);
+  },
+
+  deleteCustomChallengeGoal: (goalId) => {
+    const ws = get().workspace;
+    if (!ws) return;
+    const prev = ws.challengeProgress ?? createDefaultChallengeProgress("custom");
+    const nextWs: LineageWorkspace = {
+      ...ws,
+      challengeProgress: {
+        ...prev,
+        customGoals: prev.customGoals.filter((g) => g.id !== goalId),
+      },
+    };
     set({ workspace: nextWs });
     persistQuietly(nextWs);
   },

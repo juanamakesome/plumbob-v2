@@ -1,5 +1,6 @@
 // Domain display helpers and canonical workspace container types.
 
+import type { ChallengeProgress } from "@/companion/challenges";
 import type {
   BranchSource,
   EdgeVisibility,
@@ -23,6 +24,8 @@ export interface LineageWorkspace {
   notes: Record<string, string>;
   /** Compact 256x256 WebP data URLs keyed by simId */
   portraits?: Record<string, string>;
+  /** Legacy challenge checklist progress */
+  challengeProgress?: ChallengeProgress;
 }
 
 export function formatAgeLabel(age: number | null): string {

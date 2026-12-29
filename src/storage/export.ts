@@ -101,6 +101,21 @@ const WorkspaceSchema = z.object({
         ),
     )
     .optional(),
+  challengeProgress: z
+    .object({
+      rulesetId: z.string().min(1).max(64),
+      completedGoalIds: z.array(z.string().max(80)).max(200),
+      customGoals: z
+        .array(
+          z.object({
+            id: z.string().min(1).max(80),
+            label: z.string().min(1).max(300),
+            completed: z.boolean(),
+          }),
+        )
+        .max(200),
+    })
+    .optional(),
 });
 
 const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);

@@ -1,6 +1,12 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { computeTreeLayout } from "@/canvas/layout";
 import { TreeCanvas } from "@/canvas/TreeCanvas";
+import {
+  isFolderWatchSupported,
+  pickAndWatchSavesFolder,
+  type FolderWatchHandle,
+} from "@/companion/folderWatch";
+import { renderDynastyRecapCard, triggerBlobDownload } from "@/companion/recapCard";
 import { useLineageStore } from "@/model/store";
 import { parseSaveInWorker } from "@/parser/client";
 import {
@@ -9,6 +15,7 @@ import {
   serializeWorkspaceJson,
   triggerFileDownload,
 } from "@/storage/export";
+import { CompanionPanel } from "@/ui/CompanionPanel";
 import { Header } from "@/ui/Header";
 import { LandingView } from "@/ui/LandingView";
 import { Sidebar } from "@/ui/Sidebar";
@@ -23,6 +30,8 @@ export function App() {
     focusSimId,
     searchQuery,
     filters,
+    lastDiffSummary,
+    unreadChronicleCount,
     init,
     loadExtractedSave,
     loadDemo,
@@ -42,15 +51,56 @@ export function App() {
     addEdge,
     updateEdge,
     deleteEdge,
+    clearUnreadChronicle,
+    addTimelineEvent,
+    deleteTimelineEvent,
+    setChallengeRuleset,
+    toggleChallengeGoal,
+    addCustomChallengeGoal,
+    toggleCustomChallengeGoal,
+    deleteCustomChallengeGoal,
   } = useLineageStore();
 
   const [parsingState, setParsingState] = useState({ active: false, step: "", percent: 0 });
   const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const [jumpTarget, setJumpTarget] = useState<{ id: string; seq: number } | null>(null);
+  const [companionOpen, setCompanionOpen] = useState(false);
+  const [exportingRecap, setExportingRecap] = useState(false);
+  const [watchingFileName, setWatchingFileName] = useState<string | null>(null);
+
+  const watchHandleRef = useRef<FolderWatchHandle | null>(null);
+  const folderWatchSupported = useMemo(() => isFolderWatchSupported(), []);
 
   useEffect(() => {
     void init();
   }, [init]);
+
+  // Clean up folder watcher on unmount or when leaving workspace
+  useEffect(() => {
+    if (!workspace && watchHandleRef.current) {
+      watchHandleRef.current.stop();
+      watchHandleRef.current = null;
+      setWatchingFileName(null);
+    }
+    return () => {
+      if (!workspace) return;
+    };
+  }, [workspace]);
+
+  useEffect(() => {
+    return () => {
+      watchHandleRef.current?.stop();
+      watchHandleRef.current = null;
+    };
+  }, []);
+
+  const showToast = (msg: string) => {
+    setToast(msg);
+    window.setTimeout(() => {
+      setToast((curr) => (curr === msg ? null : curr));
+    }, 5000);
+  };
 
   const handleParseSaveFile = async (file: File) => {
     setError(null);
@@ -65,11 +115,45 @@ export function App() {
         },
         { importDepth: 2 },
       );
-      await loadExtractedSave(extracted);
+      const diffSummary = await loadExtractedSave(extracted);
+      if (diffSummary) {
+        if (diffSummary.total > 0) {
+          showToast(
+            `Since You Last Played: ${diffSummary.total} update${diffSummary.total === 1 ? "" : "s"} logged in Chronicle!`,
+          );
+          setCompanionOpen(true);
+        } else {
+          showToast(`Synced ${file.name} — no new family changes detected.`);
+        }
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      setError(msg);
+      showToast(`Error: ${msg}`);
     } finally {
       setParsingState({ active: false, step: "", percent: 0 });
+    }
+  };
+
+  const handleToggleFolderWatch = async () => {
+    if (watchHandleRef.current) {
+      watchHandleRef.current.stop();
+      watchHandleRef.current = null;
+      setWatchingFileName(null);
+      showToast("Stopped watching Saves/ folder.");
+      return;
+    }
+    if (!workspace) return;
+    const handle = await pickAndWatchSavesFolder({
+      preferredSlotId: workspace.save.saveSlotId,
+      preferredFileName: workspace.save.saveFile,
+      onSaveUpdated: (file) => handleParseSaveFile(file),
+      onError: (msg) => showToast(msg),
+    });
+    if (handle) {
+      watchHandleRef.current = handle;
+      setWatchingFileName(handle.targetFileName);
+      showToast(`Watching ${handle.targetFileName} in "${handle.folderName}" — save in-game to auto-sync!`);
     }
   };
 
@@ -127,6 +211,30 @@ export function App() {
     setJumpTarget((prev) => ({ id: simId, seq: (prev?.seq ?? 0) + 1 }));
   };
 
+  const handleCrownHeir = (simId: string) => {
+    const sim = workspace.save.sims[simId];
+    if (!sim) return;
+    if (!sim.lineageBadges.includes("legacy_heir")) {
+      updateSim(simId, { lineageBadges: [...sim.lineageBadges, "legacy_heir"] });
+    }
+    handleJumpToSim(simId);
+    showToast(`Crowned ${sim.name} as Legacy Heir!`);
+  };
+
+  const handleExportRecapCard = async () => {
+    setExportingRecap(true);
+    try {
+      const blob = await renderDynastyRecapCard(workspace, layout.generationCount);
+      const slug = workspace.profile.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "plumbob";
+      triggerBlobDownload(blob, `${slug}-recap.png`);
+      showToast("Downloaded Dynasty Recap Card PNG!");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not export Recap Card.");
+    } finally {
+      setExportingRecap(false);
+    }
+  };
+
   const handleExportJson = () => {
     const slug = workspace.profile.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "plumbob";
     triggerFileDownload(
@@ -141,6 +249,14 @@ export function App() {
     triggerFileDownload(exportWorkspaceGedcom(workspace), `${slug}.ged`, "text/plain;charset=utf-8");
   };
 
+  const handleToggleCompanion = () => {
+    setCompanionOpen((prev) => {
+      const next = !prev;
+      if (next) clearUnreadChronicle();
+      return next;
+    });
+  };
+
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-stone-950 text-stone-100">
       <Header
@@ -149,10 +265,18 @@ export function App() {
         generationCount={layout.generationCount}
         storagePersisted={storagePersisted}
         parsing={parsingState.active}
+        folderWatchSupported={folderWatchSupported}
+        watchingFileName={watchingFileName}
+        companionOpen={companionOpen}
+        unreadChronicleCount={unreadChronicleCount}
+        exportingRecap={exportingRecap}
         onBack={closeWorkspace}
+        onToggleFolderWatch={() => void handleToggleFolderWatch()}
         onReimportSave={(file) => void handleParseSaveFile(file)}
+        onExportRecapCard={() => void handleExportRecapCard()}
         onExportJson={handleExportJson}
         onExportGedcom={handleExportGedcom}
+        onToggleCompanion={handleToggleCompanion}
       />
 
       <div className="flex min-h-0 flex-1 overflow-hidden">
@@ -179,6 +303,12 @@ export function App() {
             onToggleCollapse={toggleCollapseSim}
             onFocusSim={setFocusSim}
           />
+
+          {toast && (
+            <div className="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 rounded-xl border border-emerald-500/40 bg-stone-900/95 px-4 py-2 text-xs font-medium text-emerald-200 shadow-lg backdrop-blur">
+              {toast}
+            </div>
+          )}
         </main>
 
         {selectedSim && (
@@ -196,6 +326,24 @@ export function App() {
             onAddEdge={addEdge}
             onUpdateEdge={updateEdge}
             onDeleteEdge={deleteEdge}
+          />
+        )}
+
+        {companionOpen && (
+          <CompanionPanel
+            workspace={workspace}
+            lastDiffSummary={lastDiffSummary}
+            selectedHouseholdId={filters.householdId}
+            onClose={() => setCompanionOpen(false)}
+            onJumpToSim={handleJumpToSim}
+            onCrownHeir={handleCrownHeir}
+            onAddEvent={addTimelineEvent}
+            onDeleteEvent={deleteTimelineEvent}
+            onSetChallengeRuleset={setChallengeRuleset}
+            onToggleChallengeGoal={toggleChallengeGoal}
+            onAddCustomGoal={addCustomChallengeGoal}
+            onToggleCustomGoal={toggleCustomChallengeGoal}
+            onDeleteCustomGoal={deleteCustomChallengeGoal}
           />
         )}
       </div>
