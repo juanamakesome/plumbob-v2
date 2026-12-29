@@ -1,0 +1,2528 @@
+{
+  "0x00020FC2": {
+    "name": "Apartment Neighbor Has Key"
+  },
+  "0x00027AB3": {
+    "name": "Ct Not Parent Care Dependent"
+  },
+  "0x00027AB2": {
+    "name": "Ct Not Parent Care Giver"
+  },
+  "0x000278B1": {
+    "name": "Family Acquired Child High Rel High Auth"
+  },
+  "0x000278B3": {
+    "name": "Family Acquired Child High Rel Low Auth"
+  },
+  "0x000278B5": {
+    "name": "Family Acquired Child Max Rel High Auth"
+  },
+  "0x000278B7": {
+    "name": "Family Acquired Child Max Rel Low Auth"
+  },
+  "0x000278B9": {
+    "name": "Family Acquired Child Neutral Rel High Auth"
+  },
+  "0x000278BB": {
+    "name": "Family Acquired Child Neutral Rel Low Auth"
+  },
+  "0x000278BD": {
+    "name": "Family Acquired Child Poor Rel High Auth"
+  },
+  "0x000278BF": {
+    "name": "Family Acquired Child Poor Rel Low Auth"
+  },
+  "0x00027876": {
+    "name": "Family Acquired Grandchild High Rel"
+  },
+  "0x00027882": {
+    "name": "Family Acquired Grandchild Neutral Rel"
+  },
+  "0x00027884": {
+    "name": "Family Acquired Grandchild Poor Rel"
+  },
+  "0x00027875": {
+    "name": "Family Acquired Grandparent High Rel"
+  },
+  "0x00027877": {
+    "name": "Family Acquired Grandparent Neutral Rel"
+  },
+  "0x00027883": {
+    "name": "Family Acquired Grandparent Poor Rel"
+  },
+  "0x000278B0": {
+    "name": "Family Acquired Parent High Rel High Auth"
+  },
+  "0x000278B2": {
+    "name": "Family Acquired Parent High Rel Low Auth"
+  },
+  "0x000278B4": {
+    "name": "Family Acquired Parent Max Rel High Auth"
+  },
+  "0x000278B6": {
+    "name": "Family Acquired Parent Max Rel Low Auth"
+  },
+  "0x000278B8": {
+    "name": "Family Acquired Parent Neutral Rel High Auth"
+  },
+  "0x000278BA": {
+    "name": "Family Acquired Parent Neutral Rel Low Auth"
+  },
+  "0x000278BC": {
+    "name": "Family Acquired Parent Poor Rel High Auth"
+  },
+  "0x000278BE": {
+    "name": "Family Acquired Parent Poor Rel Low Auth"
+  },
+  "0x0002788B": {
+    "name": "Family Acquired Sibling High Rel High Rival"
+  },
+  "0x0002788A": {
+    "name": "Family Acquired Sibling High Rel Low Rival"
+  },
+  "0x0002788C": {
+    "name": "Family Acquired Sibling Neutral Rel High Rival"
+  },
+  "0x0002788D": {
+    "name": "Family Acquired Sibling Neutral Rel Low Rival"
+  },
+  "0x0002788E": {
+    "name": "Family Acquired Sibling Poor Rel High Rival"
+  },
+  "0x0002788F": {
+    "name": "Family Acquired Sibling Poor Rel Low Rival"
+  },
+  "0x0000227D": {
+    "name": "Family Aunt Uncle"
+  },
+  "0x00002262": {
+    "name": "Family Brother Sister"
+  },
+  "0x0000227A": {
+    "name": "Family Cousin"
+  },
+  "0x00002267": {
+    "name": "Family Grandchild"
+  },
+  "0x00002268": {
+    "name": "Family Grandparent"
+  },
+  "0x00005FAA": {
+    "name": "Family Husband Wife"
+  },
+  "0x00002705": {
+    "name": "Family Niece Nephew"
+  },
+  "0x00002269": {
+    "name": "Family Parent"
+  },
+  "0x00002265": {
+    "name": "Family Son Daughter"
+  },
+  "0x00002278": {
+    "name": "Family Step Sibling"
+  },
+  "0x00003DB0": {
+    "name": "Friendship Acquaintances"
+  },
+  "0x00003DB2": {
+    "name": "Friendship Bff"
+  },
+  "0x000079EB": {
+    "name": "Friendship Bff Bromantic Partner"
+  },
+  "0x00003DB3": {
+    "name": "Friendship Bff Evil"
+  },
+  "0x0003CB64": {
+    "name": "Friendship Confidant"
+  },
+  "0x00003DB4": {
+    "name": "Friendship Despised"
+  },
+  "0x00003DBA": {
+    "name": "Friendship Disliked"
+  },
+  "0x00003DB5": {
+    "name": "Friendship Friend"
+  },
+  "0x00003DB6": {
+    "name": "Friendship Friend Evil"
+  },
+  "0x00003DB7": {
+    "name": "Friendship Good Friends"
+  },
+  "0x00003DB8": {
+    "name": "Friendship Good Friends Evil"
+  },
+  "0x00003DB9": {
+    "name": "Friendship Nemesis"
+  },
+  "0x00003DC1": {
+    "name": "Friendship Neutral Bit"
+  },
+  "0x0001F90F": {
+    "name": "Has Been Friends"
+  },
+  "0x0000226C": {
+    "name": "Living Roommate"
+  },
+  "0x0000692B": {
+    "name": "Mischief Partners In Crime"
+  },
+  "0x0001261E": {
+    "name": "Neighbor"
+  },
+  "0x0002FB27": {
+    "name": "Neighbor Has Key"
+  },
+  "0x00042C8B": {
+    "name": "No Longer Friends"
+  },
+  "0x00031EE7": {
+    "name": "Object Friendship Acquaintances"
+  },
+  "0x00031EEB": {
+    "name": "Object Friendship Despised"
+  },
+  "0x00031EEC": {
+    "name": "Object Friendship Disliked"
+  },
+  "0x00031EED": {
+    "name": "Object Friendship Friend"
+  },
+  "0x00031EEF": {
+    "name": "Object Friendship Good Friends"
+  },
+  "0x00031EF1": {
+    "name": "Object Friendship Nemesis"
+  },
+  "0x00026F94": {
+    "name": "Pet To Pet Friendly"
+  },
+  "0x00018961": {
+    "name": "Pregnancy Birth Parent"
+  },
+  "0x000483FC": {
+    "name": "Prom High School Prom Date Friends"
+  },
+  "0x0002FBED": {
+    "name": "Rbc Child"
+  },
+  "0x00027A9E": {
+    "name": "Rbc Family Acquired Negative"
+  },
+  "0x00028329": {
+    "name": "Rbc Family Acquired Neutral"
+  },
+  "0x00028120": {
+    "name": "Rbc Family Acquired Positive"
+  },
+  "0x00003DBF": {
+    "name": "Rbc Friend"
+  },
+  "0x00042D6D": {
+    "name": "Relationship Bit Collection Friend At Least Friend"
+  },
+  "0x0002DD3D": {
+    "name": "Romance Faithful"
+  },
+  "0x00003DC2": {
+    "name": "Romance Neutral Bit"
+  },
+  "0x00003DD2": {
+    "name": "Romantic Combo Awkward Friends"
+  },
+  "0x00012F41": {
+    "name": "Romantic Combo Just Friends"
+  },
+  "0x00012F42": {
+    "name": "Romantic Combo Just Good Friends"
+  },
+  "0x000196E1": {
+    "name": "Romantic Dead Spouse"
+  },
+  "0x0003329B": {
+    "name": "Roommate Npc"
+  },
+  "0x0003DB11": {
+    "name": "Sentiment Long Term Enamored Mountain Neighborhood"
+  },
+  "0x00042DB5": {
+    "name": "Sentiment Short Term Motivating Friendly Advice"
+  },
+  "0x00043E9D": {
+    "name": "Sentiment Short Term Needs Distance Friend"
+  },
+  "0x00043EA2": {
+    "name": "Sentiment Short Term Rejected Friend"
+  },
+  "0x0004735E": {
+    "name": "Sexual Orientation Woohoo Partners"
+  },
+  "0x000422B2": {
+    "name": "Sim To Animal Object Friend"
+  },
+  "0x000422B3": {
+    "name": "Sim To Animal Object Good Friend"
+  },
+  "0x000329B3": {
+    "name": "Sim To Dolphin Best Friend"
+  },
+  "0x000329B2": {
+    "name": "Sim To Dolphin Friend"
+  },
+  "0x00026E04": {
+    "name": "Sim To Pet 03 Friend"
+  },
+  "0x00026E02": {
+    "name": "Sim To Pet 04 Good Friend"
+  },
+  "0x0004739C": {
+    "name": "Situation Bit Wolf Town Sparring Partner"
+  },
+  "0x00019618": {
+    "name": "Social Context Bit Interrogation Table Friendly"
+  },
+  "0x00005E18": {
+    "name": "Social Context Friendship Abhorrent"
+  },
+  "0x00005E16": {
+    "name": "Social Context Friendship Distasteful"
+  },
+  "0x00005E15": {
+    "name": "Social Context Friendship Friendly"
+  },
+  "0x00005E17": {
+    "name": "Social Context Friendship Offensive"
+  },
+  "0x00005E0C": {
+    "name": "Social Context Romance Amorous"
+  },
+  "0x0001C4C0": {
+    "name": "Social Context Romance Casual"
+  },
+  "0x00005E10": {
+    "name": "Social Context Romance Steamy"
+  },
+  "0x00005E0E": {
+    "name": "Social Context Romance Suggestive"
+  },
+  "0x000067C6": {
+    "name": "Special Bits Declared Arch Enemy"
+  },
+  "0x000067C0": {
+    "name": "Special Bits Enemy"
+  },
+  "0x00025513": {
+    "name": "Toddler Not Parent Care Dependent"
+  },
+  "0x00023C38": {
+    "name": "Toddler Not Parent Care Giver"
+  },
+  "0x0004AC75": {
+    "name": "Family Trope Close"
+  },
+  "0x0004AC73": {
+    "name": "Family Trope Compliant Target Is Authority Of Actor"
+  },
+  "0x0004AC76": {
+    "name": "Family Trope Compliant Target Is Subordinate Of Actor"
+  },
+  "0x0004BE68": {
+    "name": "Family Trope Difficult"
+  },
+  "0x0004AC6A": {
+    "name": "Family Trope Distant"
+  },
+  "0x0004AC67": {
+    "name": "Family Trope Jokesters"
+  },
+  "0x0004ACB4": {
+    "name": "Family Trope Loving Target Is Authority Of Actor"
+  },
+  "0x0004ACB5": {
+    "name": "Family Trope Loving Target Is Subordinate Of Actor"
+  },
+  "0x0004B384": {
+    "name": "Family Trope Not Close"
+  },
+  "0x0004BAA5": {
+    "name": "Family Trope Not Compliant"
+  },
+  "0x0004BC95": {
+    "name": "Family Trope Not Difficult"
+  },
+  "0x0004B7B9": {
+    "name": "Family Trope Not Distant"
+  },
+  "0x0004B039": {
+    "name": "Family Trope Not Jokesters"
+  },
+  "0x0004B46F": {
+    "name": "Family Trope Not Loving"
+  },
+  "0x0004BE66": {
+    "name": "Family Trope Not Permissive"
+  },
+  "0x0004AC71": {
+    "name": "Family Trope Permissive Target Is Authority Of Actor"
+  },
+  "0x0004AC78": {
+    "name": "Family Trope Permissive Target Is Subordinate Of Actor"
+  },
+  "0x00059E63": {
+    "name": "Loyal Trait Jealousy Updates Confessed Romance Non Exclusive Relationship"
+  },
+  "0x00056F80": {
+    "name": "Multi Unit Neighbor"
+  },
+  "0x0004E03F": {
+    "name": "Friendship Bracelet Buddy"
+  },
+  "0x0005FBDD": {
+    "name": "Grim Rework Friend"
+  },
+  "0x0005FBDE": {
+    "name": "Grim Rework Good Friend"
+  },
+  "0x0005604C": {
+    "name": "Neighborhood Pot Luck Recent Compliment"
+  },
+  "0x000587EF": {
+    "name": "Romance Trope Not Steamy"
+  },
+  "0x000587F0": {
+    "name": "Romance Trope Not Strained"
+  },
+  "0x000587F1": {
+    "name": "Romance Trope Not Unpredictable"
+  },
+  "0x000587F2": {
+    "name": "Romance Trope Not Wholesome"
+  },
+  "0x000596B8": {
+    "name": "Romance Trope Short Term Work On Dynamic Cooldown Rejected"
+  },
+  "0x000596B9": {
+    "name": "Romance Trope Short Term Work On Dynamic Cooldown Success"
+  },
+  "0x000587EC": {
+    "name": "Romance Trope Steamy"
+  },
+  "0x000587EE": {
+    "name": "Romance Trope Strained"
+  },
+  "0x000587ED": {
+    "name": "Romance Trope Unpredictable"
+  },
+  "0x000587EB": {
+    "name": "Romance Trope Wholesome"
+  },
+  "0x00058AF2": {
+    "name": "Romance Trope Working On Romance Dynamic"
+  },
+  "0x00057646": {
+    "name": "Sentiment Bit Actor Adoring To Target Lt In Love Best Friend"
+  },
+  "0x0005E33C": {
+    "name": "Sentiment Bit Actor Bitter At Target Lt Betrayed Business Partner"
+  },
+  "0x0004C5D9": {
+    "name": "Sentiment Bit Actor Bitter At Target St Cross Age Interactions Questioned Parenting Skill"
+  },
+  "0x00042F18": {
+    "name": "Sentiment Bit Actor Bitter At Target St Sibling Jealousy"
+  },
+  "0x00060A89": {
+    "name": "Sentiment Bit Actor Close To Target St Family Tattoo"
+  },
+  "0x00060A8A": {
+    "name": "Sentiment Bit Actor Close To Target St Friend Tattoo"
+  },
+  "0x000533BE": {
+    "name": "Sentiment Bit Actor Close To Target St Spouse Collected Manure"
+  },
+  "0x0004BE5E": {
+    "name": "Sentiment Bit Actor Hurt By Target St Move In Some Family We Are"
+  },
+  "0x00052D2F": {
+    "name": "Sentiment Bit Actor Hurt By Target St Sold My Friend"
+  },
+  "0x00052BF2": {
+    "name": "Sentiment Bit Actor Motivated By Target Lt Champion Partner"
+  },
+  "0x000618DE": {
+    "name": "Sentiment Bit Actor Motivated By Target Lt Hobby Class Friend Confident"
+  },
+  "0x000618E1": {
+    "name": "Sentiment Bit Actor Motivated By Target Lt Hobby Class Friend Energized"
+  },
+  "0x000618DD": {
+    "name": "Sentiment Bit Actor Motivated By Target Lt Hobby Class Friend Focused"
+  },
+  "0x000618E0": {
+    "name": "Sentiment Bit Actor Motivated By Target Lt Hobby Class Friend Inspired"
+  },
+  "0x000618DF": {
+    "name": "Sentiment Bit Actor Motivated By Target Lt Hobby Class Friend Playful"
+  },
+  "0x00058A8E": {
+    "name": "Short Term Bits Auto Init Romance Warning 01"
+  },
+  "0x00058A8F": {
+    "name": "Short Term Bits Auto Init Romance Warning 02"
+  },
+  "0x000609DD": {
+    "name": "Short Term Bits Romance Skill Back To Back Woohoo"
+  },
+  "0x2F743": {
+    "name": "Actor Career Coworker Rel Bits Commercial Director"
+  },
+  "0x2FED8": {
+    "name": "Actor Career Coworker Rel Bits Costar1"
+  },
+  "0x30445": {
+    "name": "Actor Career Coworker Rel Bits Costar2"
+  },
+  "0x2F888": {
+    "name": "Actor Career Coworker Rel Bits Film Director"
+  },
+  "0x2F745": {
+    "name": "Actor Career Coworker Rel Bits High Budget Tv Director"
+  },
+  "0x2F744": {
+    "name": "Actor Career Coworker Rel Bits Low Budget Tv Director"
+  },
+  "0x20FC2": {
+    "name": "Apartment Neighbor Has Key"
+  },
+  "0x394C9": {
+    "name": "Asked For Signature"
+  },
+  "0x278CC": {
+    "name": "Authority Default"
+  },
+  "0x3CC4B": {
+    "name": "Batuu Missions Fs7 Spy Shared Fake Info Not Spy 1"
+  },
+  "0x3CC4C": {
+    "name": "Batuu Missions Fs7 Spy Shared Fake Info Not Spy 2"
+  },
+  "0x3CC4A": {
+    "name": "Batuu Missions Fs7 Spy Shared Fake Info Not Spy 3"
+  },
+  "0x3CC3D": {
+    "name": "Batuu Missions Fs7 Spy Shared Fake Info Spy 1"
+  },
+  "0x3CC3E": {
+    "name": "Batuu Missions Fs7 Spy Shared Fake Info Spy 2"
+  },
+  "0x3CC3C": {
+    "name": "Batuu Missions Fs7 Spy Shared Fake Info Spy 3"
+  },
+  "0x4411E": {
+    "name": "Bouquet Has Caught Bouquet"
+  },
+  "0x4411B": {
+    "name": "Bouquet Has Thrown Bouquet"
+  },
+  "0x2425F": {
+    "name": "Cat Owned"
+  },
+  "0x2425E": {
+    "name": "Cat Owner"
+  },
+  "0x2F077": {
+    "name": "Celebrity Acquaintance"
+  },
+  "0x2F967": {
+    "name": "Celebrity Shunned"
+  },
+  "0x2FA0A": {
+    "name": "Celebrity Social Timeout Ask"
+  },
+  "0x2FA03": {
+    "name": "Celebrity Social Timeout Compare"
+  },
+  "0x2FA08": {
+    "name": "Celebrity Social Timeout Dip Kiss"
+  },
+  "0x2FA18": {
+    "name": "Celebrity Social Timeout First Kiss"
+  },
+  "0x2FA04": {
+    "name": "Celebrity Social Timeout Imply"
+  },
+  "0x2FA01": {
+    "name": "Celebrity Social Timeout Interests"
+  },
+  "0x2FA06": {
+    "name": "Celebrity Social Timeout Kiss Hand"
+  },
+  "0x2FA05": {
+    "name": "Celebrity Social Timeout Naughty"
+  },
+  "0x2FA07": {
+    "name": "Celebrity Social Timeout Personal Story"
+  },
+  "0x2FA09": {
+    "name": "Celebrity Social Timeout Tender Kiss"
+  },
+  "0x2FA0B": {
+    "name": "Celebrity Social Timeout Woohoo"
+  },
+  "0x34CCE": {
+    "name": "Clone"
+  },
+  "0x1DFEB": {
+    "name": "Clubs Games Com Secret Crush"
+  },
+  "0x38DD5": {
+    "name": "Community Closeness Borrowed Simoleons"
+  },
+  "0x3A658": {
+    "name": "Community Closeness Wrong Number Debt"
+  },
+  "0x27AB3": {
+    "name": "Ct Not Parent Care Dependent"
+  },
+  "0x27AB2": {
+    "name": "Ct Not Parent Care Giver"
+  },
+  "0x1DA08": {
+    "name": "Dared"
+  },
+  "0x9382": {
+    "name": "Date Situation Bit"
+  },
+  "0x3130D": {
+    "name": "Date Situation Bit Blind Date"
+  },
+  "0x9389": {
+    "name": "Debug Situation Bit"
+  },
+  "0x1B99F": {
+    "name": "Detective Career Arrested"
+  },
+  "0x1B9A4": {
+    "name": "Detective Career Criminal"
+  },
+  "0x1C5B2": {
+    "name": "Detective Found Guilty"
+  },
+  "0x2425D": {
+    "name": "Dog Owned"
+  },
+  "0x2425C": {
+    "name": "Dog Owner"
+  },
+  "0x3751A": {
+    "name": "E Sports Teammates"
+  },
+  "0x3484F": {
+    "name": "Familiar"
+  },
+  "0x278B1": {
+    "name": "Family Acquired Child High Rel High Auth"
+  },
+  "0x278B3": {
+    "name": "Family Acquired Child High Rel Low Auth"
+  },
+  "0x278B5": {
+    "name": "Family Acquired Child Max Rel High Auth"
+  },
+  "0x278B7": {
+    "name": "Family Acquired Child Max Rel Low Auth"
+  },
+  "0x278B9": {
+    "name": "Family Acquired Child Neutral Rel High Auth"
+  },
+  "0x278BB": {
+    "name": "Family Acquired Child Neutral Rel Low Auth"
+  },
+  "0x278BD": {
+    "name": "Family Acquired Child Poor Rel High Auth"
+  },
+  "0x278BF": {
+    "name": "Family Acquired Child Poor Rel Low Auth"
+  },
+  "0x27876": {
+    "name": "Family Acquired Grandchild High Rel"
+  },
+  "0x27882": {
+    "name": "Family Acquired Grandchild Neutral Rel"
+  },
+  "0x27884": {
+    "name": "Family Acquired Grandchild Poor Rel"
+  },
+  "0x27875": {
+    "name": "Family Acquired Grandparent High Rel"
+  },
+  "0x27877": {
+    "name": "Family Acquired Grandparent Neutral Rel"
+  },
+  "0x27883": {
+    "name": "Family Acquired Grandparent Poor Rel"
+  },
+  "0x278B0": {
+    "name": "Family Acquired Parent High Rel High Auth"
+  },
+  "0x278B2": {
+    "name": "Family Acquired Parent High Rel Low Auth"
+  },
+  "0x278B4": {
+    "name": "Family Acquired Parent Max Rel High Auth"
+  },
+  "0x278B6": {
+    "name": "Family Acquired Parent Max Rel Low Auth"
+  },
+  "0x278B8": {
+    "name": "Family Acquired Parent Neutral Rel High Auth"
+  },
+  "0x278BA": {
+    "name": "Family Acquired Parent Neutral Rel Low Auth"
+  },
+  "0x278BC": {
+    "name": "Family Acquired Parent Poor Rel High Auth"
+  },
+  "0x278BE": {
+    "name": "Family Acquired Parent Poor Rel Low Auth"
+  },
+  "0x2788B": {
+    "name": "Family Acquired Sibling High Rel High Rival"
+  },
+  "0x2788A": {
+    "name": "Family Acquired Sibling High Rel Low Rival"
+  },
+  "0x2788C": {
+    "name": "Family Acquired Sibling Neutral Rel High Rival"
+  },
+  "0x2788D": {
+    "name": "Family Acquired Sibling Neutral Rel Low Rival"
+  },
+  "0x2788E": {
+    "name": "Family Acquired Sibling Poor Rel High Rival"
+  },
+  "0x2788F": {
+    "name": "Family Acquired Sibling Poor Rel Low Rival"
+  },
+  "0x227D": {
+    "name": "Family Aunt Uncle"
+  },
+  "0x2262": {
+    "name": "Family Brother Sister"
+  },
+  "0x227A": {
+    "name": "Family Cousin"
+  },
+  "0x2267": {
+    "name": "Family Grandchild"
+  },
+  "0x2268": {
+    "name": "Family Grandparent"
+  },
+  "0x5FAA": {
+    "name": "Family Husband Wife"
+  },
+  "0x2705": {
+    "name": "Family Niece Nephew"
+  },
+  "0x2269": {
+    "name": "Family Parent"
+  },
+  "0x2265": {
+    "name": "Family Son Daughter"
+  },
+  "0x2278": {
+    "name": "Family Step Sibling"
+  },
+  "0x2F746": {
+    "name": "Fan Stan Stan"
+  },
+  "0x2F76B": {
+    "name": "Fan Stan Stan Cooldown"
+  },
+  "0x43EEF": {
+    "name": "Fear Being Cheated On Tracker"
+  },
+  "0x46790": {
+    "name": "Fear Being Judged Mean Tracker"
+  },
+  "0x2F56F": {
+    "name": "Feud Neutral"
+  },
+  "0x2F598": {
+    "name": "Feud Target"
+  },
+  "0x3FB22": {
+    "name": "Fox Dont Steal"
+  },
+  "0x3DB0": {
+    "name": "Friendship Acquaintances"
+  },
+  "0x3DB2": {
+    "name": "Friendship Bff"
+  },
+  "0x79EB": {
+    "name": "Friendship Bff Bromantic Partner"
+  },
+  "0x3DB3": {
+    "name": "Friendship Bff Evil"
+  },
+  "0x3CB64": {
+    "name": "Friendship Confidant"
+  },
+  "0x3DB4": {
+    "name": "Friendship Despised"
+  },
+  "0x3DBA": {
+    "name": "Friendship Disliked"
+  },
+  "0x3DB5": {
+    "name": "Friendship Friend"
+  },
+  "0x3DB6": {
+    "name": "Friendship Friend Evil"
+  },
+  "0x3DB7": {
+    "name": "Friendship Good Friends"
+  },
+  "0x3DB8": {
+    "name": "Friendship Good Friends Evil"
+  },
+  "0x3DB9": {
+    "name": "Friendship Nemesis"
+  },
+  "0x3DC1": {
+    "name": "Friendship Neutral Bit"
+  },
+  "0x1F90F": {
+    "name": "Has Been Friends"
+  },
+  "0x3DBB": {
+    "name": "Has Met"
+  },
+  "0x42F71": {
+    "name": "Have Been Exes"
+  },
+  "0x181C4": {
+    "name": "Have Been Romantic"
+  },
+  "0x3BA67": {
+    "name": "Help Batuuans Cheer Up"
+  },
+  "0x3BA68": {
+    "name": "Help Batuuans Cheer Up Finished"
+  },
+  "0x3B925": {
+    "name": "Help Batuuans Give Credits"
+  },
+  "0x3B926": {
+    "name": "Help Batuuans Give Credits Finished"
+  },
+  "0x3B920": {
+    "name": "Help Batuuans Give Droid Parts"
+  },
+  "0x3B921": {
+    "name": "Help Batuuans Give Droid Parts Finished"
+  },
+  "0x3B91B": {
+    "name": "Help Batuuans Give Food"
+  },
+  "0x3B91C": {
+    "name": "Help Batuuans Give Food Finished"
+  },
+  "0x3B8B5": {
+    "name": "Help Batuuans Play Sabacc"
+  },
+  "0x3B8D0": {
+    "name": "Help Batuuans Play Sabacc Finished"
+  },
+  "0x43869": {
+    "name": "High School Team Cheer Team Teammates"
+  },
+  "0x43868": {
+    "name": "High School Team Chess Team Teammates"
+  },
+  "0x4386A": {
+    "name": "High School Team Computer Team Teammates"
+  },
+  "0x4386B": {
+    "name": "High School Team Football Team Teammates"
+  },
+  "0x43C97": {
+    "name": "High School Team Rival"
+  },
+  "0x3F797": {
+    "name": "Interior Decorator Client"
+  },
+  "0x4095C": {
+    "name": "Interior Decorator Client Cooldown Fired"
+  },
+  "0x40959": {
+    "name": "Interior Decorator Client Cooldown Normal"
+  },
+  "0x3FB0D": {
+    "name": "Interior Decorator Client Follow Up Client Call Npc Invite Post Situation"
+  },
+  "0x3F9B3": {
+    "name": "Interior Decorator Client Follow Up Offered Gig Referred"
+  },
+  "0x3F9B4": {
+    "name": "Interior Decorator Client Follow Up Offered Gig Returning Negative"
+  },
+  "0x3F9B5": {
+    "name": "Interior Decorator Client Follow Up Offered Gig Returning Positive"
+  },
+  "0x3FC71": {
+    "name": "Interior Decorator Client Follow Up Returning Gig Cooldown"
+  },
+  "0x1ADA7": {
+    "name": "Interrogation Finished"
+  },
+  "0x31B53": {
+    "name": "Investigation System Discussed Spores"
+  },
+  "0x31B54": {
+    "name": "Investigation System Recruited"
+  },
+  "0x322FA": {
+    "name": "Investigation System Rel Bits Failed To Recruit"
+  },
+  "0x31ECF": {
+    "name": "Investigation System Requested Key Card"
+  },
+  "0x32566": {
+    "name": "Investigation System Vaccine Test Subject"
+  },
+  "0x1ABED": {
+    "name": "Is Clone"
+  },
+  "0x21089": {
+    "name": "Landlord"
+  },
+  "0x37B58": {
+    "name": "Legal Client"
+  },
+  "0x31654": {
+    "name": "Listening Device Bugged Buggee"
+  },
+  "0x314FC": {
+    "name": "Listening Device Bugged Bugger"
+  },
+  "0x226C": {
+    "name": "Living Roommate"
+  },
+  "0x70F0": {
+    "name": "Loan Large"
+  },
+  "0x70EF": {
+    "name": "Loan Small"
+  },
+  "0x32D96": {
+    "name": "Mermaid Merfolk Woke"
+  },
+  "0x2D5FE": {
+    "name": "Met Disguised Alien"
+  },
+  "0x692A": {
+    "name": "Mischief Neutral Bit"
+  },
+  "0x692B": {
+    "name": "Mischief Partners In Crime"
+  },
+  "0x1261E": {
+    "name": "Neighbor"
+  },
+  "0x2FB27": {
+    "name": "Neighbor Has Key"
+  },
+  "0x42C8B": {
+    "name": "No Longer Friends"
+  },
+  "0x31EE7": {
+    "name": "Object Friendship Acquaintances"
+  },
+  "0x31EEB": {
+    "name": "Object Friendship Despised"
+  },
+  "0x31EEC": {
+    "name": "Object Friendship Disliked"
+  },
+  "0x31EED": {
+    "name": "Object Friendship Friend"
+  },
+  "0x31EEF": {
+    "name": "Object Friendship Good Friends"
+  },
+  "0x31EF1": {
+    "name": "Object Friendship Nemesis"
+  },
+  "0x451A3": {
+    "name": "Openable Window Event Invite Tracker"
+  },
+  "0x1A4C4": {
+    "name": "Personality Analyzed"
+  },
+  "0x26F94": {
+    "name": "Pet To Pet Friendly"
+  },
+  "0x26F93": {
+    "name": "Pet To Pet Hostile"
+  },
+  "0x26F92": {
+    "name": "Pet To Pet Neutral"
+  },
+  "0x1C9C5": {
+    "name": "Play Date Situation Bit"
+  },
+  "0x31FD2": {
+    "name": "Possessed Allow Wake Up"
+  },
+  "0x18961": {
+    "name": "Pregnancy Birth Parent"
+  },
+  "0x3797A": {
+    "name": "Professor Npc"
+  },
+  "0x483FB": {
+    "name": "Prom High School Prom Date"
+  },
+  "0x483FC": {
+    "name": "Prom High School Prom Date Friends"
+  },
+  "0x483FA": {
+    "name": "Prom High School Prom Ditching Prom"
+  },
+  "0x2FBED": {
+    "name": "Rbc Child"
+  },
+  "0x3DBE": {
+    "name": "Rbc Family"
+  },
+  "0x27A9E": {
+    "name": "Rbc Family Acquired Negative"
+  },
+  "0x28329": {
+    "name": "Rbc Family Acquired Neutral"
+  },
+  "0x28120": {
+    "name": "Rbc Family Acquired Positive"
+  },
+  "0x3DBF": {
+    "name": "Rbc Friend"
+  },
+  "0x42D6D": {
+    "name": "Relationship Bit Collection Friend At Least Friend"
+  },
+  "0x3ABF4": {
+    "name": "Relationship Bit Collection Romantic"
+  },
+  "0x42F74": {
+    "name": "Relationship Bit Collection Romantic Have Been Exes"
+  },
+  "0x3C2DC": {
+    "name": "Relationship Bit Collection Sentiment Adoring"
+  },
+  "0x3A9E8": {
+    "name": "Relationship Bit Collection Sentiment Bitter"
+  },
+  "0x3A9E7": {
+    "name": "Relationship Bit Collection Sentiment Close"
+  },
+  "0x3A9EB": {
+    "name": "Relationship Bit Collection Sentiment Enamored"
+  },
+  "0x3A9E9": {
+    "name": "Relationship Bit Collection Sentiment Furious"
+  },
+  "0x3C2DB": {
+    "name": "Relationship Bit Collection Sentiment Guilty"
+  },
+  "0x3C2DA": {
+    "name": "Relationship Bit Collection Sentiment Hurt"
+  },
+  "0x3A9F2": {
+    "name": "Relationship Bit Collection Sentiment Long Term"
+  },
+  "0x3DBAB": {
+    "name": "Relationship Bit Collection Sentiment Motivating"
+  },
+  "0x3A9EE": {
+    "name": "Relationship Bit Collection Sentiment Negative"
+  },
+  "0x3A9ED": {
+    "name": "Relationship Bit Collection Sentiment Positive"
+  },
+  "0x3A9F1": {
+    "name": "Relationship Bit Collection Sentiment Short Term"
+  },
+  "0x1A36D": {
+    "name": "Relationship Bit Co Workers"
+  },
+  "0x19383": {
+    "name": "Relationship Bit Knows Is Alien"
+  },
+  "0x1C6F1": {
+    "name": "Relationship Bit Knows Is Alien Both Sims Are Aliens"
+  },
+  "0x1C919": {
+    "name": "Retail Employees Wont Talk To Lot Owners"
+  },
+  "0x278CD": {
+    "name": "Rivalry Default"
+  },
+  "0x384AE": {
+    "name": "Robot Activation Marker"
+  },
+  "0x35662": {
+    "name": "Robot Creation"
+  },
+  "0x35663": {
+    "name": "Robot Creator"
+  },
+  "0x2DD3D": {
+    "name": "Romance Faithful"
+  },
+  "0x3DC2": {
+    "name": "Romance Neutral Bit"
+  },
+  "0x3DC3": {
+    "name": "Romantic Broken Up"
+  },
+  "0x3DC4": {
+    "name": "Romantic Broken Up Engaged"
+  },
+  "0x9191": {
+    "name": "Romantic Cheated With"
+  },
+  "0x12F11": {
+    "name": "Romantic Combo Acquaintances"
+  },
+  "0x3DD2": {
+    "name": "Romantic Combo Awkward Friends"
+  },
+  "0x3DD3": {
+    "name": "Romantic Combo Awkward Lovers"
+  },
+  "0x3DD4": {
+    "name": "Romantic Combo Bad Match"
+  },
+  "0x3DE3": {
+    "name": "Romantic Combo Bad Romance"
+  },
+  "0x12F50": {
+    "name": "Romantic Combo Despised"
+  },
+  "0x12F4F": {
+    "name": "Romantic Combo Disliked"
+  },
+  "0x3DD6": {
+    "name": "Romantic Combo Enemies With Benefits"
+  },
+  "0x3DD7": {
+    "name": "Romantic Combo Frenemies"
+  },
+  "0x3DD8": {
+    "name": "Romantic Combo Hot And Cold"
+  },
+  "0x3DD9": {
+    "name": "Romantic Combo Its Awkward"
+  },
+  "0x3DDA": {
+    "name": "Romantic Combo Its Complicated"
+  },
+  "0x3DDB": {
+    "name": "Romantic Combo Its Very Awkward"
+  },
+  "0x3DDC": {
+    "name": "Romantic Combo Its Very Complicated"
+  },
+  "0x12F41": {
+    "name": "Romantic Combo Just Friends"
+  },
+  "0x12F42": {
+    "name": "Romantic Combo Just Good Friends"
+  },
+  "0x3DD5": {
+    "name": "Romantic Combo Lovebirds"
+  },
+  "0x3DDD": {
+    "name": "Romantic Combo Lovers"
+  },
+  "0x3DDE": {
+    "name": "Romantic Combo Romantic Interest"
+  },
+  "0x3DDF": {
+    "name": "Romantic Combo Soul Mates"
+  },
+  "0x3DE0": {
+    "name": "Romantic Combo Sweethearts"
+  },
+  "0x3DE1": {
+    "name": "Romantic Combo Terrible Match"
+  },
+  "0x3DE2": {
+    "name": "Romantic Combo Total Opposites"
+  },
+  "0x196E1": {
+    "name": "Romantic Dead Spouse"
+  },
+  "0x3DC6": {
+    "name": "Romantic Despised Ex"
+  },
+  "0x3DC7": {
+    "name": "Romantic Divorced"
+  },
+  "0x3DC8": {
+    "name": "Romantic Engaged"
+  },
+  "0x1F064": {
+    "name": "Romantic Exchanged Numbers"
+  },
+  "0x47AA2": {
+    "name": "Romantic Fated Mates"
+  },
+  "0x27A6": {
+    "name": "Romantic First Kiss"
+  },
+  "0x3DC9": {
+    "name": "Romantic Frustrated Ex"
+  },
+  "0x3DCA": {
+    "name": "Romantic Getting Married"
+  },
+  "0x3DCB": {
+    "name": "Romantic Got Cold Feet"
+  },
+  "0x905D": {
+    "name": "Romantic Has Been Unfaithful"
+  },
+  "0x873B": {
+    "name": "Romantic Have Done Woohoo"
+  },
+  "0x17B82": {
+    "name": "Romantic Have Done Woohoo Recently"
+  },
+  "0x99BC": {
+    "name": "Romantic Leave At The Altar"
+  },
+  "0x3DCD": {
+    "name": "Romantic Left At The Altar"
+  },
+  "0x3DCE": {
+    "name": "Romantic Married"
+  },
+  "0x4319E": {
+    "name": "Romantic Married Newly Wed"
+  },
+  "0x18465": {
+    "name": "Romantic Promised"
+  },
+  "0x18520": {
+    "name": "Romantic Renewing Vows"
+  },
+  "0x3DD1": {
+    "name": "Romantic Significant Other"
+  },
+  "0x18EC1": {
+    "name": "Romantic Widow"
+  },
+  "0x191FF": {
+    "name": "Romantic Widower"
+  },
+  "0x3329B": {
+    "name": "Roommate Npc"
+  },
+  "0x184C2": {
+    "name": "Secret Agent Defeated Super Villain"
+  },
+  "0x9784": {
+    "name": "Secret Agent Exposed As Super Villain"
+  },
+  "0x90CA": {
+    "name": "Secret Agent Investigated"
+  },
+  "0x9786": {
+    "name": "Secret Agent Known Super Villain"
+  },
+  "0x3C376": {
+    "name": "Sentiment Long Term Adoring Lifesaver"
+  },
+  "0x4373C": {
+    "name": "Sentiment Long Term Adoring Wedding Tradition Best Man"
+  },
+  "0x4373D": {
+    "name": "Sentiment Long Term Adoring Wedding Tradition Maid Of Honor"
+  },
+  "0x3C308": {
+    "name": "Sentiment Long Term Bitter Cheating"
+  },
+  "0x3A96E": {
+    "name": "Sentiment Long Term Bitter Grudge"
+  },
+  "0x3D024": {
+    "name": "Sentiment Long Term Bitter Mountain Climb Act2 Cancellation"
+  },
+  "0x3A970": {
+    "name": "Sentiment Long Term Close Generic"
+  },
+  "0x42B5E": {
+    "name": "Sentiment Long Term Close I Know They Have Got My Back"
+  },
+  "0x4682A": {
+    "name": "Sentiment Long Term Close Lycan Bond"
+  },
+  "0x3D02A": {
+    "name": "Sentiment Long Term Close Mountain Climb Act3 Gold"
+  },
+  "0x42AAC": {
+    "name": "Sentiment Long Term Close They Understand"
+  },
+  "0x42AAB": {
+    "name": "Sentiment Long Term Close Two Peas In A Pod"
+  },
+  "0x429C8": {
+    "name": "Sentiment Long Term Crush Generic"
+  },
+  "0x418CB": {
+    "name": "Sentiment Long Term Enamored Cottage World Ruins"
+  },
+  "0x47AAF": {
+    "name": "Sentiment Long Term Enamored Fated To Wed"
+  },
+  "0x46F26": {
+    "name": "Sentiment Long Term Enamored Full Moon First Kiss"
+  },
+  "0x3C355": {
+    "name": "Sentiment Long Term Enamored Generic"
+  },
+  "0x3DD01": {
+    "name": "Sentiment Long Term Enamored Light Festival Kiss"
+  },
+  "0x3DB12": {
+    "name": "Sentiment Long Term Enamored Mountain Climb"
+  },
+  "0x3DB11": {
+    "name": "Sentiment Long Term Enamored Mountain Neighborhood"
+  },
+  "0x47AB0": {
+    "name": "Sentiment Long Term Guilty Fate Defied"
+  },
+  "0x3D028": {
+    "name": "Sentiment Long Term Guilty Mountain Climb Act 2 Cancellation"
+  },
+  "0x3C36D": {
+    "name": "Sentiment Long Term Hurt Generic"
+  },
+  "0x43E9A": {
+    "name": "Sentiment Long Term Needs Distance Proposal"
+  },
+  "0x43EA0": {
+    "name": "Sentiment Long Term Rejected Proposal"
+  },
+  "0x42E03": {
+    "name": "Sentiment Short Term Adoring Console Death"
+  },
+  "0x417EB": {
+    "name": "Sentiment Short Term Adoring Decorator Good Build"
+  },
+  "0x3C302": {
+    "name": "Sentiment Short Term Adoring Generic"
+  },
+  "0x3C307": {
+    "name": "Sentiment Short Term Adoring Impressed"
+  },
+  "0x43844": {
+    "name": "Sentiment Short Term Adoring Wedding Tradition Gave Good Speech"
+  },
+  "0x3C30A": {
+    "name": "Sentiment Short Term Bitter Breakup"
+  },
+  "0x40911": {
+    "name": "Sentiment Short Term Bitter Crumple Bottomed"
+  },
+  "0x3C30B": {
+    "name": "Sentiment Short Term Bitter Divorce"
+  },
+  "0x3CF97": {
+    "name": "Sentiment Short Term Bitter Excursion Cancel Act1"
+  },
+  "0x3C345": {
+    "name": "Sentiment Short Term Bitter Fight"
+  },
+  "0x4707C": {
+    "name": "Sentiment Short Term Bitter Grudge Against Pack A"
+  },
+  "0x4707D": {
+    "name": "Sentiment Short Term Bitter Grudge Against Pack B"
+  },
+  "0x45010": {
+    "name": "Sentiment Short Term Bitter High School Prom No Prom Invite"
+  },
+  "0x3D1FB": {
+    "name": "Sentiment Short Term Bitter Hiking Trail Group Hike Tin Reward"
+  },
+  "0x3DB15": {
+    "name": "Sentiment Short Term Bitter Lifestyle Workaholic"
+  },
+  "0x4061B": {
+    "name": "Sentiment Short Term Bitter Livestock Sold"
+  },
+  "0x451A7": {
+    "name": "Sentiment Short Term Bitter Openable Window Fail Event"
+  },
+  "0x4187F": {
+    "name": "Sentiment Short Term Bitter Village Fair Bribe Fail"
+  },
+  "0x43963": {
+    "name": "Sentiment Short Term Bitter Wedding Tradition Not Invited To Wedding"
+  },
+  "0x43847": {
+    "name": "Sentiment Short Term Bitter Wedding Tradition Not Selected Best Man"
+  },
+  "0x43849": {
+    "name": "Sentiment Short Term Bitter Wedding Tradition Not Selected Maid Of Honor"
+  },
+  "0x42651": {
+    "name": "Sentiment Short Term Bitter Yoga Class"
+  },
+  "0x3C352": {
+    "name": "Sentiment Short Term Close Adoption"
+  },
+  "0x3FAD0": {
+    "name": "Sentiment Short Term Close Canning Receive Gift"
+  },
+  "0x40AFA": {
+    "name": "Sentiment Short Term Close Cottage World Npc Gossip"
+  },
+  "0x3C34C": {
+    "name": "Sentiment Short Term Close Generic"
+  },
+  "0x42B5A": {
+    "name": "Sentiment Short Term Close Good First Impression"
+  },
+  "0x400AD": {
+    "name": "Sentiment Short Term Close Group Cooking Cooking Together"
+  },
+  "0x4500D": {
+    "name": "Sentiment Short Term Close High School Prom Skipping Prom Together"
+  },
+  "0x3D1FE": {
+    "name": "Sentiment Short Term Close Hiking Trail Group Hike Gold Reward"
+  },
+  "0x3DB0D": {
+    "name": "Sentiment Short Term Close Hotpot"
+  },
+  "0x3DB0F": {
+    "name": "Sentiment Short Term Close Lifestyle Close Knit"
+  },
+  "0x3DD45": {
+    "name": "Sentiment Short Term Close Light Festival Wish"
+  },
+  "0x3C377": {
+    "name": "Sentiment Short Term Close Near Death"
+  },
+  "0x3DB08": {
+    "name": "Sentiment Short Term Close Onsen"
+  },
+  "0x451AA": {
+    "name": "Sentiment Short Term Close Openable Window Success Event"
+  },
+  "0x3C34E": {
+    "name": "Sentiment Short Term Close Party"
+  },
+  "0x3FACF": {
+    "name": "Sentiment Short Term Close Picnic Basket Picnic Bonding"
+  },
+  "0x3C34B": {
+    "name": "Sentiment Short Term Close Quality Time"
+  },
+  "0x3DA97": {
+    "name": "Sentiment Short Term Close Snow"
+  },
+  "0x3DD17": {
+    "name": "Sentiment Short Term Close Snow Festival Party"
+  },
+  "0x3DD0A": {
+    "name": "Sentiment Short Term Close Snow Festival Play"
+  },
+  "0x44910": {
+    "name": "Sentiment Short Term Close Tea Set Tea Party"
+  },
+  "0x45D3F": {
+    "name": "Sentiment Short Term Close Throw Football Bonding Moment"
+  },
+  "0x454DF": {
+    "name": "Sentiment Short Term Close Trusting"
+  },
+  "0x3DA0A": {
+    "name": "Sentiment Short Term Close Vacation Snowy"
+  },
+  "0x4107B": {
+    "name": "Sentiment Short Term Close Villager Help Helped Out"
+  },
+  "0x41868": {
+    "name": "Sentiment Short Term Close Village Fair Bribe Success"
+  },
+  "0x46EAE": {
+    "name": "Sentiment Short Term Close Wolfy Warmth"
+  },
+  "0x3DD46": {
+    "name": "Sentiment Short Term Close Youth Festival Blessed"
+  },
+  "0x3FAD2": {
+    "name": "Sentiment Short Term Enamored Canning Gift Jar"
+  },
+  "0x47AA9": {
+    "name": "Sentiment Short Term Enamored Fated Mates"
+  },
+  "0x3A974": {
+    "name": "Sentiment Short Term Enamored Generic"
+  },
+  "0x4500E": {
+    "name": "Sentiment Short Term Enamored High School Prom Impressed By Promposal"
+  },
+  "0x3DA07": {
+    "name": "Sentiment Short Term Enamored Lifestyles Shared"
+  },
+  "0x3DB10": {
+    "name": "Sentiment Short Term Enamored Mountain"
+  },
+  "0x3DA06": {
+    "name": "Sentiment Short Term Enamored Opposites"
+  },
+  "0x44911": {
+    "name": "Sentiment Short Term Enamored Paired Dancing First Dance"
+  },
+  "0x3C35E": {
+    "name": "Sentiment Short Term Furious Cheating"
+  },
+  "0x417E1": {
+    "name": "Sentiment Short Term Furious Decorator Bad Build"
+  },
+  "0x3A96C": {
+    "name": "Sentiment Short Term Furious Generic"
+  },
+  "0x3DD1B": {
+    "name": "Sentiment Short Term Furious Light Festival Jealous"
+  },
+  "0x46EAB": {
+    "name": "Sentiment Short Term Furious Pack Rivalry"
+  },
+  "0x3C35F": {
+    "name": "Sentiment Short Term Furious Wedding"
+  },
+  "0x448FE": {
+    "name": "Sentiment Short Term Furious Wedding Parties Ejected Guest"
+  },
+  "0x4384F": {
+    "name": "Sentiment Short Term Furious Wedding Tradition Ate Cake Early"
+  },
+  "0x4384D": {
+    "name": "Sentiment Short Term Furious Wedding Tradition Got Into Fight"
+  },
+  "0x4384E": {
+    "name": "Sentiment Short Term Furious Wedding Tradition Interrupted Ceremony"
+  },
+  "0x438B4": {
+    "name": "Sentiment Short Term Furious Wedding Tradition Romantically Up Staged"
+  },
+  "0x4384B": {
+    "name": "Sentiment Short Term Furious Wedding Tradition You Died"
+  },
+  "0x46EAD": {
+    "name": "Sentiment Short Term Guilty Abandoned Pack"
+  },
+  "0x3C367": {
+    "name": "Sentiment Short Term Guilty Awkward Date"
+  },
+  "0x3C369": {
+    "name": "Sentiment Short Term Guilty Bad Party"
+  },
+  "0x466FD": {
+    "name": "Sentiment Short Term Guilty Big Sad Wolf"
+  },
+  "0x3C366": {
+    "name": "Sentiment Short Term Guilty Generic"
+  },
+  "0x4649E": {
+    "name": "Sentiment Short Term Guilty High School Prom Broken Pact"
+  },
+  "0x3DB13": {
+    "name": "Sentiment Short Term Guilty Lifestyle Close Knit"
+  },
+  "0x4188B": {
+    "name": "Sentiment Short Term Guilty Village Fair Bribe Fail"
+  },
+  "0x3C374": {
+    "name": "Sentiment Short Term Hurt Generic"
+  },
+  "0x4500F": {
+    "name": "Sentiment Short Term Hurt High School Prom Broken Ditch Promise"
+  },
+  "0x46EAC": {
+    "name": "Sentiment Short Term Hurt Hurt By Pack Mate"
+  },
+  "0x3DB14": {
+    "name": "Sentiment Short Term Hurt Lifestyle Networker"
+  },
+  "0x4061A": {
+    "name": "Sentiment Short Term Hurt Livestock Sold"
+  },
+  "0x3C370": {
+    "name": "Sentiment Short Term Hurt Rejection"
+  },
+  "0x3C36E": {
+    "name": "Sentiment Short Term Hurt Romantic"
+  },
+  "0x3C372": {
+    "name": "Sentiment Short Term Hurt Saddened"
+  },
+  "0x454DE": {
+    "name": "Sentiment Short Term Hurt Suspicious"
+  },
+  "0x3DD2B": {
+    "name": "Sentiment Short Term Hurt Youth Festival Unblessed"
+  },
+  "0x3DBAD": {
+    "name": "Sentiment Short Term Motivating Extreme Sports"
+  },
+  "0x42DB5": {
+    "name": "Sentiment Short Term Motivating Friendly Advice"
+  },
+  "0x43E9D": {
+    "name": "Sentiment Short Term Needs Distance Friend"
+  },
+  "0x43E9C": {
+    "name": "Sentiment Short Term Needs Distance Generic Romantic"
+  },
+  "0x43EA2": {
+    "name": "Sentiment Short Term Rejected Friend"
+  },
+  "0x43EA1": {
+    "name": "Sentiment Short Term Rejected Generic Romantic"
+  },
+  "0x4735E": {
+    "name": "Sexual Orientation Woohoo Partners"
+  },
+  "0x3D14C": {
+    "name": "Short Terms Asked About Sentiment Cooldown"
+  },
+  "0x27B5C": {
+    "name": "Short Term Bits Arguments Had Argument"
+  },
+  "0x1FE33": {
+    "name": "Short Term Bits Clubs New Member Greeted"
+  },
+  "0x1FB4D": {
+    "name": "Short Term Bits Kicked Out Inappropriate Behavior"
+  },
+  "0x12DC2": {
+    "name": "Short Term Bits Quick Social Hug Not Visible"
+  },
+  "0x12DC3": {
+    "name": "Short Term Bits Quick Social Kiss Not Visible"
+  },
+  "0x12DC4": {
+    "name": "Short Term Bits Quick Social Show Funny Video Not Visible"
+  },
+  "0x20602": {
+    "name": "Short Term Bits Restaurants Dining"
+  },
+  "0x28FD5": {
+    "name": "Short Term Bits Tread Mill Rock Climbing Wall Beat High Score"
+  },
+  "0x3D3BF": {
+    "name": "Short Term Healed Negative Sentiment"
+  },
+  "0x46948": {
+    "name": "Short Term High School Active Asked Career Details"
+  },
+  "0x3DE5": {
+    "name": "Short Term In Fight With"
+  },
+  "0x3DE6": {
+    "name": "Short Term In Quarrel With"
+  },
+  "0x17C34": {
+    "name": "Short Term Just Broke Up Or Divorced"
+  },
+  "0x24A2E": {
+    "name": "Short Term Mind Powers Alluring Visage Social Encourage"
+  },
+  "0x40D5E": {
+    "name": "Short Term Ordering Sim"
+  },
+  "0x12E3B": {
+    "name": "Short Term Recent First Kiss"
+  },
+  "0x18580": {
+    "name": "Short Term Recent Negative Social"
+  },
+  "0x271FC": {
+    "name": "Short Term Snooped In Journal"
+  },
+  "0x239FE": {
+    "name": "Short Term Social Media Career Represent"
+  },
+  "0x406E3": {
+    "name": "Short Term Villager Help Short Social Package Cooldown"
+  },
+  "0x43967": {
+    "name": "Short Term Wedding Tradition Ask To Be In Wedding Party"
+  },
+  "0x43965": {
+    "name": "Short Term Wedding Tradition Ask To Come To Wedding"
+  },
+  "0x422B4": {
+    "name": "Sim To Animal Object Acquaintances"
+  },
+  "0x422B6": {
+    "name": "Sim To Animal Object Despised"
+  },
+  "0x422B5": {
+    "name": "Sim To Animal Object Disliked"
+  },
+  "0x422B2": {
+    "name": "Sim To Animal Object Friend"
+  },
+  "0x422B3": {
+    "name": "Sim To Animal Object Good Friend"
+  },
+  "0x329B3": {
+    "name": "Sim To Dolphin Best Friend"
+  },
+  "0x329B1": {
+    "name": "Sim To Dolphin Chum"
+  },
+  "0x329B0": {
+    "name": "Sim To Dolphin Curious"
+  },
+  "0x329AD": {
+    "name": "Sim To Dolphin Disliked"
+  },
+  "0x329AC": {
+    "name": "Sim To Dolphin Feared"
+  },
+  "0x329B2": {
+    "name": "Sim To Dolphin Friend"
+  },
+  "0x329AF": {
+    "name": "Sim To Dolphin Indifferent"
+  },
+  "0x329B4": {
+    "name": "Sim To Dolphin Soulmate"
+  },
+  "0x329AE": {
+    "name": "Sim To Dolphin Wary"
+  },
+  "0x26DFF": {
+    "name": "Sim To Pet 00 Despised"
+  },
+  "0x26E00": {
+    "name": "Sim To Pet 01 Disliked"
+  },
+  "0x26E01": {
+    "name": "Sim To Pet 02 Acquaintance"
+  },
+  "0x26E04": {
+    "name": "Sim To Pet 03 Friend"
+  },
+  "0x26E02": {
+    "name": "Sim To Pet 04 Good Friend"
+  },
+  "0x26E03": {
+    "name": "Sim To Pet 05 Companion"
+  },
+  "0x26DFE": {
+    "name": "Sim To Pet Indifferent Neutral Bit"
+  },
+  "0x9614": {
+    "name": "Situation Bit Birthday Guest"
+  },
+  "0x9616": {
+    "name": "Situation Bit Wedding Couple"
+  },
+  "0x9615": {
+    "name": "Situation Bit Wedding Guest"
+  },
+  "0x1D4D0": {
+    "name": "Situation Bit Welcome Wagon Guest"
+  },
+  "0x4739C": {
+    "name": "Situation Bit Wolf Town Sparring Partner"
+  },
+  "0x3C40D": {
+    "name": "Snow Bro"
+  },
+  "0x35FCD": {
+    "name": "Soccer Team Teammates"
+  },
+  "0x5E19": {
+    "name": "Social Context Awkwardness Awkward"
+  },
+  "0x1C4BE": {
+    "name": "Social Context Awkwardness Casual"
+  },
+  "0x5E1A": {
+    "name": "Social Context Awkwardness Very Awkward"
+  },
+  "0x1961A": {
+    "name": "Social Context Bit Interrogation Table Calm"
+  },
+  "0x19619": {
+    "name": "Social Context Bit Interrogation Table Defensive"
+  },
+  "0x19618": {
+    "name": "Social Context Bit Interrogation Table Friendly"
+  },
+  "0x19617": {
+    "name": "Social Context Bit Interrogation Table Furious"
+  },
+  "0x19616": {
+    "name": "Social Context Bit Interrogation Table Shy"
+  },
+  "0x1994D": {
+    "name": "Social Context Bit Interrogation Table Smug"
+  },
+  "0x19615": {
+    "name": "Social Context Bit Interrogation Table Suspicious"
+  },
+  "0x19614": {
+    "name": "Social Context Bit Interrogation Table Tense"
+  },
+  "0x19B0C": {
+    "name": "Social Context Bit Interrogation Table Tense Default"
+  },
+  "0x194D4": {
+    "name": "Social Context Bit Interrogation Table Terrified"
+  },
+  "0x19613": {
+    "name": "Social Context Bit Interrogation Table Very Worried"
+  },
+  "0x19611": {
+    "name": "Social Context Bit Interrogation Table Worried"
+  },
+  "0x5DE0": {
+    "name": "Social Context Casual"
+  },
+  "0x5E18": {
+    "name": "Social Context Friendship Abhorrent"
+  },
+  "0x5E16": {
+    "name": "Social Context Friendship Distasteful"
+  },
+  "0x5E15": {
+    "name": "Social Context Friendship Friendly"
+  },
+  "0x5E17": {
+    "name": "Social Context Friendship Offensive"
+  },
+  "0x5E11": {
+    "name": "Social Context Fun Boring"
+  },
+  "0x1C4BF": {
+    "name": "Social Context Fun Casual"
+  },
+  "0x5E0D": {
+    "name": "Social Context Fun Funny"
+  },
+  "0x5E0F": {
+    "name": "Social Context Fun Hilarious"
+  },
+  "0x5E13": {
+    "name": "Social Context Fun Insufferably Tedious"
+  },
+  "0x5E12": {
+    "name": "Social Context Fun Tedious"
+  },
+  "0x1B3F2": {
+    "name": "Social Context Retail Mildly Interested"
+  },
+  "0x1B3F0": {
+    "name": "Social Context Retail Uninterested"
+  },
+  "0x1B3F1": {
+    "name": "Social Context Retail Very Interested"
+  },
+  "0x5E0C": {
+    "name": "Social Context Romance Amorous"
+  },
+  "0x1C4C0": {
+    "name": "Social Context Romance Casual"
+  },
+  "0x5E10": {
+    "name": "Social Context Romance Steamy"
+  },
+  "0x5E0E": {
+    "name": "Social Context Romance Suggestive"
+  },
+  "0x43A16": {
+    "name": "Social Media Contactlist"
+  },
+  "0x67C1": {
+    "name": "Special Bits Arch Enemies"
+  },
+  "0x67C6": {
+    "name": "Special Bits Declared Arch Enemy"
+  },
+  "0x67C0": {
+    "name": "Special Bits Enemy"
+  },
+  "0x1DF90": {
+    "name": "Special Bits Greeted"
+  },
+  "0x34C7C": {
+    "name": "Spells Mind Controlled"
+  },
+  "0x2FE8A": {
+    "name": "Squad Member"
+  },
+  "0x34A7D": {
+    "name": "Summon Ghost Fail"
+  },
+  "0x3D691": {
+    "name": "Tandem Sledders"
+  },
+  "0x244B1": {
+    "name": "Tenant"
+  },
+  "0x26113": {
+    "name": "Toddler Care Dependent Effective"
+  },
+  "0x2610E": {
+    "name": "Toddler Care Giver Effective"
+  },
+  "0x25513": {
+    "name": "Toddler Not Parent Care Dependent"
+  },
+  "0x23C38": {
+    "name": "Toddler Not Parent Care Giver"
+  },
+  "0x22745": {
+    "name": "Toddler Stranger"
+  },
+  "0x2F958": {
+    "name": "Try To Greet"
+  },
+  "0x2482C": {
+    "name": "Vampire Master"
+  },
+  "0x2482D": {
+    "name": "Vampire Offspring"
+  },
+  "0x41E2F": {
+    "name": "Villager Help Agatha 2 Accepted Rose"
+  },
+  "0x41A8B": {
+    "name": "Villager Help Agatha 2 Sold To"
+  },
+  "0x41422": {
+    "name": "Villager Help Got Grocery Order Already"
+  },
+  "0x40CCA": {
+    "name": "Villager Help Mystery Gifter No"
+  },
+  "0x40CC9": {
+    "name": "Villager Help Mystery Gifter Yes"
+  },
+  "0x435F6": {
+    "name": "Wedding Custom State Flower Spreader"
+  },
+  "0x44D8C": {
+    "name": "Wedding Custom State Flower Spreader Significant Other"
+  },
+  "0x4542A": {
+    "name": "Wedding Custom State Honored Wedding Party"
+  },
+  "0x435F7": {
+    "name": "Wedding Custom State Honor Attendant"
+  },
+  "0x44D8D": {
+    "name": "Wedding Custom State Honor Attendant Significant Other"
+  },
+  "0x435F5": {
+    "name": "Wedding Custom State Officiant"
+  },
+  "0x44D8E": {
+    "name": "Wedding Custom State Officiant Significant Other"
+  },
+  "0x444E0": {
+    "name": "Wedding Custom State Ring Bearer"
+  },
+  "0x44D8F": {
+    "name": "Wedding Custom State Ring Bearer Significant Other"
+  },
+  "0x46C7F": {
+    "name": "Wedding Vow Renewal Custom State Honor Attendant"
+  },
+  "0x46C80": {
+    "name": "Wedding Vow Renewal Custom State Honor Attendant Significant Other"
+  },
+  "0x439D5": {
+    "name": "Wellness Repeat Customer"
+  },
+  "0x83B7": {
+    "name": "Writing Journalism Article Interview"
+  },
+  "0x83B8": {
+    "name": "Writing Journalism Article Interview Negative"
+  },
+  "0x83B9": {
+    "name": "Writing Journalism Article Interview Positive"
+  },
+  "0x4AC75": {
+    "name": "Family Trope Close"
+  },
+  "0x4AC73": {
+    "name": "Family Trope Compliant Target Is Authority Of Actor"
+  },
+  "0x4AC76": {
+    "name": "Family Trope Compliant Target Is Subordinate Of Actor"
+  },
+  "0x4BE68": {
+    "name": "Family Trope Difficult"
+  },
+  "0x4AC6A": {
+    "name": "Family Trope Distant"
+  },
+  "0x4AC67": {
+    "name": "Family Trope Jokesters"
+  },
+  "0x4ACB4": {
+    "name": "Family Trope Loving Target Is Authority Of Actor"
+  },
+  "0x4ACB5": {
+    "name": "Family Trope Loving Target Is Subordinate Of Actor"
+  },
+  "0x4B384": {
+    "name": "Family Trope Not Close"
+  },
+  "0x4BAA5": {
+    "name": "Family Trope Not Compliant"
+  },
+  "0x4BC95": {
+    "name": "Family Trope Not Difficult"
+  },
+  "0x4B7B9": {
+    "name": "Family Trope Not Distant"
+  },
+  "0x4B039": {
+    "name": "Family Trope Not Jokesters"
+  },
+  "0x4B46F": {
+    "name": "Family Trope Not Loving"
+  },
+  "0x4BE66": {
+    "name": "Family Trope Not Permissive"
+  },
+  "0x4AC71": {
+    "name": "Family Trope Permissive Target Is Authority Of Actor"
+  },
+  "0x4AC78": {
+    "name": "Family Trope Permissive Target Is Subordinate Of Actor"
+  },
+  "0x4532E": {
+    "name": "Infant Checkon Checked"
+  },
+  "0x4532F": {
+    "name": "Infant Checkon Not Checked"
+  },
+  "0x69194": {
+    "name": "Investment Relationship Bits Idealist"
+  },
+  "0x4FE2B": {
+    "name": "Life Milestone Bit Fell In Love"
+  },
+  "0x54E14": {
+    "name": "Life Milestone Bit Just Adopted Horse"
+  },
+  "0x4EF2D": {
+    "name": "Life Milestone Bit Just Adopted Pet"
+  },
+  "0x4ABD4": {
+    "name": "Life Milestone Bit Just Caught Cheating By Sim"
+  },
+  "0x4ABD5": {
+    "name": "Life Milestone Bit Just Caught Sim Cheating"
+  },
+  "0x4BF19": {
+    "name": "Life Milestone Bit Just Had Sim"
+  },
+  "0x5F2C8": {
+    "name": "Life Milestone Bit Just Had Sim Grim"
+  },
+  "0x4ABD6": {
+    "name": "Life Milestone Bit Just Resurrected By Sim"
+  },
+  "0x4ABD7": {
+    "name": "Life Milestone Bit Just Resurrected Sim"
+  },
+  "0x4ABD8": {
+    "name": "Life Milestone Bit Just Saved From Death By Sim"
+  },
+  "0x4C05A": {
+    "name": "Loyal Trait Confess Relbit Cheating"
+  },
+  "0x4C059": {
+    "name": "Loyal Trait Confess Relbit Trashtalk"
+  },
+  "0x59E63": {
+    "name": "Loyal Trait Jealousy Updates Confessed Romance Non Exclusive Relationship"
+  },
+  "0x5DC17": {
+    "name": "Mentorship Bit Actor Is Mentee Of Target"
+  },
+  "0x5DC16": {
+    "name": "Mentorship Bit Actor Is Mentor Of Target"
+  },
+  "0x5EAFC": {
+    "name": "Mentorship Bit Can Ask For Autonomously"
+  },
+  "0x5EAFD": {
+    "name": "Mentorship Bit Can End Autonomously"
+  },
+  "0x5ED01": {
+    "name": "Mentorship Bit Can Offer Autonomously"
+  },
+  "0x5DD94": {
+    "name": "Mentorship Bit Recently Asked Target"
+  },
+  "0x56F80": {
+    "name": "Multi Unit Neighbor"
+  },
+  "0x5A387": {
+    "name": "Rbc Romantic Has Relationship"
+  },
+  "0x4B68D": {
+    "name": "Compatibility Amazing"
+  },
+  "0x4B68E": {
+    "name": "Compatibility Awful"
+  },
+  "0x4B68F": {
+    "name": "Compatibility Bad"
+  },
+  "0x4B69A": {
+    "name": "Compatibility Good"
+  },
+  "0x61289": {
+    "name": "Matchmaking Added On Matchmaking App"
+  },
+  "0x5BFD4": {
+    "name": "Matchmaking Went On Blind Date With"
+  },
+  "0x5EC6C": {
+    "name": "Moving On Failure"
+  },
+  "0x5C3BA": {
+    "name": "Moving On Odd Familiarity"
+  },
+  "0x5C3BB": {
+    "name": "Moving On Soulmate"
+  },
+  "0x5C3B9": {
+    "name": "Moving On Strange Connection"
+  },
+  "0x5EC6D": {
+    "name": "Moving On Success"
+  },
+  "0x5EEEB": {
+    "name": "Moving On Success Soulmate"
+  },
+  "0x55FB7": {
+    "name": "Seeker Of Secrets Recent Tiger Inspector Brag"
+  },
+  "0x4B245": {
+    "name": "Stay Over"
+  },
+  "0x4E736": {
+    "name": "Target Is Horse Owned By Actor"
+  },
+  "0x4E737": {
+    "name": "Target Is Horse Owner Of Actor"
+  },
+  "0x57A4B": {
+    "name": "Relationship Label Bit Relationship Expectations"
+  },
+  "0x4BE70": {
+    "name": "Adopted By Sim"
+  },
+  "0x4BE71": {
+    "name": "Adopted Sim"
+  },
+  "0x578A0": {
+    "name": "Attraction 01 Actor Very Repelled By Target"
+  },
+  "0x578A1": {
+    "name": "Attraction 02 Actor Repelled By Target"
+  },
+  "0x5789D": {
+    "name": "Attraction 03 Actor Neutral To Target"
+  },
+  "0x5789E": {
+    "name": "Attraction 04 Actor Attracted To Target"
+  },
+  "0x5789F": {
+    "name": "Attraction 05 Actor Very Attracted To Target"
+  },
+  "0x58C6F": {
+    "name": "Attraction Suppress Change Behavior"
+  },
+  "0x6F9BE": {
+    "name": "Fairy Ask To Cure Ailment"
+  },
+  "0x4E03F": {
+    "name": "Friendship Bracelet Buddy"
+  },
+  "0x5D3DC": {
+    "name": "Grief Grief Trigger"
+  },
+  "0x67431": {
+    "name": "Grief Grief Trigger Breakup"
+  },
+  "0x64CBB": {
+    "name": "Grief Target"
+  },
+  "0x5FBDD": {
+    "name": "Grim Rework Friend"
+  },
+  "0x5FBDE": {
+    "name": "Grim Rework Good Friend"
+  },
+  "0x4EE1E": {
+    "name": "Infants Adult Has Infant Allow Socials"
+  },
+  "0x5EEF5": {
+    "name": "Mastery Perk Skillful Sleep Clone"
+  },
+  "0x5810B": {
+    "name": "Mu Event Tenant Revolt Promise Better Conditions Cooldown"
+  },
+  "0x53E4D": {
+    "name": "Multi Unit Landlord To Tenant"
+  },
+  "0x53E4C": {
+    "name": "Multi Unit Tenant To Landlord"
+  },
+  "0x5604C": {
+    "name": "Neighborhood Pot Luck Recent Compliment"
+  },
+  "0x58676": {
+    "name": "Rel Satisfaction 01 Actor Very Unsatisfied With Target"
+  },
+  "0x58677": {
+    "name": "Rel Satisfaction 02 Actor Unsatisfied With Target"
+  },
+  "0x58678": {
+    "name": "Rel Satisfaction 03 Actor Neutral With Target"
+  },
+  "0x58679": {
+    "name": "Rel Satisfaction 04 Actor Satisfied With Target"
+  },
+  "0x5867A": {
+    "name": "Rel Satisfaction 05 Actor Very Satisfied With Target"
+  },
+  "0x6632E": {
+    "name": "Small Business Actor Employee Target Owner Fake Salary"
+  },
+  "0x681E2": {
+    "name": "Small Business Actor Owner Has Talked To Target Customer"
+  },
+  "0x66A8A": {
+    "name": "Small Business Actor Owner Target Employee Fake Salary Discovered"
+  },
+  "0x653C1": {
+    "name": "Small Business Actor Is Employee Of Target"
+  },
+  "0x549D1": {
+    "name": "Snooping Confronted Secret"
+  },
+  "0x4B586": {
+    "name": "Work Rival"
+  },
+  "0x587EF": {
+    "name": "Romance Trope Not Steamy"
+  },
+  "0x587F0": {
+    "name": "Romance Trope Not Strained"
+  },
+  "0x587F1": {
+    "name": "Romance Trope Not Unpredictable"
+  },
+  "0x587F2": {
+    "name": "Romance Trope Not Wholesome"
+  },
+  "0x596B8": {
+    "name": "Romance Trope Short Term Work On Dynamic Cooldown Rejected"
+  },
+  "0x596B9": {
+    "name": "Romance Trope Short Term Work On Dynamic Cooldown Success"
+  },
+  "0x587EC": {
+    "name": "Romance Trope Steamy"
+  },
+  "0x587EE": {
+    "name": "Romance Trope Strained"
+  },
+  "0x587ED": {
+    "name": "Romance Trope Unpredictable"
+  },
+  "0x587EB": {
+    "name": "Romance Trope Wholesome"
+  },
+  "0x58AF2": {
+    "name": "Romance Trope Working On Romance Dynamic"
+  },
+  "0x61BC2": {
+    "name": "Sentiment Bit Actor Adoring To Target Lt Dejavu"
+  },
+  "0x62DB8": {
+    "name": "Sentiment Bit Actor Adoring To Target Lt Happy Customer"
+  },
+  "0x6CDEB": {
+    "name": "Sentiment Bit Actor Adoring To Target Lt Healing Helper"
+  },
+  "0x57646": {
+    "name": "Sentiment Bit Actor Adoring To Target Lt In Love Best Friend"
+  },
+  "0x5D1E8": {
+    "name": "Sentiment Bit Actor Adoring To Target St Heirlooms"
+  },
+  "0x42F3D": {
+    "name": "Sentiment Bit Actor Adoring To Target St Infant Preferred Sim"
+  },
+  "0x5B3E4": {
+    "name": "Sentiment Bit Actor Adoring To Target St Master Perk"
+  },
+  "0x42EC1": {
+    "name": "Sentiment Bit Actor Adoring To Target St New Born"
+  },
+  "0x529E6": {
+    "name": "Sentiment Bit Actor Adoring To Target St Witness Foal Birth"
+  },
+  "0x5E33C": {
+    "name": "Sentiment Bit Actor Bitter At Target Lt Betrayed Business Partner"
+  },
+  "0x5DC65": {
+    "name": "Sentiment Bit Actor Bitter At Target Lt Mentorship Mentee To Mentor"
+  },
+  "0x5F4BD": {
+    "name": "Sentiment Bit Actor Bitter At Target Lt Mentorship Surpassed By Mentee"
+  },
+  "0x5BAE6": {
+    "name": "Sentiment Bit Actor Bitter At Target Lt Phone Breakup"
+  },
+  "0x53172": {
+    "name": "Sentiment Bit Actor Bitter At Target St Bit At By Horse"
+  },
+  "0x53319": {
+    "name": "Sentiment Bit Actor Bitter At Target St Chugged Nectar"
+  },
+  "0x684CB": {
+    "name": "Sentiment Bit Actor Bitter At Target St Confronted Burglar"
+  },
+  "0x4C5D9": {
+    "name": "Sentiment Bit Actor Bitter At Target St Cross Age Interactions Questioned Parenting Skill"
+  },
+  "0x54940": {
+    "name": "Sentiment Bit Actor Bitter At Target St Evicted"
+  },
+  "0x42F18": {
+    "name": "Sentiment Bit Actor Bitter At Target St Sibling Jealousy"
+  },
+  "0x6282C": {
+    "name": "Sentiment Bit Actor Bitter At Target St Small Business Thankless Employer"
+  },
+  "0x5DBE4": {
+    "name": "Sentiment Bit Actor Bitter At Target St Wills Jealous About Will"
+  },
+  "0x4B28D": {
+    "name": "Sentiment Bit Actor Close To Target Lt Baby Shower"
+  },
+  "0x6CDE6": {
+    "name": "Sentiment Bit Actor Close To Target Lt Enchanted Bond"
+  },
+  "0x4C584": {
+    "name": "Sentiment Bit Actor Close To Target Lt Loyal Regained Trust"
+  },
+  "0x5DC6F": {
+    "name": "Sentiment Bit Actor Close To Target Lt Mentorship Mentor To Mentee"
+  },
+  "0x60A89": {
+    "name": "Sentiment Bit Actor Close To Target St Family Tattoo"
+  },
+  "0x60A8A": {
+    "name": "Sentiment Bit Actor Close To Target St Friend Tattoo"
+  },
+  "0x64CB0": {
+    "name": "Sentiment Bit Actor Close To Target St Fulfilled Funeral Wishes"
+  },
+  "0x57647": {
+    "name": "Sentiment Bit Actor Close To Target St Making It Work"
+  },
+  "0x4BDCA": {
+    "name": "Sentiment Bit Actor Close To Target St Move In From Moving In"
+  },
+  "0x5BAA8": {
+    "name": "Sentiment Bit Actor Close To Target St Relationship Counseling In Therapy"
+  },
+  "0x533BE": {
+    "name": "Sentiment Bit Actor Close To Target St Spouse Collected Manure"
+  },
+  "0x621FA": {
+    "name": "Sentiment Bit Actor Close To Target St Warm Embrace"
+  },
+  "0x61BC3": {
+    "name": "Sentiment Bit Actor Enamored By Target Lt Dejavu Soulmate"
+  },
+  "0x4C548": {
+    "name": "Sentiment Bit Actor Enamored By Target Lt Loyal Second Chance"
+  },
+  "0x5DC6C": {
+    "name": "Sentiment Bit Actor Enamored By Target Lt Mentorship Mentee To Mentor"
+  },
+  "0x5DC6D": {
+    "name": "Sentiment Bit Actor Enamored By Target Lt Mentorship Mentor To Mentee"
+  },
+  "0x60A88": {
+    "name": "Sentiment Bit Actor Enamored By Target St Lover Tattoo"
+  },
+  "0x58823": {
+    "name": "Sentiment Bit Actor Enamored By Target St Sleep Cuddled"
+  },
+  "0x6CE40": {
+    "name": "Sentiment Bit Actor Furious At Target St Fey Foe"
+  },
+  "0x5D1E9": {
+    "name": "Sentiment Bit Actor Furious At Target St Heirlooms"
+  },
+  "0x57645": {
+    "name": "Sentiment Bit Actor Furious At Target St Terrible Date"
+  },
+  "0x57644": {
+    "name": "Sentiment Bit Actor Furious At Target St Toxic Ex"
+  },
+  "0x4BE61": {
+    "name": "Sentiment Bit Actor Guilty At Target St Move In Residency Rejection"
+  },
+  "0x5BAAC": {
+    "name": "Sentiment Bit Actor Guilty At Target St Relationship Counseling Therapy Blues"
+  },
+  "0x5DC6A": {
+    "name": "Sentiment Bit Actor Hurt By Target Lt Mentorship Mentor To Mentee"
+  },
+  "0x4BE5B": {
+    "name": "Sentiment Bit Actor Hurt By Target Lt Move In Not Close Enough"
+  },
+  "0x4B0F0": {
+    "name": "Sentiment Bit Actor Hurt By Target St Admonished"
+  },
+  "0x42F30": {
+    "name": "Sentiment Bit Actor Hurt By Target St Attention Jealousy"
+  },
+  "0x5FF54": {
+    "name": "Sentiment Bit Actor Hurt By Target St Ignored Funeral Wishes"
+  },
+  "0x4BE5E": {
+    "name": "Sentiment Bit Actor Hurt By Target St Move In Some Family We Are"
+  },
+  "0x52D2F": {
+    "name": "Sentiment Bit Actor Hurt By Target St Sold My Friend"
+  },
+  "0x5DBE3": {
+    "name": "Sentiment Bit Actor Hurt By Target St Wills Resentful About Will"
+  },
+  "0x52BF2": {
+    "name": "Sentiment Bit Actor Motivated By Target Lt Champion Partner"
+  },
+  "0x6CE45": {
+    "name": "Sentiment Bit Actor Motivated By Target Lt Green Man"
+  },
+  "0x618DE": {
+    "name": "Sentiment Bit Actor Motivated By Target Lt Hobby Class Friend Confident"
+  },
+  "0x618E1": {
+    "name": "Sentiment Bit Actor Motivated By Target Lt Hobby Class Friend Energized"
+  },
+  "0x618DD": {
+    "name": "Sentiment Bit Actor Motivated By Target Lt Hobby Class Friend Focused"
+  },
+  "0x618E0": {
+    "name": "Sentiment Bit Actor Motivated By Target Lt Hobby Class Friend Inspired"
+  },
+  "0x618DF": {
+    "name": "Sentiment Bit Actor Motivated By Target Lt Hobby Class Friend Playful"
+  },
+  "0x5DC6E": {
+    "name": "Sentiment Bit Actor Motivated By Target Lt Mentorship Mentee To Mentor"
+  },
+  "0x4B0EF": {
+    "name": "Sentiment Bit Actor Motivated By Target St Encouraged"
+  },
+  "0x4B8DD": {
+    "name": "Sentiment Bit Actor Motivated By Target St Epically Inspired"
+  },
+  "0x62833": {
+    "name": "Sentiment Bit Actor Motivated By Target St Small Business Good Job"
+  },
+  "0x58A8E": {
+    "name": "Short Term Bits Auto Init Romance Warning 01"
+  },
+  "0x58A8F": {
+    "name": "Short Term Bits Auto Init Romance Warning 02"
+  },
+  "0x6BAC2": {
+    "name": "Short Term Bits Ep19 Quests Narrative Cooldown"
+  },
+  "0x51BA8": {
+    "name": "Short Term Bits Infant Tyae In Multisim"
+  },
+  "0x4BDCC": {
+    "name": "Short Term Bits Move In Hidden"
+  },
+  "0x593C0": {
+    "name": "Short Term Bits Recent Physical Intimacy Not Woohoo"
+  },
+  "0x609DD": {
+    "name": "Short Term Bits Romance Skill Back To Back Woohoo"
+  },
+  "0x5B15E": {
+    "name": "Short Term Bits Romantic Phone Calls The Wealthy Weirdo"
+  },
+  "0x53313": {
+    "name": "Short Term Bits Sentiment Bit At By Horse Counter 01"
+  },
+  "0x53314": {
+    "name": "Short Term Bits Sentiment Bit At By Horse Counter 02"
+  },
+  "0x636EF": {
+    "name": "Short Term Bits Small Business Employee Quit Warning Cooldown"
+  },
+  "0x6B785": {
+    "name": "Short Term Bits Small Business Perks Actor Owner Target Employee Tip"
+  },
+  "0x681E4": {
+    "name": "Short Term Bits Small Business Actor Owner Recently Connected Target Customer"
+  },
+  "0x681E3": {
+    "name": "Short Term Bits Small Business Actor Owner Recent Target Customer"
+  },
+  "0x4B393": {
+    "name": "Short Term Bits Temporary Stay Hugged Goodbye"
+  },
+  "0x4BAF5": {
+    "name": "Short Term Bits Temporary Stay Welcome"
+  },
+  "0x6BDDB": {
+    "name": "Short Term Bits Trait Shady Convert To Shady"
+  },
+  "0x6BE6F": {
+    "name": "Short Term Bits Trait Shady Group Heist"
+  },
+  "0x59122": {
+    "name": "Short Term Bits Woohoo Last Few Hours"
+  }
+}

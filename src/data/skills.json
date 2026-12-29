@@ -1,0 +1,361 @@
+{
+  "_comment": "Generated from data/data2/skills.json. Converted decimal IDs to hex format.",
+  "_source": "data2",
+  "_last_updated": "2026-04-07",
+  "0x0002F8A7": {
+    "name": "Acting",
+    "max_level": 10
+  },
+  "0x0006B3B6": {
+    "name": "Apothecary",
+    "max_level": 10
+  },
+  "0x0002A89D": {
+    "name": "Archaeology",
+    "max_level": 10
+  },
+  "0x00019706": {
+    "name": "Baking",
+    "max_level": 10
+  },
+  "0x00026BC3": {
+    "name": "Bowling",
+    "max_level": 10
+  },
+  "0x0000413B": {
+    "name": "Charisma",
+    "max_level": 10
+  },
+  "0x0000413A": {
+    "name": "Comedy",
+    "max_level": 10
+  },
+  "0x0002238A": {
+    "name": "Communication",
+    "max_level": 3
+  },
+  "0x00004141": {
+    "name": "Cooking",
+    "max_level": 10
+  },
+  "0x0000414E": {
+    "name": "Creativity",
+    "max_level": 5
+  },
+  "0x0003F6AE": {
+    "name": "Cross Stitch",
+    "max_level": 10
+  },
+  "0x0001F491": {
+    "name": "Dancing",
+    "max_level": 10
+  },
+  "0x0001DB0C": {
+    "name": "Dj Mixing",
+    "max_level": 10
+  },
+  "0x00042F15": {
+    "name": "Entrepreneur",
+    "max_level": 10
+  },
+  "0x0004EC94": {
+    "name": "Equestrian Skill",
+    "max_level": 10
+  },
+  "0x000389E4": {
+    "name": "Fabrication",
+    "max_level": 10
+  },
+  "0x000099E5": {
+    "name": "Fishing",
+    "max_level": 10
+  },
+  "0x00004113": {
+    "name": "Fitness",
+    "max_level": 10
+  },
+  "0x0002D94F": {
+    "name": "Flower Arranging",
+    "max_level": 10
+  },
+  "0x0000413C": {
+    "name": "Gardening",
+    "max_level": 10
+  },
+  "0x00055AFC": {
+    "name": "Gemology",
+    "max_level": 10
+  },
+  "0x0000413D": {
+    "name": "Gourmet Cooking",
+    "max_level": 10
+  },
+  "0x0000413E": {
+    "name": "Guitar",
+    "max_level": 10
+  },
+  "0x00004140": {
+    "name": "Handiness",
+    "max_level": 10
+  },
+  "0x00018E20": {
+    "name": "Herbalism",
+    "max_level": 10
+  },
+  "0x0004F418": {
+    "name": "Horse Agility",
+    "max_level": 10
+  },
+  "0x0004F41A": {
+    "name": "Horse Endurance",
+    "max_level": 10
+  },
+  "0x0004F419": {
+    "name": "Horse Jumping",
+    "max_level": 10
+  },
+  "0x0004F417": {
+    "name": "Horse Temperament",
+    "max_level": 10
+  },
+  "0x00036DA0": {
+    "name": "Humanoid Robot Enhancement",
+    "max_level": 10
+  },
+  "0x000225A2": {
+    "name": "Imagination",
+    "max_level": 5
+  },
+  "0x000488E3": {
+    "name": "Infant Crawl Hidden",
+    "max_level": 10
+  },
+  "0x00042D3D": {
+    "name": "Infant Milestone Fine Motor Hidden",
+    "max_level": 5
+  },
+  "0x00042D3B": {
+    "name": "Infant Milestone Gross Motor Hidden",
+    "max_level": 5
+  },
+  "0x00042D3E": {
+    "name": "Infant Milestone Social Hidden",
+    "max_level": 5
+  },
+  "0x0004F300": {
+    "name": "Infant Social Age Up Hidden",
+    "max_level": 5
+  },
+  "0x00039536": {
+    "name": "Juice Fizzing",
+    "max_level": 10
+  },
+  "0x0003422C": {
+    "name": "Juice Pong",
+    "max_level": 10
+  },
+  "0x0003A7A1": {
+    "name": "Knitting",
+    "max_level": 10
+  },
+  "0x00004142": {
+    "name": "Logic",
+    "max_level": 10
+  },
+  "0x0001B520": {
+    "name": "Maintenance",
+    "max_level": 10
+  },
+  "0x0002F08F": {
+    "name": "Media Production",
+    "max_level": 10
+  },
+  "0x0003E511": {
+    "name": "Medium",
+    "max_level": 10
+  },
+  "0x0000414F": {
+    "name": "Mental",
+    "max_level": 5
+  },
+  "0x00004143": {
+    "name": "Mischief",
+    "max_level": 10
+  },
+  "0x00004137": {
+    "name": "Mixology",
+    "max_level": 10
+  },
+  "0x00004150": {
+    "name": "Motor",
+    "max_level": 5
+  },
+  "0x000213CC": {
+    "name": "Movement",
+    "max_level": 10
+  },
+  "0x0006A2DD": {
+    "name": "Natural Living",
+    "max_level": 10
+  },
+  "0x00004144": {
+    "name": "Painting",
+    "max_level": 10
+  },
+  "0x000272F8": {
+    "name": "Parenting",
+    "max_level": 10
+  },
+  "0x000275C4": {
+    "name": "Pet Training",
+    "max_level": 10
+  },
+  "0x00019D2E": {
+    "name": "Photography",
+    "max_level": 10
+  },
+  "0x00004145": {
+    "name": "Piano",
+    "max_level": 10
+  },
+  "0x00033E51": {
+    "name": "Ping Pong",
+    "max_level": 10
+  },
+  "0x000248A1": {
+    "name": "Pipe Organ",
+    "max_level": 10
+  },
+  "0x0005A9B9": {
+    "name": "Pottery",
+    "max_level": 10
+  },
+  "0x00023611": {
+    "name": "Potty",
+    "max_level": 10
+  },
+  "0x0000413F": {
+    "name": "Programming",
+    "max_level": 10
+  },
+  "0x0004D171": {
+    "name": "Ranch Nectar",
+    "max_level": 10
+  },
+  "0x00035F56": {
+    "name": "Research And Debate",
+    "max_level": 10
+  },
+  "0x00035145": {
+    "name": "Robotics",
+    "max_level": 10
+  },
+  "0x00004146": {
+    "name": "Rocket Science",
+    "max_level": 10
+  },
+  "0x0003BF87": {
+    "name": "Rock Climbing",
+    "max_level": 10
+  },
+  "0x0002880C": {
+    "name": "Rock Climbing Hidden",
+    "max_level": 10
+  },
+  "0x0005A02C": {
+    "name": "Romance",
+    "max_level": 10
+  },
+  "0x0001B51E": {
+    "name": "Sales",
+    "max_level": 10
+  },
+  "0x0002AA5F": {
+    "name": "Selvadoradian Culture",
+    "max_level": 10
+  },
+  "0x00036D74": {
+    "name": "Shell Tutor Picked Skill Hidden",
+    "max_level": 10
+  },
+  "0x00021A53": {
+    "name": "Singing",
+    "max_level": 10
+  },
+  "0x0002BED5": {
+    "name": "Skating Hidden",
+    "max_level": 10
+  },
+  "0x0003BF6D": {
+    "name": "Skiing",
+    "max_level": 10
+  },
+  "0x0003C126": {
+    "name": "Snowboarding",
+    "max_level": 10
+  },
+  "0x00004151": {
+    "name": "Social",
+    "max_level": 5
+  },
+  "0x0005AB19": {
+    "name": "Tattooing",
+    "max_level": 10
+  },
+  "0x0005CE4F": {
+    "name": "Thanatology",
+    "max_level": 10
+  },
+  "0x000224D8": {
+    "name": "Thinking",
+    "max_level": 10
+  },
+  "0x00024834": {
+    "name": "Vampire Lore Hidden",
+    "max_level": 10
+  },
+  "0x000275A6": {
+    "name": "Veterinarian",
+    "max_level": 10
+  },
+  "0x00004148": {
+    "name": "Video Gaming",
+    "max_level": 10
+  },
+  "0x00004149": {
+    "name": "Violin",
+    "max_level": 10
+  },
+  "0x0001CC62": {
+    "name": "Wellness",
+    "max_level": 10
+  },
+  "0x0001B51F": {
+    "name": "Work Ethic",
+    "max_level": 10
+  },
+  "0x0000414A": {
+    "name": "Writing",
+    "max_level": 10
+  },
+  "0x00022D01": {
+    "name": "Chopsticks",
+    "max_level": 10
+  },
+  "0x0001F37C": {
+    "name": "Dartboard Darts",
+    "max_level": 10
+  },
+  "0x0001DFE6": {
+    "name": "Foosball",
+    "max_level": 10
+  },
+  "0x00007163": {
+    "name": "Object Upgrade Computer Gaming",
+    "max_level": 10
+  },
+  "0x00027549": {
+    "name": "Pet Poop Clean Up",
+    "max_level": 10
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "_comment": "Generated from data/data2/occults.json. Converted decimal IDs to hex format.",
+  "_source": "data2",
+  "_last_updated": "2026-04-07",
+  "0": {
+    "name": "Human",
+    "is_occult": false
+  },
+  "4": {
+    "name": "Alien",
+    "is_occult": true
+  },
+  "8": {
+    "name": "Vampire",
+    "is_occult": true
+  },
+  "32": {
+    "name": "Mermaid",
+    "is_occult": true
+  },
+  "64": {
+    "name": "Spellcaster",
+    "is_occult": true
+  },
+  "128": {
+    "name": "Humanoid Robot",
+    "is_occult": true
+  },
+  "256": {
+    "name": "Scarecrow",
+    "is_occult": true
+  },
+  "512": {
+    "name": "Skeleton",
+    "is_occult": true
+  },
+  "1024": {
+    "name": "Werewolf",
+    "is_occult": true
+  },
+  "2048": {
+    "name": "Fairy",
+    "is_occult": true
+  },
+  "4096": {
+    "name": "PlantSim",
+    "is_occult": true
+  }
+}

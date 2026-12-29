@@ -1,0 +1,249 @@
+{
+  "_comment": "Generated from data/data2/aspirations.json. Converted decimal IDs to hex format.",
+  "_source": "data2",
+  "_last_updated": "2026-04-07",
+  "0x000044FB": {
+    "name": "Chief of Mischief",
+    "category": "Deviance"
+  },
+  "0x000044FC": {
+    "name": "Public Enemy",
+    "category": "Deviance"
+  },
+  "0x000044FD": {
+    "name": "Joke Star",
+    "category": "Humor"
+  },
+  "0x000044FE": {
+    "name": "Bestselling Author",
+    "category": "Creativity"
+  },
+  "0x000044FF": {
+    "name": "Painter Extraordinaire",
+    "category": "Creativity"
+  },
+  "0x00004500": {
+    "name": "Musical Genius",
+    "category": "Creativity"
+  },
+  "0x00004501": {
+    "name": "Soulmate",
+    "category": "Love"
+  },
+  "0x00004502": {
+    "name": "Serial Romantic",
+    "category": "Love"
+  },
+  "0x00004503": {
+    "name": "Friend of the World",
+    "category": "Popularity"
+  },
+  "0x00004504": {
+    "name": "Party Animal",
+    "category": "Popularity"
+  },
+  "0x00004505": {
+    "name": "Fab Wealthy",
+    "category": "Fortune"
+  },
+  "0x00004506": {
+    "name": "Fabulously Wealthy",
+    "category": "Fortune"
+  },
+  "0x00004507": {
+    "name": "Mansion Baron",
+    "category": "Fortune"
+  },
+  "0x00004508": {
+    "name": "Master Chef",
+    "category": "Food"
+  },
+  "0x00004509": {
+    "name": "Master Mixologist",
+    "category": "Food"
+  },
+  "0x0000450A": {
+    "name": "Angling Ace",
+    "category": "Nature"
+  },
+  "0x0000450B": {
+    "name": "Freelance Botanist",
+    "category": "Nature"
+  },
+  "0x0000450C": {
+    "name": "Outdoor Enthusiast",
+    "category": "Nature"
+  },
+  "0x0000450D": {
+    "name": "Nerd Brain",
+    "category": "Knowledge"
+  },
+  "0x0000450E": {
+    "name": "Computer Whiz",
+    "category": "Knowledge"
+  },
+  "0x0000450F": {
+    "name": "Renaissance Sim",
+    "category": "Knowledge"
+  },
+  "0x00004510": {
+    "name": "Bodybuilder",
+    "category": "Athletic"
+  },
+  "0x00004511": {
+    "name": "Extreme Sports Enthusiast",
+    "category": "Athletic"
+  },
+  "0x00004512": {
+    "name": "Super Parent",
+    "category": "Family"
+  },
+  "0x00004513": {
+    "name": "Big Happy Family",
+    "category": "Family"
+  },
+  "0x00004514": {
+    "name": "Successful Lineage",
+    "category": "Family"
+  },
+  "0x00004515": {
+    "name": "World Famous Celebrity",
+    "category": "Popularity"
+  },
+  "0x00004516": {
+    "name": "City Native",
+    "category": "Popularity"
+  },
+  "0x0001875A": {
+    "name": "Distant Voyager",
+    "category": "Nature"
+  },
+  "0x0001875C": {
+    "name": "Archaeology Scholar",
+    "category": "Knowledge"
+  },
+  "0x0001875D": {
+    "name": "Jungle Explorer",
+    "category": "Nature"
+  },
+  "0x0001AFED": {
+    "name": "Country Caretaker",
+    "category": "Nature"
+  },
+  "0x0001AFEE": {
+    "name": "Lord/Lady of the Knits",
+    "category": "Creativity"
+  },
+  "0x0001AFF0": {
+    "name": "Eco Innovator",
+    "category": "Nature"
+  },
+  "0x0001AFF2": {
+    "name": "Master Maker",
+    "category": "Creativity"
+  },
+  "0x0001D6A4": {
+    "name": "Paranormal Investigator",
+    "category": "Knowledge"
+  },
+  "0x0001D6A5": {
+    "name": "Psychic Medium",
+    "category": "Knowledge"
+  },
+  "0x0001EAB3": {
+    "name": "Beach Life",
+    "category": "Nature"
+  },
+  "0x0001F670": {
+    "name": "Academic",
+    "category": "Knowledge"
+  },
+  "0x0001FCD6": {
+    "name": "Inner Peace",
+    "category": "Wellness"
+  },
+  "0x0001FCD7": {
+    "name": "Seeker of Secrets",
+    "category": "Knowledge"
+  },
+  "0x0001FCD8": {
+    "name": "Spellcraft and Sorcery",
+    "category": "Occult"
+  },
+  "0x000213DD": {
+    "name": "Master Vampire",
+    "category": "Occult"
+  },
+  "0x000213DF": {
+    "name": "Good Vampire",
+    "category": "Occult"
+  },
+  "0x000213E1": {
+    "name": "Vampire Family",
+    "category": "Occult"
+  },
+  "0x0002239C": {
+    "name": "Grillmaster",
+    "category": "Food"
+  },
+  "0x0002433B": {
+    "name": "Freelance Botanist (Seasons)",
+    "category": "Nature"
+  },
+  "0x00025B26": {
+    "name": "The Curator",
+    "category": "Fortune"
+  },
+  "0x000260D5": {
+    "name": "Neighborhood Confidant",
+    "category": "Popularity"
+  },
+  "0x00026A4A": {
+    "name": "Positivity Challenge",
+    "category": "Wellness"
+  },
+  "0x00027C0E": {
+    "name": "Champion Rider",
+    "category": "Athletic"
+  },
+  "0x00027C0F": {
+    "name": "Rancher (Aspiration)",
+    "category": "Nature"
+  },
+  "0x0002CD79": {
+    "name": "Werewolf: Lone Wolf",
+    "category": "Occult"
+  },
+  "0x0002CD7A": {
+    "name": "Werewolf: Leader of the Pack",
+    "category": "Occult"
+  },
+  "0x00034B20": {
+    "name": "Want To Be Popular",
+    "category": "Child"
+  },
+  "0x00034B21": {
+    "name": "Rambunctious Scamp",
+    "category": "Child"
+  },
+  "0x00034B22": {
+    "name": "Social Butterfly",
+    "category": "Child"
+  },
+  "0x00034B23": {
+    "name": "Creative Genius",
+    "category": "Child"
+  },
+  "0x00034B24": {
+    "name": "Whiz Kid",
+    "category": "Child"
+  },
+  "0x00034B25": {
+    "name": "Artistic Prodigy",
+    "category": "Child"
+  },
+  "0x00034B26": {
+    "name": "Rambunctious Scamp (Alt)",
+    "category": "Child"
+  }
+}

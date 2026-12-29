@@ -1,0 +1,336 @@
+{
+  "_comment": "Generated from data/data2/careers.json. Converted decimal IDs to hex format.",
+  "_source": "data2",
+  "_last_updated": "2026-04-07",
+  "0x00002545": {
+    "name": "Criminal",
+    "branches": [
+      "Boss",
+      "Hitman"
+    ],
+    "pack": "base_game"
+  },
+  "0x0000325F": {
+    "name": "Tech Guru",
+    "branches": [
+      "Start Up",
+      "Gaming"
+    ],
+    "pack": "base_game"
+  },
+  "0x00006D17": {
+    "name": "Style Influencer",
+    "branches": [
+      "Stylist",
+      "Trendsetter"
+    ],
+    "pack": "base_game"
+  },
+  "0x00006D1A": {
+    "name": "Freelancer",
+    "branches": [
+      "Writer",
+      "Artist"
+    ],
+    "pack": "base_game"
+  },
+  "0x00006D1B": {
+    "name": "Education",
+    "branches": [
+      "Administration",
+      "Teacher"
+    ],
+    "pack": "base_game"
+  },
+  "0x00006D1D": {
+    "name": "Law",
+    "branches": [
+      "Judge",
+      "Lawyer"
+    ],
+    "pack": "base_game"
+  },
+  "0x0002D72F": {
+    "name": "Civil Designer",
+    "branches": [
+      "Urban Planner",
+      "Green Technician"
+    ],
+    "pack": "eco_lifestyle"
+  },
+  "0x000320A0": {
+    "name": "Engineer",
+    "branches": [
+      "Mechanical",
+      "Computer"
+    ],
+    "pack": "discover_uneiversity"
+  },
+  "0x00032746": {
+    "name": "Writer",
+    "branches": [
+      "Author",
+      "Journalist"
+    ],
+    "pack": "base_game"
+  },
+  "0x00032AF7": {
+    "name": "Painter",
+    "branches": [
+      "Master of the Real",
+      "Patron of the Arts"
+    ],
+    "pack": "base_game"
+  },
+  "0x0003F937": {
+    "name": "Handyman",
+    "branches": [
+      "Professionals",
+      "Renovator"
+    ],
+    "pack": "home_cottage_h living"
+  },
+  "0x0003F938": {
+    "name": "Private Tutor",
+    "branches": [
+      "Private Tutor"
+    ],
+    "pack": "home_cottage_h living"
+  },
+  "0x0003F93A": {
+    "name": "Baker",
+    "branches": [
+      "Baker"
+    ],
+    "pack": "home_cottage_h living"
+  },
+  "0x0003F93B": {
+    "name": "Florist",
+    "branches": [
+      "Florist"
+    ],
+    "pack": "home_cottage_h living"
+  },
+  "0x0003FB1D": {
+    "name": "Singer",
+    "branches": [
+      "Singer"
+    ],
+    "pack": "city_living"
+  },
+  "0x0004F472": {
+    "name": "Interior Decorator",
+    "branches": [
+      "Interior Decorator"
+    ],
+    "pack": "dream_home_decorator"
+  },
+  "0x00059884": {
+    "name": "Doctor",
+    "branches": [
+      "Doctor"
+    ],
+    "pack": "get_to_work"
+  },
+  "0x0002E2CF": {
+    "name": "Active Actor"
+  },
+  "0x0001A2DE": {
+    "name": "Active Doctor"
+  },
+  "0x0001A2F7": {
+    "name": "Active Scientist"
+  },
+  "0x00021021": {
+    "name": "Activist"
+  },
+  "0x0000325D": {
+    "name": "Astronaut"
+  },
+  "0x00019FDA": {
+    "name": "Athletic"
+  },
+  "0x000386BB": {
+    "name": "Batuu Missions"
+  },
+  "0x00019FDC": {
+    "name": "Business"
+  },
+  "0x00038D3F": {
+    "name": "Civil Designer"
+  },
+  "0x0003C9FB": {
+    "name": "Corporate Worker"
+  },
+  "0x000213B3": {
+    "name": "Critic"
+  },
+  "0x0000240F": {
+    "name": "Culinary"
+  },
+  "0x00019E94": {
+    "name": "Detective"
+  },
+  "0x000359C7": {
+    "name": "Education"
+  },
+  "0x00035310": {
+    "name": "Engineer"
+  },
+  "0x00006D19": {
+    "name": "Entertainer"
+  },
+  "0x00067B36": {
+    "name": "Ep19 Quests"
+  },
+  "0x00032376": {
+    "name": "Freelancer With Agency Artist"
+  },
+  "0x000346FE": {
+    "name": "Freelancer With Agency Fashion Photographer"
+  },
+  "0x00038D69": {
+    "name": "Freelancer With Agency Maker"
+  },
+  "0x000327C7": {
+    "name": "Freelancer With Agency None"
+  },
+  "0x0003DAB1": {
+    "name": "Freelancer With Agency Paranormal Investigator"
+  },
+  "0x00032AD0": {
+    "name": "Freelancer With Agency Programmer"
+  },
+  "0x00032ADB": {
+    "name": "Freelancer With Agency Writer"
+  },
+  "0x0003EF8E": {
+    "name": "Interior Decorator"
+  },
+  "0x00036842": {
+    "name": "Law"
+  },
+  "0x000316F3": {
+    "name": "Military"
+  },
+  "0x0006B344": {
+    "name": "Naturopath"
+  },
+  "0x0003289C": {
+    "name": "Odd Job"
+  },
+  "0x00032F53": {
+    "name": "Part Time Baby Sitter Adult"
+  },
+  "0x00008995": {
+    "name": "Part Time Baby Sitter Teen"
+  },
+  "0x00032F61": {
+    "name": "Part Time Barista Adult"
+  },
+  "0x00008994": {
+    "name": "Part Time Barista Teen"
+  },
+  "0x00032E15": {
+    "name": "Part Time Diver"
+  },
+  "0x00032F79": {
+    "name": "Part Time Fast Food Adult"
+  },
+  "0x00008955": {
+    "name": "Part Time Fast Food Teen"
+  },
+  "0x0003235E": {
+    "name": "Part Time Lifeguard Adult"
+  },
+  "0x00032FF1": {
+    "name": "Part Time Lifeguard Teen"
+  },
+  "0x00032F8B": {
+    "name": "Part Time Manual Labor Adult"
+  },
+  "0x00008992": {
+    "name": "Part Time Manual Labor Teen"
+  },
+  "0x00032FEA": {
+    "name": "Part Time Retail Adult"
+  },
+  "0x00008993": {
+    "name": "Part Time Retail Teen"
+  },
+  "0x00043C9E": {
+    "name": "Part Time Simsfluencer Side Hustle Adult"
+  },
+  "0x00043C9F": {
+    "name": "Part Time Simsfluencer Side Hustle Teen"
+  },
+  "0x00042DF8": {
+    "name": "Part Time Streamer Side Hustle Adult"
+  },
+  "0x00042DF7": {
+    "name": "Part Time Streamer Side Hustle Teen"
+  },
+  "0x000210C3": {
+    "name": "Social Media"
+  },
+  "0x0002F2B2": {
+    "name": "Style Influencer"
+  },
+  "0x00006D1C": {
+    "name": "Tech Guru"
+  },
+  "0x000369D2": {
+    "name": "University"
+  },
+  "0x0003343B": {
+    "name": "University Course Slot A"
+  },
+  "0x00033440": {
+    "name": "University Course Slot B"
+  },
+  "0x00033444": {
+    "name": "University Course Slot C"
+  },
+  "0x00033445": {
+    "name": "University Course Slot D"
+  },
+  "0x00030A6A": {
+    "name": "Volunteer Drama Club"
+  },
+  "0x00035004": {
+    "name": "Volunteer E Sports"
+  },
+  "0x0004387C": {
+    "name": "Volunteer High School Team Cheer Team"
+  },
+  "0x0004387A": {
+    "name": "Volunteer High School Team Chess Team"
+  },
+  "0x0004387B": {
+    "name": "Volunteer High School Team Computer Team"
+  },
+  "0x0004387D": {
+    "name": "Volunteer High School Team Football Team"
+  },
+  "0x0002D891": {
+    "name": "Volunteer Scouting"
+  },
+  "0x00035EF1": {
+    "name": "Volunteer Soccer Team"
+  },
+  "0x0005C317": {
+    "name": "Active Reaper"
+  },
+  "0x0005C2F2": {
+    "name": "Mortician"
+  },
+  "0x00056416": {
+    "name": "Part Time Handy Person"
+  },
+  "0x0005E5B4": {
+    "name": "Alice Tree Alice Quest"
+  },
+  "0x00061BA2": {
+    "name": "Small Business Employee"
+  }
+}
