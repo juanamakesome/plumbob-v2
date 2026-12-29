@@ -93,6 +93,7 @@ export function App() {
     if (!workspace) return null;
     return computeTreeLayout(workspace.save, workspace.edges, {
       familyGroupIndex: filters.familyGroupIndex,
+      householdId: filters.householdId,
       hideMcccAutonomous: filters.hideMcccAutonomous,
       hideNpc: filters.hideNpc,
       hidePets: filters.hidePets,

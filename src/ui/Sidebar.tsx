@@ -1,7 +1,7 @@
 // Quick-Jump sidebar with family group selector, MCCC/NPC/Spoiler filters,
 // focus indicator, and instant Sim search.
 
-import { EyeOff, Filter, Focus, Search, Users, X } from "lucide-react";
+import { EyeOff, Filter, Focus, Home, Search, Users, X } from "lucide-react";
 import { useMemo } from "react";
 import { formatAgeLabel, SIM_STATUS_META, type LineageWorkspace } from "@/model/helpers";
 import type { TreeFiltersState } from "@/model/store";
@@ -51,6 +51,20 @@ export function Sidebar({
     });
   }, [workspace.save.familyGroups, workspace.save.sims]);
 
+  const playedHouseholds = useMemo(() => {
+    return Object.values(workspace.save.households)
+      .filter(
+        (h) =>
+          h.classification !== "npc" &&
+          h.members.some((m) => Boolean(workspace.save.sims[m])),
+      )
+      .sort((a, b) => {
+        if (a.classification === "active" && b.classification !== "active") return -1;
+        if (b.classification === "active" && a.classification !== "active") return 1;
+        return (a.name ?? "").localeCompare(b.name ?? "");
+      });
+  }, [workspace.save.households, workspace.save.sims]);
+
   const matchingSims = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = allSims.filter((s) => {
@@ -97,23 +111,57 @@ export function Sidebar({
           <div className="mt-2.5">
             <label className="flex items-center gap-1.5 text-[11px] font-medium text-stone-400">
               <Users className="h-3 w-3" />
-              Family Group
+              Dynasty / View
             </label>
             <select
-              value={filters.familyGroupIndex === "all" ? "all" : String(filters.familyGroupIndex)}
+              value={
+                filters.householdId
+                  ? "all"
+                  : filters.familyGroupIndex === "all"
+                    ? "all"
+                    : String(filters.familyGroupIndex)
+              }
               onChange={(e) =>
                 onFiltersChange({
+                  householdId: null,
                   familyGroupIndex: e.target.value === "all" ? "all" : Number(e.target.value),
                 })
               }
               className="mt-1 w-full rounded-lg border border-stone-700/80 bg-stone-950 px-2.5 py-1.5 text-xs text-stone-200 focus:border-emerald-500 focus:outline-none"
             >
+              <option value="all">All Dynasties &amp; Households ({allSims.length})</option>
               {familyGroupLabels.map((fg) => (
                 <option key={fg.idx} value={String(fg.idx)}>
                   {fg.label}
                 </option>
               ))}
-              <option value="all">All Sims ({allSims.length})</option>
+            </select>
+          </div>
+        )}
+
+        {/* Played Household Switcher (great for rotational / multi-household saves) */}
+        {playedHouseholds.length > 1 && (
+          <div className="mt-2">
+            <label className="flex items-center gap-1.5 text-[11px] font-medium text-stone-400">
+              <Home className="h-3 w-3" />
+              Played Household ({playedHouseholds.length})
+            </label>
+            <select
+              value={filters.householdId ?? ""}
+              onChange={(e) =>
+                onFiltersChange({
+                  householdId: e.target.value || null,
+                })
+              }
+              className="mt-1 w-full rounded-lg border border-stone-700/80 bg-stone-950 px-2.5 py-1.5 text-xs text-stone-200 focus:border-emerald-500 focus:outline-none"
+            >
+              <option value="">All Played Households</option>
+              {playedHouseholds.map((hh) => (
+                <option key={hh.householdId} value={hh.householdId}>
+                  {hh.name || "Unnamed Household"}
+                  {hh.classification === "active" ? " ★" : ""} ({hh.members.length})
+                </option>
+              ))}
             </select>
           </div>
         )}

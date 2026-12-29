@@ -191,16 +191,41 @@ export function TreeCanvas({
           }}
           className="relative"
         >
-          {/* Generation labels */}
-          {genLanes.map(([gen, y]) => (
+          {/* Multi-household / multi-dynasty cluster frames (2D grid view) */}
+          {layout.clusters.map((cluster) => (
             <div
-              key={gen}
-              style={{ left: 16, top: y + CARD_HEIGHT / 2 - 12 }}
-              className="pointer-events-none absolute rounded-md border border-stone-800 bg-stone-900/80 px-2 py-0.5 text-[11px] font-semibold tracking-wider text-stone-500 uppercase"
+              key={cluster.id}
+              style={{
+                left: cluster.x,
+                top: cluster.y,
+                width: cluster.width,
+                height: cluster.height,
+              }}
+              className="pointer-events-none absolute rounded-2xl border border-stone-800/90 bg-stone-900/25"
             >
-              Gen {gen + 1}
+              <div className="flex items-center justify-between border-b border-stone-800/70 px-4 py-2">
+                <span className="truncate text-xs font-semibold tracking-wide text-stone-200">
+                  {cluster.label}
+                </span>
+                <span className="ml-2 shrink-0 text-[10px] text-stone-500">
+                  {cluster.simCount} Sim{cluster.simCount === 1 ? "" : "s"}
+                  {cluster.generationCount > 1 ? ` · ${cluster.generationCount} Gen` : ""}
+                </span>
+              </div>
             </div>
           ))}
+
+          {/* Generation labels (only shown in single-dynasty mode) */}
+          {layout.clusters.length === 0 &&
+            genLanes.map(([gen, y]) => (
+              <div
+                key={gen}
+                style={{ left: 16, top: y + CARD_HEIGHT / 2 - 12 }}
+                className="pointer-events-none absolute rounded-md border border-stone-800 bg-stone-900/80 px-2 py-0.5 text-[11px] font-semibold tracking-wider text-stone-500 uppercase"
+              >
+                Gen {gen + 1}
+              </div>
+            ))}
 
           {/* SVG edges, pairing hubs, and rebirth arcs */}
           <svg

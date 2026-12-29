@@ -1,6 +1,7 @@
 // Deterministic Pairing-Group Hub layout engine for Plumbob Lineage v2.
-// Solves multi-partner clumping by giving each partner pairing its own virtual hub
-// and positioning children directly beneath their specific pairing hub.
+// - Separates multi-partner children via virtual pairing hubs
+// - Minimizes edge crossings with a 3-pass barycenter sweep
+// - Packs multi-household / multi-dynasty views into a clean 2D cluster grid
 
 import { isParentEdgeType, isPartnerEdgeType, makePairingGroupId } from "@/model/helpers";
 import type { ExtractedSave, ExtractedSim, RelationshipEdge } from "@/model/types";
@@ -14,9 +15,15 @@ const GENERATION_GAP = 172;
 const HUB_DROP_Y = 58;
 const CANVAS_PAD_X = 96;
 const CANVAS_PAD_Y = 84;
+const CLUSTER_PAD_X = 36;
+const CLUSTER_PAD_TOP = 54;
+const CLUSTER_PAD_BOTTOM = 36;
+const CLUSTER_GAP = 56;
+const MAX_SHELF_WIDTH = 2600;
 
 export interface LayoutFilters {
   familyGroupIndex: number | "all";
+  householdId?: string | null;
   hideMcccAutonomous: boolean;
   hideNpc: boolean;
   hidePets?: boolean;
@@ -31,10 +38,10 @@ export interface LayoutNode {
   simId: string;
   sim: ExtractedSim;
   generation: number;
-  x: number; // left
-  y: number; // top
-  cx: number; // center x
-  cy: number; // center y
+  x: number;
+  y: number;
+  cx: number;
+  cy: number;
   hiddenDescendantCount: number;
   isCollapsed: boolean;
   isFocused: boolean;
@@ -65,12 +72,24 @@ export interface LayoutRebirthArc {
   path: string;
 }
 
+export interface LayoutCluster {
+  id: string;
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  simCount: number;
+  generationCount: number;
+}
+
 export interface LayoutResult {
   nodes: LayoutNode[];
   nodeMap: Map<string, LayoutNode>;
   hubs: LayoutHub[];
   edges: LayoutEdgePath[];
   rebirthArcs: LayoutRebirthArc[];
+  clusters: LayoutCluster[];
   width: number;
   height: number;
   totalVisibleSims: number;
@@ -104,7 +123,6 @@ function collectFocusSet(
     childrenOf.set(e.sourceSimId, c);
   }
 
-  // Walk ancestors
   const upQueue = [focusSimId];
   while (upQueue.length > 0) {
     const cur = upQueue.pop()!;
@@ -116,7 +134,6 @@ function collectFocusSet(
     }
   }
 
-  // Walk descendants
   const downQueue = [focusSimId];
   while (downQueue.length > 0) {
     const cur = downQueue.pop()!;
@@ -128,14 +145,12 @@ function collectFocusSet(
     }
   }
 
-  // Include siblings of focus sim
   for (const pid of parentsOf.get(focusSimId) ?? []) {
     for (const sib of childrenOf.get(pid) ?? []) {
       focus.add(sib);
     }
   }
 
-  // Include partners of anyone in the focus set
   for (const pe of partnerEdges) {
     if (focus.has(pe.sourceSimId) && validIds.has(pe.targetSimId)) focus.add(pe.targetSimId);
     if (focus.has(pe.targetSimId) && validIds.has(pe.sourceSimId)) focus.add(pe.sourceSimId);
@@ -144,10 +159,7 @@ function collectFocusSet(
   return focus;
 }
 
-function computeDescendants(
-  rootId: string,
-  childrenOf: Map<string, string[]>,
-): Set<string> {
+function computeDescendants(rootId: string, childrenOf: Map<string, string[]>): Set<string> {
   const desc = new Set<string>();
   const stack = [...(childrenOf.get(rootId) ?? [])];
   while (stack.length > 0) {
@@ -161,110 +173,72 @@ function computeDescendants(
   return desc;
 }
 
-export function computeTreeLayout(
-  save: ExtractedSave,
-  allEdges: RelationshipEdge[],
-  filters: LayoutFilters,
-): LayoutResult {
-  // 1. Base candidate set from family group selection
-  let candidateIds: Set<string>;
-  if (
-    filters.familyGroupIndex !== "all" &&
-    save.familyGroups[filters.familyGroupIndex]
-  ) {
-    candidateIds = new Set(save.familyGroups[filters.familyGroupIndex]!);
-  } else {
-    candidateIds = new Set(Object.keys(save.sims));
-  }
+interface SubLayout {
+  label: string;
+  simIds: string[];
+  nodes: LayoutNode[];
+  hubs: LayoutHub[];
+  edges: LayoutEdgePath[];
+  width: number;
+  height: number;
+  generationCount: number;
+}
 
-  // Apply branch & NPC filters (keep focusSimId even if filtered)
-  const filteredIds = new Set<string>();
-  for (const id of candidateIds) {
+function labelForComponent(ids: string[], save: ExtractedSave): string {
+  const hhCounts = new Map<string, number>();
+  const lastCounts = new Map<string, number>();
+  for (const id of ids) {
     const sim = save.sims[id];
     if (!sim) continue;
-    if (id === filters.focusSimId) {
-      filteredIds.add(id);
-      continue;
-    }
-    if (filters.hideMcccAutonomous && sim.branchSource === "mccc_autonomous") continue;
-    if (filters.hideNpc && sim.householdClassification === "npc") continue;
-    if (filters.hidePets && sim.species !== null) continue;
-    if (filters.hideCulledStubs && sim.status === "purged_from_save" && sim.name === "Culled Ancestor") {
-      continue;
-    }
-    filteredIds.add(id);
+    const hh = sim.householdName?.trim();
+    if (hh && hh !== "Archived") hhCounts.set(hh, (hhCounts.get(hh) ?? 0) + 1);
+    const ln = sim.lastName?.trim();
+    if (ln && ln !== "Ancestor") lastCounts.set(ln, (lastCounts.get(ln) ?? 0) + 1);
   }
 
-  const visibleEdgesAll = allEdges.filter(
-    (e) =>
-      edgeIsVisible(e, filters) &&
-      filteredIds.has(e.sourceSimId) &&
-      filteredIds.has(e.targetSimId),
-  );
-  const parentEdgesAll = visibleEdgesAll.filter((e) => isParentEdgeType(e.type));
-  const partnerEdgesAll = visibleEdgesAll.filter((e) => isPartnerEdgeType(e.type));
-
-  // Apply focus filter if active
-  let activeIds = filteredIds;
-  if (filters.focusSimId && filteredIds.has(filters.focusSimId)) {
-    activeIds = collectFocusSet(filters.focusSimId, filteredIds, parentEdgesAll, partnerEdgesAll);
-  }
-
-  // Build adjacency for collapse calculation
-  const childrenOfAll = new Map<string, string[]>();
-  for (const e of parentEdgesAll) {
-    if (!activeIds.has(e.sourceSimId) || !activeIds.has(e.targetSimId)) continue;
-    const arr = childrenOfAll.get(e.sourceSimId) ?? [];
-    arr.push(e.targetSimId);
-    childrenOfAll.set(e.sourceSimId, arr);
-  }
-
-  // Compute collapsed descendants
-  const hiddenByCollapse = new Set<string>();
-  const hiddenDescendantCounts = new Map<string, number>();
-  for (const collapsedId of filters.collapsedSimIds) {
-    if (!activeIds.has(collapsedId)) continue;
-    const desc = computeDescendants(collapsedId, childrenOfAll);
-    hiddenDescendantCounts.set(collapsedId, desc.size);
-    for (const d of desc) {
-      if (d !== filters.focusSimId) hiddenByCollapse.add(d);
+  let bestLast = "";
+  let bestLastCount = 0;
+  for (const [ln, c] of lastCounts.entries()) {
+    if (c > bestLastCount) {
+      bestLastCount = c;
+      bestLast = ln;
     }
   }
+  if (bestLastCount >= 2) return `${bestLast} Family`;
 
-  const visibleIds = new Set<string>();
-  for (const id of activeIds) {
-    if (!hiddenByCollapse.has(id)) visibleIds.add(id);
+  let bestHh = "";
+  let bestHhCount = 0;
+  for (const [hh, c] of hhCounts.entries()) {
+    if (c > bestHhCount) {
+      bestHhCount = c;
+      bestHh = hh;
+    }
   }
+  if (bestHh) return bestHh;
+  return save.sims[ids[0]!]?.name ?? "Household";
+}
 
-  if (visibleIds.size === 0) {
-    return {
-      nodes: [],
-      nodeMap: new Map(),
-      hubs: [],
-      edges: [],
-      rebirthArcs: [],
-      width: 800,
-      height: 500,
-      totalVisibleSims: 0,
-      generationCount: 0,
-    };
-  }
-
-  const activeParentEdges = parentEdgesAll.filter(
-    (e) => visibleIds.has(e.sourceSimId) && visibleIds.has(e.targetSimId),
+function layoutSingleComponent(
+  compIds: Set<string>,
+  save: ExtractedSave,
+  allParentEdges: RelationshipEdge[],
+  allPartnerEdges: RelationshipEdge[],
+  allOtherEdges: RelationshipEdge[],
+  hiddenDescendantCounts: Map<string, number>,
+  filters: LayoutFilters,
+  originX: number,
+  originY: number,
+): SubLayout {
+  const activeParentEdges = allParentEdges.filter(
+    (e) => compIds.has(e.sourceSimId) && compIds.has(e.targetSimId),
   );
-  const activePartnerEdges = partnerEdgesAll.filter(
-    (e) => visibleIds.has(e.sourceSimId) && visibleIds.has(e.targetSimId),
+  const activePartnerEdges = allPartnerEdges.filter(
+    (e) => compIds.has(e.sourceSimId) && compIds.has(e.targetSimId),
   );
-  const activeOtherEdges = visibleEdgesAll.filter(
-    (e) =>
-      !isParentEdgeType(e.type) &&
-      !isPartnerEdgeType(e.type) &&
-      visibleIds.has(e.sourceSimId) &&
-      visibleIds.has(e.targetSimId),
+  const activeOtherEdges = allOtherEdges.filter(
+    (e) => compIds.has(e.sourceSimId) && compIds.has(e.targetSimId),
   );
 
-  // 2. Generation assignment (longest-path from roots + partner row alignment)
   const parentsOf = new Map<string, string[]>();
   const childrenOf = new Map<string, string[]>();
   for (const e of activeParentEdges) {
@@ -278,10 +252,9 @@ export function computeTreeLayout(
   }
 
   const generation = new Map<string, number>();
-  for (const id of visibleIds) generation.set(id, 0);
+  for (const id of compIds) generation.set(id, 0);
 
-  // Relax parent->child constraints (bounded iterations for cycle safety)
-  const maxIters = Math.min(visibleIds.size + 4, 24);
+  const maxIters = Math.min(compIds.size + 4, 24);
   for (let iter = 0; iter < maxIters; iter++) {
     let changed = false;
     for (const e of activeParentEdges) {
@@ -292,7 +265,6 @@ export function computeTreeLayout(
         changed = true;
       }
     }
-    // Align partners to the same generation when one has no parents (married-in spouse)
     for (const pe of activePartnerEdges) {
       const ga = generation.get(pe.sourceSimId) ?? 0;
       const gb = generation.get(pe.targetSimId) ?? 0;
@@ -311,7 +283,6 @@ export function computeTreeLayout(
     if (!changed) break;
   }
 
-  // Normalize min generation to 0
   let minGen = Infinity;
   let maxGen = 0;
   for (const g of generation.values()) {
@@ -325,7 +296,7 @@ export function computeTreeLayout(
     maxGen -= minGen;
   }
 
-  // 3. Build pairing groups (virtual hubs) for every distinct parent combination
+  // Pairing hubs
   const partnerEdgeLookup = new Map<string, RelationshipEdge>();
   for (const pe of activePartnerEdges) {
     const key =
@@ -340,12 +311,10 @@ export function computeTreeLayout(
     { id: string; parentIds: string[]; childIds: string[]; partnerEdge: RelationshipEdge | null }
   >();
 
-  // Group children by their explicit pairingGroupId (computed from their visible parents)
-  for (const id of visibleIds) {
+  for (const id of compIds) {
     const pids = parentsOf.get(id);
     if (!pids || pids.length === 0) continue;
     const sortedParents = [...pids].sort();
-    // Respect custom pairingGroupId if present on edges, else derive deterministically
     const edgeForChild = activeParentEdges.find((e) => e.targetSimId === id && e.pairingGroupId);
     const hubId = edgeForChild?.pairingGroupId ?? makePairingGroupId(sortedParents);
 
@@ -366,17 +335,14 @@ export function computeTreeLayout(
     hub.childIds.push(id);
   }
 
-  // 4. Order each generation row so partners sit adjacent (multi-partner: Partner A - Sim - Partner B)
-  // and children are ordered by their parents' average X position.
   const rows = new Map<number, string[]>();
-  for (const id of visibleIds) {
+  for (const id of compIds) {
     const g = generation.get(id) ?? 0;
     const row = rows.get(g) ?? [];
     row.push(id);
     rows.set(g, row);
   }
 
-  // Build partner adjacency within the same generation
   const sameGenPartners = new Map<string, string[]>();
   const addPartnerAdj = (a: string, b: string) => {
     if ((generation.get(a) ?? 0) !== (generation.get(b) ?? 0)) return;
@@ -387,19 +353,14 @@ export function computeTreeLayout(
     if (!lb.includes(a)) lb.push(a);
     sameGenPartners.set(b, lb);
   };
-  for (const pe of activePartnerEdges) {
-    addPartnerAdj(pe.sourceSimId, pe.targetSimId);
-  }
+  for (const pe of activePartnerEdges) addPartnerAdj(pe.sourceSimId, pe.targetSimId);
   for (const hub of hubMap.values()) {
-    if (hub.parentIds.length === 2) {
-      addPartnerAdj(hub.parentIds[0]!, hub.parentIds[1]!);
-    }
+    if (hub.parentIds.length === 2) addPartnerAdj(hub.parentIds[0]!, hub.parentIds[1]!);
   }
 
   const nodeX = new Map<string, number>();
   const nodeY = new Map<string, number>();
 
-  // Build partner-chains per generation once so we can sweep top-down & bottom-up
   const rowChains = new Map<number, string[][]>();
   for (let g = 0; g <= maxGen; g++) {
     const rowIds = rows.get(g) ?? [];
@@ -466,8 +427,8 @@ export function computeTreeLayout(
       scored.map((s) => s.members),
     );
 
-    let cursorX = CANVAS_PAD_X;
-    const y = CANVAS_PAD_Y + g * (CARD_HEIGHT + GENERATION_GAP);
+    let cursorX = 0;
+    const y = g * (CARD_HEIGHT + GENERATION_GAP);
     for (const item of scored) {
       const chainWidth =
         item.members.length * CARD_WIDTH + Math.max(0, item.members.length - 1) * PARTNER_GAP;
@@ -497,36 +458,24 @@ export function computeTreeLayout(
     return cids.reduce((s, c) => s + (nodeX.get(c)! + CARD_WIDTH / 2), 0) / cids.length;
   };
 
-  // Pass 1: Initial top-down placement
-  for (let g = 0; g <= maxGen; g++) {
-    placeRow(g, parentBarycenter, false);
-  }
-  // Pass 2: Bottom-up barycenter sweep (pulls intermarried parent families adjacent)
-  for (let g = maxGen - 1; g >= 0; g--) {
-    placeRow(g, childBarycenter, false);
-  }
-  // Pass 3: Final top-down alignment with ideal centering
-  for (let g = 0; g <= maxGen; g++) {
-    placeRow(g, g === 0 ? childBarycenter : parentBarycenter, true);
-  }
+  for (let g = 0; g <= maxGen; g++) placeRow(g, parentBarycenter, false);
+  for (let g = maxGen - 1; g >= 0; g--) placeRow(g, childBarycenter, false);
+  for (let g = 0; g <= maxGen; g++) placeRow(g, g === 0 ? childBarycenter : parentBarycenter, true);
 
-  // 5. Center rows horizontally relative to widest row if Gen 0 is narrower than descendants
-  let maxX = 0;
-  let maxY = 0;
-  for (const id of visibleIds) {
-    const x = (nodeX.get(id) ?? 0) + CARD_WIDTH;
-    const y = (nodeY.get(id) ?? 0) + CARD_HEIGHT;
-    if (x > maxX) maxX = x;
-    if (y > maxY) maxY = y;
-  }
-
-  // Build final LayoutNode list
+  let maxLocalX = 0;
+  let maxLocalY = 0;
   const nodes: LayoutNode[] = [];
-  const nodeMap = new Map<string, LayoutNode>();
-  for (const id of visibleIds) {
+  const localNodeMap = new Map<string, LayoutNode>();
+
+  for (const id of compIds) {
     const sim = save.sims[id]!;
-    const x = nodeX.get(id) ?? CANVAS_PAD_X;
-    const y = nodeY.get(id) ?? CANVAS_PAD_Y;
+    const lx = nodeX.get(id) ?? 0;
+    const ly = nodeY.get(id) ?? 0;
+    if (lx + CARD_WIDTH > maxLocalX) maxLocalX = lx + CARD_WIDTH;
+    if (ly + CARD_HEIGHT > maxLocalY) maxLocalY = ly + CARD_HEIGHT;
+
+    const x = originX + lx;
+    const y = originY + ly;
     const node: LayoutNode = {
       simId: id,
       sim,
@@ -540,17 +489,15 @@ export function computeTreeLayout(
       isFocused: filters.focusSimId === id,
     };
     nodes.push(node);
-    nodeMap.set(id, node);
+    localNodeMap.set(id, node);
   }
 
-  // 6. Position virtual Pairing Hubs and route SVG edges
   const hubs: LayoutHub[] = [];
   const edgePaths: LayoutEdgePath[] = [];
 
-  // Partner bars (horizontal between partners)
   for (const pe of activePartnerEdges) {
-    const a = nodeMap.get(pe.sourceSimId);
-    const b = nodeMap.get(pe.targetSimId);
+    const a = localNodeMap.get(pe.sourceSimId);
+    const b = localNodeMap.get(pe.targetSimId);
     if (!a || !b) continue;
     const [left, right] = a.cx <= b.cx ? [a, b] : [b, a];
     let path: string;
@@ -560,21 +507,15 @@ export function computeTreeLayout(
       const midX = (left.cx + right.cx) / 2;
       path = `M ${left.cx} ${left.cy} C ${midX} ${left.cy}, ${midX} ${right.cy}, ${right.cx} ${right.cy}`;
     }
-    edgePaths.push({
-      id: `partner:${pe.id}`,
-      edge: pe,
-      kind: "partner",
-      path,
-    });
+    edgePaths.push({ id: `partner:${pe.id}`, edge: pe, kind: "partner", path });
   }
 
-  // Hubs + Parent -> Hub -> Child orthogonal curves
   for (const hubData of hubMap.values()) {
     const parentNodes = hubData.parentIds
-      .map((pid) => nodeMap.get(pid))
+      .map((pid) => localNodeMap.get(pid))
       .filter((n): n is LayoutNode => Boolean(n));
     const childNodes = hubData.childIds
-      .map((cid) => nodeMap.get(cid))
+      .map((cid) => localNodeMap.get(cid))
       .filter((n): n is LayoutNode => Boolean(n));
     if (parentNodes.length === 0 || childNodes.length === 0) continue;
 
@@ -594,7 +535,6 @@ export function computeTreeLayout(
     };
     hubs.push(hub);
 
-    // Parent -> Hub lines
     for (const pNode of parentNodes) {
       const repEdge =
         activeParentEdges.find(
@@ -602,16 +542,14 @@ export function computeTreeLayout(
         ) ?? activeParentEdges[0]!;
       const startY = pNode.y + CARD_HEIGHT;
       const midY = startY + (hubY - startY) * 0.55;
-      const path = `M ${pNode.cx} ${startY} C ${pNode.cx} ${midY}, ${hub.x} ${midY}, ${hub.x} ${hub.y}`;
       edgePaths.push({
         id: `p2h:${hub.id}:${pNode.simId}`,
         edge: repEdge,
         kind: "parent_to_hub",
-        path,
+        path: `M ${pNode.cx} ${startY} C ${pNode.cx} ${midY}, ${hub.x} ${midY}, ${hub.x} ${hub.y}`,
       });
     }
 
-    // Hub -> Child lines
     for (const cNode of childNodes) {
       const childEdge =
         activeParentEdges.find(
@@ -619,20 +557,18 @@ export function computeTreeLayout(
         ) ?? activeParentEdges[0]!;
       const endY = cNode.y;
       const midY = hub.y + (endY - hub.y) * 0.48;
-      const path = `M ${hub.x} ${hub.y} C ${hub.x} ${midY}, ${cNode.cx} ${midY}, ${cNode.cx} ${endY}`;
       edgePaths.push({
         id: `h2c:${hub.id}:${cNode.simId}`,
         edge: childEdge,
         kind: "hub_to_child",
-        path,
+        path: `M ${hub.x} ${hub.y} C ${hub.x} ${midY}, ${cNode.cx} ${midY}, ${cNode.cx} ${endY}`,
       });
     }
   }
 
-  // Other edges (mentor, custom sibling)
   for (const oe of activeOtherEdges) {
-    const a = nodeMap.get(oe.sourceSimId);
-    const b = nodeMap.get(oe.targetSimId);
+    const a = localNodeMap.get(oe.sourceSimId);
+    const b = localNodeMap.get(oe.targetSimId);
     if (!a || !b) continue;
     const midX = (a.cx + b.cx) / 2;
     const midY = Math.min(a.cy, b.cy) - 42;
@@ -644,10 +580,272 @@ export function computeTreeLayout(
     });
   }
 
-  // 7. Life & Death Rebirth arcs (gold dashed curves linking previous -> reborn life)
+  const idsArr = Array.from(compIds);
+  return {
+    label: labelForComponent(idsArr, save),
+    simIds: idsArr,
+    nodes,
+    hubs,
+    edges: edgePaths,
+    width: Math.max(CARD_WIDTH, maxLocalX),
+    height: Math.max(CARD_HEIGHT, maxLocalY),
+    generationCount: maxGen + 1,
+  };
+}
+
+export function computeTreeLayout(
+  save: ExtractedSave,
+  allEdges: RelationshipEdge[],
+  filters: LayoutFilters,
+): LayoutResult {
+  // 1. Base candidate set from household or family group selection
+  let candidateIds: Set<string>;
+  if (filters.householdId && save.households[filters.householdId]) {
+    const hhMembers = save.households[filters.householdId]!.members.filter((m) => Boolean(save.sims[m]));
+    candidateIds = new Set(hhMembers);
+    // Include any family groups that contain members of this household
+    for (const fg of save.familyGroups) {
+      if (fg.some((id) => candidateIds.has(id))) {
+        for (const id of fg) candidateIds.add(id);
+      }
+    }
+  } else if (
+    filters.familyGroupIndex !== "all" &&
+    save.familyGroups[filters.familyGroupIndex]
+  ) {
+    candidateIds = new Set(save.familyGroups[filters.familyGroupIndex]!);
+  } else {
+    candidateIds = new Set(Object.keys(save.sims));
+  }
+
+  const filteredIds = new Set<string>();
+  for (const id of candidateIds) {
+    const sim = save.sims[id];
+    if (!sim) continue;
+    if (id === filters.focusSimId) {
+      filteredIds.add(id);
+      continue;
+    }
+    if (filters.hideMcccAutonomous && sim.branchSource === "mccc_autonomous") continue;
+    if (filters.hideNpc && sim.householdClassification === "npc") continue;
+    if (filters.hidePets && sim.species !== null) continue;
+    if (filters.hideCulledStubs && sim.status === "purged_from_save" && sim.name === "Culled Ancestor") {
+      continue;
+    }
+    filteredIds.add(id);
+  }
+
+  const visibleEdgesAll = allEdges.filter(
+    (e) =>
+      edgeIsVisible(e, filters) &&
+      filteredIds.has(e.sourceSimId) &&
+      filteredIds.has(e.targetSimId),
+  );
+  const parentEdgesAll = visibleEdgesAll.filter((e) => isParentEdgeType(e.type));
+  const partnerEdgesAll = visibleEdgesAll.filter((e) => isPartnerEdgeType(e.type));
+  const otherEdgesAll = visibleEdgesAll.filter(
+    (e) => !isParentEdgeType(e.type) && !isPartnerEdgeType(e.type),
+  );
+
+  let activeIds = filteredIds;
+  if (filters.focusSimId && filteredIds.has(filters.focusSimId)) {
+    activeIds = collectFocusSet(filters.focusSimId, filteredIds, parentEdgesAll, partnerEdgesAll);
+  }
+
+  const childrenOfAll = new Map<string, string[]>();
+  for (const e of parentEdgesAll) {
+    if (!activeIds.has(e.sourceSimId) || !activeIds.has(e.targetSimId)) continue;
+    const arr = childrenOfAll.get(e.sourceSimId) ?? [];
+    arr.push(e.targetSimId);
+    childrenOfAll.set(e.sourceSimId, arr);
+  }
+
+  const hiddenByCollapse = new Set<string>();
+  const hiddenDescendantCounts = new Map<string, number>();
+  for (const collapsedId of filters.collapsedSimIds) {
+    if (!activeIds.has(collapsedId)) continue;
+    const desc = computeDescendants(collapsedId, childrenOfAll);
+    hiddenDescendantCounts.set(collapsedId, desc.size);
+    for (const d of desc) {
+      if (d !== filters.focusSimId) hiddenByCollapse.add(d);
+    }
+  }
+
+  const visibleIds = new Set<string>();
+  for (const id of activeIds) {
+    if (!hiddenByCollapse.has(id)) visibleIds.add(id);
+  }
+
+  if (visibleIds.size === 0) {
+    return {
+      nodes: [],
+      nodeMap: new Map(),
+      hubs: [],
+      edges: [],
+      rebirthArcs: [],
+      clusters: [],
+      width: 800,
+      height: 500,
+      totalVisibleSims: 0,
+      generationCount: 0,
+    };
+  }
+
+  // 2. Partition visibleIds into connected components (edge-connected + household fallback for edge-less sims)
+  const adj = new Map<string, Set<string>>();
+  for (const id of visibleIds) adj.set(id, new Set());
+  for (const e of visibleEdgesAll) {
+    if (visibleIds.has(e.sourceSimId) && visibleIds.has(e.targetSimId)) {
+      adj.get(e.sourceSimId)!.add(e.targetSimId);
+      adj.get(e.targetSimId)!.add(e.sourceSimId);
+    }
+  }
+  // Group completely unlinked sims who share a household (e.g. Partihaus roommates) into one cluster
+  const edgelessByHh = new Map<string, string[]>();
+  for (const id of visibleIds) {
+    if (adj.get(id)!.size === 0) {
+      const hhId = save.sims[id]?.householdId;
+      if (hhId) {
+        const arr = edgelessByHh.get(hhId) ?? [];
+        arr.push(id);
+        edgelessByHh.set(hhId, arr);
+      }
+    }
+  }
+  for (const members of edgelessByHh.values()) {
+    for (let i = 1; i < members.length; i++) {
+      adj.get(members[0]!)!.add(members[i]!);
+      adj.get(members[i]!)!.add(members[0]!);
+    }
+  }
+
+  const visitedComp = new Set<string>();
+  const components: Set<string>[] = [];
+  for (const id of visibleIds) {
+    if (visitedComp.has(id)) continue;
+    const comp = new Set<string>();
+    const q = [id];
+    visitedComp.add(id);
+    while (q.length > 0) {
+      const cur = q.shift()!;
+      comp.add(cur);
+      for (const nxt of adj.get(cur) ?? []) {
+        if (!visitedComp.has(nxt)) {
+          visitedComp.add(nxt);
+          q.push(nxt);
+        }
+      }
+    }
+    components.push(comp);
+  }
+
+  // Sort largest connected dynasties first
+  components.sort((a, b) => b.size - a.size);
+
+  const allNodes: LayoutNode[] = [];
+  const nodeMap = new Map<string, LayoutNode>();
+  const allHubs: LayoutHub[] = [];
+  const allEdgePaths: LayoutEdgePath[] = [];
+  const clusters: LayoutCluster[] = [];
+  let maxGenCount = 1;
+  let totalWidth = 0;
+  let totalHeight = 0;
+
+  if (components.length === 1) {
+    const sub = layoutSingleComponent(
+      components[0]!,
+      save,
+      parentEdgesAll,
+      partnerEdgesAll,
+      otherEdgesAll,
+      hiddenDescendantCounts,
+      filters,
+      CANVAS_PAD_X,
+      CANVAS_PAD_Y,
+    );
+    allNodes.push(...sub.nodes);
+    for (const n of sub.nodes) nodeMap.set(n.simId, n);
+    allHubs.push(...sub.hubs);
+    allEdgePaths.push(...sub.edges);
+    maxGenCount = sub.generationCount;
+    totalWidth = sub.width + CANVAS_PAD_X * 2;
+    totalHeight = sub.height + CANVAS_PAD_Y * 2;
+  } else {
+    // Multi-cluster 2D shelf packing!
+    // First measure each component at (0, 0), then pack onto shelves <= MAX_SHELF_WIDTH
+    const measured = components.map((comp) => ({
+      comp,
+      sub: layoutSingleComponent(
+        comp,
+        save,
+        parentEdgesAll,
+        partnerEdgesAll,
+        otherEdgesAll,
+        hiddenDescendantCounts,
+        filters,
+        0,
+        0,
+      ),
+    }));
+
+    let shelfX = CANVAS_PAD_X;
+    let shelfY = CANVAS_PAD_Y;
+    let shelfRowHeight = 0;
+
+    for (let idx = 0; idx < measured.length; idx++) {
+      const { comp, sub: probe } = measured[idx]!;
+      const boxW = probe.width + CLUSTER_PAD_X * 2;
+      const boxH = probe.height + CLUSTER_PAD_TOP + CLUSTER_PAD_BOTTOM;
+
+      if (shelfX > CANVAS_PAD_X && shelfX + boxW > MAX_SHELF_WIDTH) {
+        shelfX = CANVAS_PAD_X;
+        shelfY += shelfRowHeight + CLUSTER_GAP;
+        shelfRowHeight = 0;
+      }
+
+      const placed = layoutSingleComponent(
+        comp,
+        save,
+        parentEdgesAll,
+        partnerEdgesAll,
+        otherEdgesAll,
+        hiddenDescendantCounts,
+        filters,
+        shelfX + CLUSTER_PAD_X,
+        shelfY + CLUSTER_PAD_TOP,
+      );
+
+      allNodes.push(...placed.nodes);
+      for (const n of placed.nodes) nodeMap.set(n.simId, n);
+      allHubs.push(...placed.hubs);
+      allEdgePaths.push(...placed.edges);
+      if (placed.generationCount > maxGenCount) maxGenCount = placed.generationCount;
+
+      clusters.push({
+        id: `cluster:${idx}`,
+        label: placed.label,
+        x: shelfX,
+        y: shelfY,
+        width: boxW,
+        height: boxH,
+        simCount: placed.nodes.length,
+        generationCount: placed.generationCount,
+      });
+
+      if (shelfX + boxW > totalWidth) totalWidth = shelfX + boxW;
+      if (shelfY + boxH > totalHeight) totalHeight = shelfY + boxH;
+      if (boxH > shelfRowHeight) shelfRowHeight = boxH;
+      shelfX += boxW + CLUSTER_GAP;
+    }
+
+    totalWidth += CANVAS_PAD_X;
+    totalHeight += CANVAS_PAD_Y;
+  }
+
+  // Rebirth arcs across all visible nodes
   const rebirthArcs: LayoutRebirthArc[] = [];
   const seenRebirth = new Set<string>();
-  for (const node of nodes) {
+  for (const node of allNodes) {
     const nextId = node.sim.rebirthNextSimId;
     if (!nextId) continue;
     const target = nodeMap.get(nextId);
@@ -667,14 +865,15 @@ export function computeTreeLayout(
   }
 
   return {
-    nodes,
+    nodes: allNodes,
     nodeMap,
-    hubs,
-    edges: edgePaths,
+    hubs: allHubs,
+    edges: allEdgePaths,
     rebirthArcs,
-    width: Math.max(960, maxX + CANVAS_PAD_X),
-    height: Math.max(600, maxY + CANVAS_PAD_Y),
-    totalVisibleSims: nodes.length,
-    generationCount: maxGen + 1,
+    clusters,
+    width: Math.max(960, totalWidth),
+    height: Math.max(600, totalHeight),
+    totalVisibleSims: allNodes.length,
+    generationCount: maxGenCount,
   };
 }

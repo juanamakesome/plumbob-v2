@@ -22,6 +22,7 @@ import {
 
 export interface TreeFiltersState {
   familyGroupIndex: number | "all";
+  householdId: string | null;
   hideMcccAutonomous: boolean;
   hideNpc: boolean;
   hidePets: boolean;
@@ -68,6 +69,7 @@ interface LineageStore {
 
 const DEFAULT_FILTERS: TreeFiltersState = {
   familyGroupIndex: 0,
+  householdId: null,
   hideMcccAutonomous: false,
   hideNpc: false,
   hidePets: true,
@@ -156,7 +158,8 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
       searchQuery: "",
       filters: {
         ...DEFAULT_FILTERS,
-        familyGroupIndex: save.familyGroups.length > 0 ? 0 : "all",
+        familyGroupIndex:
+          save.familyGroups.length === 0 || save.familyGroups.length >= 4 ? "all" : 0,
       },
     });
   },

@@ -354,7 +354,7 @@ function decodeSim(r: ProtoReader): RawSimData {
     else if (fieldNumber === 15 && wireType === 1) out.significantOther = r.readFixed64();
     else if (fieldNumber === 30 && wireType === 2) out.attributes = decodeSimAttributes(r.readSubReader());
     else if (fieldNumber === 34 && wireType === 0) out.primaryAspiration = r.readUint64Varint();
-    else if (fieldNumber === 57 && wireType === 0) out.extendedSpecies = r.readUint32Varint();
+    else if (fieldNumber === 60 && wireType === 0) out.extendedSpecies = r.readUint32Varint();
     else r.skipField(wireType);
   }
   return out;
