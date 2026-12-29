@@ -20,7 +20,6 @@ import {
   META_TRAIT_NAME_PREFIXES,
   META_TRAIT_PATTERNS,
   META_TRAIT_PREFIXES,
-  OCCULT_TRAIT_MAP,
   PET_SPECIES_MAP,
   RELATIONSHIP_INDEX_NAMES,
   SKILL_XP_THRESHOLDS,
@@ -100,6 +99,18 @@ function extractHouseholds(sgd: RawSaveGameData): Map<string, ExtractedHousehold
   return households;
 }
 
+function decodeOccultMask(mask: number): string | null {
+  // Sims 4 PersistableOccultTracker.occult_types bitmask:
+  // 1=Human, 2=Alien, 4=Vampire, 8=Mermaid, 16=Spellcaster, 32=Werewolf, 64=Fairy
+  if (mask & 4) return "vampire";
+  if (mask & 16) return "spellcaster";
+  if (mask & 8) return "mermaid";
+  if (mask & 32) return "werewolf";
+  if (mask & 2) return "alien";
+  if (mask & 64) return "fairy";
+  return null;
+}
+
 function extractSims(sgd: RawSaveGameData, lookups: SimsLookups): Map<string, ExtractedSim> {
   const sims = new Map<string, ExtractedSim>();
 
@@ -124,7 +135,31 @@ function extractSims(sgd: RawSaveGameData, lookups: SimsLookups): Map<string, Ex
         decodedBits: decodeRelBits(rel.bits, lookups.relBits),
       })) ?? [];
 
-    let occult: string | null = null;
+    // Modern Sims 4 stores active spouse/partner in SimData.significant_other (field 15)
+    if (raw.significantOther !== null && raw.significantOther !== 0n) {
+      const targetId = raw.significantOther.toString();
+      const alreadyHas = relationships.some((r) => r.targetId === targetId);
+      if (!alreadyHas) {
+        relationships.push({
+          targetId,
+          value: null,
+          bits: [],
+          decodedBits: ["Romantic Significant Other"],
+        });
+      }
+      const alreadyInGeno = genealogy.some(
+        (g) => g.relatedSimId === targetId && g.relationType === "RELATIONSHIP_SPOUSE",
+      );
+      if (!alreadyInGeno) {
+        genealogy.push({
+          relatedSimId: targetId,
+          relationType: "RELATIONSHIP_SPOUSE",
+          relationTypeValue: 9,
+        });
+      }
+    }
+
+    let occult: string | null = decodeOccultMask(raw.attributes?.occultTypes ?? 0);
     let species: string | null = null;
     const displayTraits: ExtractedTrait[] = [];
 
@@ -136,12 +171,6 @@ function extractSims(sgd: RawSaveGameData, lookups: SimsLookups): Map<string, Ex
         category: lookups.traits.get(tid)?.category,
       }));
 
-      for (const t of resolvedTraits) {
-        if (t.name && t.name in OCCULT_TRAIT_MAP) {
-          occult = OCCULT_TRAIT_MAP[t.name]!;
-          break;
-        }
-      }
       for (const t of resolvedTraits) {
         if (t.name && t.name in PET_SPECIES_MAP) {
           species = PET_SPECIES_MAP[t.name]!;
@@ -598,6 +627,8 @@ function buildFamilyGroups(
       groups.push(members);
     }
   }
+  // Sort largest dynasties first so familyGroups[0] is always the main tree
+  groups.sort((a, b) => b.length - a.length);
   return groups;
 }
 

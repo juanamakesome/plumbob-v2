@@ -48,6 +48,7 @@ export interface RawSimAttributes {
   skills: RawSkill[];
   careers: RawCareer[];
   death: RawDeathTracker | null;
+  occultTypes: number;
 }
 
 export interface RawSimData {
@@ -58,6 +59,7 @@ export interface RawSimData {
   lastName: string;
   gender: number | null;
   age: number | null;
+  significantOther: bigint | null;
   primaryAspiration: bigint;
   attributes: RawSimAttributes | null;
 }
@@ -291,6 +293,16 @@ function decodeDeathTracker(r: ProtoReader): RawDeathTracker {
   return { deathType, deathTime };
 }
 
+function decodeOccultTracker(r: ProtoReader): number {
+  let occultTypes = 0;
+  while (r.hasMore()) {
+    const { fieldNumber, wireType } = r.readTag();
+    if (fieldNumber === 1 && wireType === 0) occultTypes = r.readUint32Varint();
+    else r.skipField(wireType);
+  }
+  return occultTypes;
+}
+
 function decodeSimAttributes(r: ProtoReader): RawSimAttributes {
   const out: RawSimAttributes = {
     familyRelations: [],
@@ -299,6 +311,7 @@ function decodeSimAttributes(r: ProtoReader): RawSimAttributes {
     skills: [],
     careers: [],
     death: null,
+    occultTypes: 0,
   };
   while (r.hasMore()) {
     const { fieldNumber, wireType } = r.readTag();
@@ -308,6 +321,7 @@ function decodeSimAttributes(r: ProtoReader): RawSimAttributes {
     else if (fieldNumber === 12 && wireType === 2) decodeSimCareers(r.readSubReader(), out.careers);
     else if (fieldNumber === 13 && wireType === 2) decodeSkillTracker(r.readSubReader(), out.skills);
     else if (fieldNumber === 14 && wireType === 2) decodeGenealogyTracker(r.readSubReader(), out.familyRelations);
+    else if (fieldNumber === 17 && wireType === 2) out.occultTypes = decodeOccultTracker(r.readSubReader());
     else r.skipField(wireType);
   }
   return out;
@@ -322,6 +336,7 @@ function decodeSim(r: ProtoReader): RawSimData {
     lastName: "",
     gender: null,
     age: null,
+    significantOther: null,
     primaryAspiration: 0n,
     attributes: null,
   };
@@ -334,6 +349,7 @@ function decodeSim(r: ProtoReader): RawSimData {
     else if (fieldNumber === 6 && wireType === 2) out.lastName = r.readString();
     else if (fieldNumber === 7 && wireType === 0) out.gender = r.readUint32Varint();
     else if (fieldNumber === 8 && wireType === 0) out.age = r.readUint32Varint();
+    else if (fieldNumber === 15 && wireType === 1) out.significantOther = r.readFixed64();
     else if (fieldNumber === 30 && wireType === 2) out.attributes = decodeSimAttributes(r.readSubReader());
     else if (fieldNumber === 34 && wireType === 0) out.primaryAspiration = r.readUint64Varint();
     else r.skipField(wireType);
