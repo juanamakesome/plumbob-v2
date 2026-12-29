@@ -1,10 +1,9 @@
 // Right-hand Sim Inspector & Relationship Edge Editor drawer.
 // Supports archival status, bloodline badges, Life & Death rebirth linking,
-// MCCC branch tagging, edge locking, custom edges, custom traits, and lore notes.
+// MCCC branch tagging, edge locking, custom edges, custom traits, portraits, and lore notes.
 
 import { Camera, Focus, Lock, Plus, RefreshCw, Trash2, Unlock, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { PortraitCropperModal } from "@/ui/PortraitCropperModal";
 import {
   BRANCH_SOURCE_META,
   EDGE_TYPE_META,
@@ -24,6 +23,7 @@ import type {
   RelationshipEdgeType,
   SimStatus,
 } from "@/model/types";
+import { PortraitCropperModal } from "@/ui/PortraitCropperModal";
 
 interface SimDrawerProps {
   workspace: LineageWorkspace;
@@ -139,9 +139,9 @@ export function SimDrawer({
   };
 
   return (
-    <aside className="flex h-full w-96 shrink-0 flex-col border-l border-stone-800 bg-stone-900/95">
+    <aside className="animate-drawer-in flex h-full w-96 shrink-0 flex-col border-l border-brass-400/18 bg-velvet-900/95 shadow-2xl shadow-black/40">
       {/* Header */}
-      <div className="flex items-start justify-between border-b border-stone-800 p-4">
+      <div className="flex items-start justify-between border-b border-brass-400/14 p-4">
         <div className="flex min-w-0 flex-1 items-start gap-3 pr-2">
           <button
             type="button"
@@ -150,15 +150,15 @@ export function SimDrawer({
               setPastedBlob(null);
               setCropperOpen(true);
             }}
-            className="group relative flex h-13 w-13 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-stone-700 bg-stone-800 text-sm font-bold text-stone-200 transition hover:border-emerald-400"
+            className="group relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-brass-400/35 bg-velvet-850 text-sm font-bold text-parchment-200 shadow-inner transition hover:border-plumbob-400"
           >
             {portraitUrl ? (
               <img src={portraitUrl} alt={sim.name} className="h-full w-full object-cover" />
             ) : (
-              initials
+              <span className="font-display text-base">{initials}</span>
             )}
-            <span className="absolute inset-0 flex items-center justify-center bg-black/55 opacity-0 transition group-hover:opacity-100">
-              <Camera className="h-4 w-4 text-emerald-300" />
+            <span className="absolute inset-0 flex items-center justify-center bg-velvet-950/65 opacity-0 transition group-hover:opacity-100">
+              <Camera className="h-4 w-4 text-plumbob-300" />
             </span>
           </button>
 
@@ -174,13 +174,13 @@ export function SimDrawer({
                 onUpdateSim(sim.simId, { name, firstName, lastName });
               }}
               aria-label="Sim name"
-              className="w-full rounded-md border border-transparent bg-transparent px-1 -ml-1 text-base font-bold text-stone-100 hover:border-stone-700 focus:border-emerald-500 focus:bg-stone-950 focus:outline-none"
+              className="font-display -ml-1 w-full rounded-md border border-transparent bg-transparent px-1 text-lg font-semibold tracking-tight text-parchment-50 transition hover:border-brass-400/30 focus:border-plumbob-400 focus:bg-velvet-950 focus:outline-none"
             />
-            <p className="mt-0.5 text-xs text-stone-400">
+            <p className="mt-0.5 text-xs text-parchment-300">
               {formatAgeLabel(sim.age)} · {formatGenderLabel(sim.gender)}
               {sim.occult ? ` · ${sim.occult}` : ""}
             </p>
-            <p className="mt-0.5 text-[11px] text-stone-500">
+            <p className="mt-0.5 text-[11px] text-parchment-400">
               {sim.householdName ?? "No household"}
               {sim.worldName ? ` · ${sim.worldName}` : ""}
             </p>
@@ -194,8 +194,8 @@ export function SimDrawer({
             title={isFocused ? "Clear focus" : "Focus this Sim's lineage"}
             className={`rounded-lg p-1.5 transition ${
               isFocused
-                ? "bg-amber-500/20 text-amber-300"
-                : "text-stone-400 hover:bg-stone-800 hover:text-white"
+                ? "bg-brass-500/20 text-brass-300"
+                : "text-parchment-400 hover:bg-velvet-800 hover:text-parchment-50"
             }`}
           >
             <Focus className="h-4 w-4" />
@@ -203,7 +203,7 @@ export function SimDrawer({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-stone-400 hover:bg-stone-800 hover:text-white"
+            className="rounded-lg p-1.5 text-parchment-400 transition hover:bg-velvet-800 hover:text-parchment-50"
           >
             <X className="h-4 w-4" />
           </button>
@@ -215,11 +215,11 @@ export function SimDrawer({
         {/* Archival Status & Branch Source */}
         <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <label className="block text-[11px] font-medium text-stone-400">Status</label>
+            <label className="block text-[11px] font-medium text-parchment-400">Status</label>
             <select
               value={sim.status}
               onChange={(e) => onUpdateSim(sim.simId, { status: e.target.value as SimStatus })}
-              className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-2 py-1.5 text-xs text-stone-100"
+              className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none"
             >
               {ALL_STATUSES.map((st) => (
                 <option key={st} value={st}>
@@ -229,13 +229,13 @@ export function SimDrawer({
             </select>
           </div>
           <div>
-            <label className="block text-[11px] font-medium text-stone-400">Branch Source</label>
+            <label className="block text-[11px] font-medium text-parchment-400">Branch Source</label>
             <select
               value={sim.branchSource}
               onChange={(e) =>
                 onUpdateSim(sim.simId, { branchSource: e.target.value as BranchSource })
               }
-              className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-2 py-1.5 text-xs text-stone-100"
+              className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none"
             >
               {ALL_BRANCH_SOURCES.map((bs) => (
                 <option key={bs} value={bs}>
@@ -248,15 +248,15 @@ export function SimDrawer({
 
         {/* Career & Aspiration */}
         {(sim.career?.careerName || sim.aspiration?.name) && (
-          <div className="rounded-xl border border-stone-800 bg-stone-950/60 p-3 space-y-1">
+          <div className="space-y-1 rounded-xl border border-brass-400/16 bg-velvet-950/70 p-3">
             {sim.aspiration?.name && (
-              <p className="text-stone-300">
-                <span className="text-stone-500">Aspiration:</span> {sim.aspiration.name}
+              <p className="text-parchment-200">
+                <span className="text-parchment-500">Aspiration:</span> {sim.aspiration.name}
               </p>
             )}
             {sim.career?.careerName && (
-              <p className="text-stone-300">
-                <span className="text-stone-500">Career:</span> {sim.career.careerName} (Lv.{" "}
+              <p className="text-parchment-200">
+                <span className="text-parchment-500">Career:</span> {sim.career.careerName} (Lv.{" "}
                 {sim.career.careerLevel})
               </p>
             )}
@@ -265,7 +265,7 @@ export function SimDrawer({
 
         {/* Lineage Badges */}
         <div>
-          <p className="text-[11px] font-semibold tracking-wider text-stone-400 uppercase">
+          <p className="text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
             Lineage &amp; Bloodline Badges
           </p>
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -280,7 +280,7 @@ export function SimDrawer({
                   className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
                     active
                       ? meta.className
-                      : "border-stone-800 bg-stone-950 text-stone-500 hover:border-stone-600 hover:text-stone-300"
+                      : "border-velvet-700 bg-velvet-950/80 text-parchment-500 hover:border-brass-400/35 hover:text-parchment-200"
                   }`}
                 >
                   <span>{meta.emoji}</span>
@@ -293,28 +293,28 @@ export function SimDrawer({
 
         {/* Life & Death Rebirth Link */}
         <div>
-          <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-amber-300/90 uppercase">
+          <p className="flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.14em] text-brass-300 uppercase">
             <RefreshCw className="h-3 w-3" />
             Life &amp; Death Rebirth Link
           </p>
           {sim.rebirthPrevSimId && workspace.save.sims[sim.rebirthPrevSimId] && (
-            <p className="mt-1 text-[11px] text-stone-400">
+            <p className="mt-1 text-[11px] text-parchment-400">
               Previous life:{" "}
               <button
                 type="button"
                 onClick={() => onJumpToSim(sim.rebirthPrevSimId!)}
-                className="font-medium text-amber-300 underline-offset-2 hover:underline"
+                className="font-medium text-brass-300 underline-offset-2 hover:underline"
               >
                 {workspace.save.sims[sim.rebirthPrevSimId]!.name}
               </button>
             </p>
           )}
           <div className="mt-1.5">
-            <label className="block text-[11px] text-stone-400">Reborn as:</label>
+            <label className="block text-[11px] text-parchment-400">Reborn as:</label>
             <select
               value={sim.rebirthNextSimId ?? ""}
               onChange={(e) => onSetRebirthNext(sim.simId, e.target.value || null)}
-              className="mt-1 w-full rounded-lg border border-stone-700 bg-stone-950 px-2 py-1.5 text-xs text-stone-100"
+              className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none"
             >
               <option value="">None</option>
               {otherSims.map((o) => (
@@ -329,13 +329,13 @@ export function SimDrawer({
         {/* Relationships & Edge Locking */}
         <div>
           <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold tracking-wider text-stone-400 uppercase">
+            <p className="text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
               Relationships ({simEdges.length})
             </p>
             <button
               type="button"
               onClick={() => setAddingEdge((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-md border border-stone-700 bg-stone-800 px-2 py-0.5 text-[11px] text-stone-200 hover:border-emerald-500/60"
+              className="inline-flex items-center gap-1 rounded-md border border-brass-400/25 bg-velvet-850 px-2 py-0.5 text-[11px] text-parchment-200 transition hover:border-plumbob-400/60 hover:text-parchment-50"
             >
               <Plus className="h-3 w-3" />
               Add Edge
@@ -343,11 +343,11 @@ export function SimDrawer({
           </div>
 
           {addingEdge && (
-            <div className="mt-2 space-y-2 rounded-xl border border-emerald-500/30 bg-stone-950 p-2.5">
+            <div className="mt-2 space-y-2 rounded-xl border border-plumbob-400/35 bg-velvet-950 p-2.5">
               <select
                 value={edgeType}
                 onChange={(e) => setEdgeType(e.target.value as RelationshipEdgeType)}
-                className="w-full rounded-lg border border-stone-700 bg-stone-900 px-2 py-1.5 text-xs text-stone-100"
+                className="w-full rounded-lg border border-velvet-700 bg-velvet-900 px-2 py-1.5 text-xs text-parchment-100"
               >
                 {ALL_EDGE_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -358,7 +358,7 @@ export function SimDrawer({
               <select
                 value={edgeTargetId}
                 onChange={(e) => setEdgeTargetId(e.target.value)}
-                className="w-full rounded-lg border border-stone-700 bg-stone-900 px-2 py-1.5 text-xs text-stone-100"
+                className="w-full rounded-lg border border-velvet-700 bg-velvet-900 px-2 py-1.5 text-xs text-parchment-100"
               >
                 <option value="">Select Sim...</option>
                 {otherSims.map((o) => (
@@ -371,7 +371,7 @@ export function SimDrawer({
                 <button
                   type="button"
                   onClick={() => setAddingEdge(false)}
-                  className="rounded-lg px-2.5 py-1 text-[11px] text-stone-400 hover:text-white"
+                  className="rounded-lg px-2.5 py-1 text-[11px] text-parchment-400 hover:text-parchment-100"
                 >
                   Cancel
                 </button>
@@ -379,7 +379,7 @@ export function SimDrawer({
                   type="button"
                   disabled={!edgeTargetId}
                   onClick={handleCreateEdge}
-                  className="rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-semibold text-stone-950 disabled:opacity-40"
+                  className="rounded-lg bg-plumbob-400 px-2.5 py-1 text-[11px] font-semibold text-velvet-950 transition hover:bg-plumbob-300 disabled:opacity-40"
                 >
                   Save Locked Edge
                 </button>
@@ -396,13 +396,13 @@ export function SimDrawer({
               return (
                 <div
                   key={edge.id}
-                  className="rounded-lg border border-stone-800 bg-stone-950/70 p-2"
+                  className="rounded-lg border border-velvet-700/80 bg-velvet-950/70 p-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <button
                       type="button"
                       onClick={() => onJumpToSim(otherId)}
-                      className="truncate font-medium text-stone-200 hover:text-emerald-300"
+                      className="truncate font-medium text-parchment-100 hover:text-plumbob-300"
                     >
                       {otherSim.name}
                     </button>
@@ -417,8 +417,8 @@ export function SimDrawer({
                         onClick={() => onUpdateEdge(edge.id, { isLocked: !edge.isLocked })}
                         className={`rounded p-1 ${
                           edge.isLocked
-                            ? "text-amber-400 hover:bg-stone-800"
-                            : "text-stone-500 hover:bg-stone-800 hover:text-stone-200"
+                            ? "text-brass-300 hover:bg-velvet-800"
+                            : "text-parchment-500 hover:bg-velvet-800 hover:text-parchment-200"
                         }`}
                       >
                         {edge.isLocked ? (
@@ -431,7 +431,7 @@ export function SimDrawer({
                         type="button"
                         title="Remove edge"
                         onClick={() => onDeleteEdge(edge.id)}
-                        className="rounded p-1 text-stone-500 hover:bg-rose-950/60 hover:text-rose-400"
+                        className="rounded p-1 text-parchment-500 hover:bg-rose-950/60 hover:text-rose-300"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>
@@ -446,7 +446,7 @@ export function SimDrawer({
                           isLocked: true,
                         })
                       }
-                      className="flex-1 rounded border border-stone-800 bg-stone-900 px-1.5 py-0.5 text-[11px] text-stone-300"
+                      className="flex-1 rounded border border-velvet-700 bg-velvet-900 px-1.5 py-0.5 text-[11px] text-parchment-200"
                     >
                       {ALL_EDGE_TYPES.map((t) => (
                         <option key={t} value={t}>
@@ -462,7 +462,7 @@ export function SimDrawer({
                           isLocked: true,
                         })
                       }
-                      className="rounded border border-stone-800 bg-stone-900 px-1.5 py-0.5 text-[11px] text-stone-400"
+                      className="rounded border border-velvet-700 bg-velvet-900 px-1.5 py-0.5 text-[11px] text-parchment-400"
                     >
                       {ALL_VISIBILITIES.map((v) => (
                         <option key={v} value={v}>
@@ -479,14 +479,14 @@ export function SimDrawer({
 
         {/* Traits + Custom Modded Traits */}
         <div>
-          <p className="text-[11px] font-semibold tracking-wider text-stone-400 uppercase">
+          <p className="text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
             Traits &amp; Modded Tags
           </p>
           <div className="mt-2 flex flex-wrap gap-1">
             {sim.traits.map((t) => (
               <span
                 key={t.id}
-                className="rounded-md border border-stone-800 bg-stone-950 px-2 py-0.5 text-[11px] text-stone-300"
+                className="rounded-md border border-velvet-700 bg-velvet-950/90 px-2 py-0.5 text-[11px] text-parchment-200"
               >
                 {t.name}
               </span>
@@ -494,7 +494,7 @@ export function SimDrawer({
             {sim.customTraits.map((ct) => (
               <span
                 key={ct}
-                className="inline-flex items-center gap-1 rounded-md border border-violet-500/30 bg-violet-500/15 px-2 py-0.5 text-[11px] text-violet-200"
+                className="inline-flex items-center gap-1 rounded-md border border-violet-400/35 bg-violet-500/15 px-2 py-0.5 text-[11px] text-violet-200"
               >
                 {ct}
                 <button
@@ -520,12 +520,12 @@ export function SimDrawer({
                 if (e.key === "Enter") addCustomTrait();
               }}
               placeholder="Add custom / modded trait..."
-              className="flex-1 rounded-lg border border-stone-700 bg-stone-950 px-2.5 py-1 text-xs text-stone-100 placeholder-stone-500"
+              className="flex-1 rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
             />
             <button
               type="button"
               onClick={addCustomTrait}
-              className="rounded-lg border border-stone-700 bg-stone-800 px-2.5 py-1 text-xs font-medium text-stone-200 hover:border-emerald-500/60"
+              className="rounded-lg border border-brass-400/25 bg-velvet-850 px-2.5 py-1 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60"
             >
               Add
             </button>
@@ -534,7 +534,7 @@ export function SimDrawer({
 
         {/* Lore Notes */}
         <div>
-          <label className="block text-[11px] font-semibold tracking-wider text-stone-400 uppercase">
+          <label className="block text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
             Lore &amp; Notes
           </label>
           <textarea
@@ -542,7 +542,7 @@ export function SimDrawer({
             value={workspace.notes[sim.simId] ?? ""}
             onChange={(e) => onUpdateNote(sim.simId, e.target.value)}
             placeholder="Write backstory, drama, or legacy rules notes..."
-            className="mt-1.5 w-full rounded-xl border border-stone-700/80 bg-stone-950 p-2.5 text-xs text-stone-100 placeholder-stone-500 focus:border-emerald-500 focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-velvet-700 bg-velvet-950/90 p-2.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
           />
         </div>
       </div>

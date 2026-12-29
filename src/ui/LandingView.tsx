@@ -1,9 +1,18 @@
-// Zero-login landing page: drop a .save file, import JSON backup,
-// reopen a locally saved tree, or launch the built-in demo dynasty.
+// Zero-login landing page: Heirloom Velvet & Brass editorial layout.
+// Drop a .save file, import a JSON backup, reopen a local tree, or explore the demo dynasty.
 
-import { Database, FolderOpen, ShieldCheck, Sparkles, Trash2, Upload } from "lucide-react";
+import {
+  ArrowRight,
+  BookMarked,
+  Database,
+  FolderOpen,
+  ShieldCheck,
+  Trash2,
+  Upload,
+} from "lucide-react";
 import { useState } from "react";
 import type { SaveProfile } from "@/model/types";
+import { PlumbobMark } from "@/ui/PlumbobMark";
 
 interface LandingViewProps {
   savedProfiles: SaveProfile[];
@@ -38,62 +47,66 @@ export function LandingView({
   };
 
   return (
-    <div className="min-h-screen bg-stone-950 text-stone-100">
-      <div className="mx-auto max-w-4xl px-6 py-12">
-        {/* Hero */}
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/40 bg-emerald-500/15 text-emerald-400">
-            <Sparkles className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-stone-50">
-              Plumbob Lineage <span className="text-emerald-400">v2</span>
-            </h1>
-            <p className="text-xs text-stone-400">
-              Free, local-first Sims 4 `.save` family tree &amp; second-monitor companion
-            </p>
-          </div>
-        </div>
+    <div className="relative min-h-screen overflow-x-hidden bg-velvet-950 text-parchment-100">
+      {/* Atmospheric emerald & antique brass vignette */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0"
+        style={{
+          background:
+            "radial-gradient(60% 45% at 78% 12%, rgba(51, 216, 142, 0.09) 0%, transparent 70%), radial-gradient(50% 40% at 18% 85%, rgba(204, 168, 104, 0.07) 0%, transparent 70%)",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 opacity-45"
+        style={{
+          backgroundImage: "radial-gradient(rgba(204, 168, 104, 0.16) 1px, transparent 1px)",
+          backgroundSize: "28px 28px",
+        }}
+      />
 
-        {/* Dropzone */}
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setDragOver(true);
-          }}
-          onDragLeave={() => setDragOver(false)}
-          onDrop={handleDrop}
-          className={`mt-8 rounded-2xl border-2 border-dashed p-10 text-center transition ${
-            dragOver
-              ? "border-emerald-400 bg-emerald-950/20"
-              : "border-stone-700/80 bg-stone-900/50 hover:border-emerald-500/60"
-          }`}
-        >
-          <Upload className="mx-auto h-9 w-9 text-emerald-400" />
-          <h2 className="mt-3 text-lg font-semibold text-stone-100">
-            Drop a Sims 4 <code className="text-emerald-300">.save</code> file here
-          </h2>
-          <p className="mx-auto mt-1.5 max-w-lg text-sm text-stone-400">
-            Parsed 100% locally in your browser via a Web Worker. Your save file never leaves your
-            machine — no account, no subscription, no uploads.
-          </p>
-
-          {parsingState.active ? (
-            <div className="mx-auto mt-6 max-w-md">
-              <div className="flex items-center justify-between text-xs text-emerald-300">
-                <span>{parsingState.step}</span>
-                <span>{parsingState.percent}%</span>
-              </div>
-              <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-stone-800">
-                <div
-                  className="h-full bg-emerald-400 transition-all duration-200"
-                  style={{ width: `${Math.max(6, parsingState.percent)}%` }}
-                />
-              </div>
+      <div className="relative mx-auto max-w-5xl px-6 py-10 sm:py-16">
+        {/* Top Brand Bar */}
+        <header className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <PlumbobMark size="md" />
+            <div>
+              <span className="font-display text-lg font-semibold tracking-tight text-parchment-50">
+                Plumbob Lineage
+              </span>
+              <span className="ml-2 rounded-full border border-brass-400/30 bg-brass-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-widest text-brass-300 uppercase">
+                Local Edition
+              </span>
             </div>
-          ) : (
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-stone-950 transition hover:bg-emerald-400">
+          </div>
+
+          <div className="hidden items-center gap-2 text-xs text-parchment-400 sm:flex">
+            <ShieldCheck className="h-3.5 w-3.5 text-plumbob-400" />
+            <span>100% in-browser · Zero uploads</span>
+          </div>
+        </header>
+
+        {/* Asymmetric Editorial Hero */}
+        <section className="mt-12 grid items-center gap-10 lg:grid-cols-12">
+          {/* Left: Story & Actions */}
+          <div className="lg:col-span-6">
+            <p className="text-[11px] font-semibold tracking-[0.2em] text-brass-300/90 uppercase">
+              Sims 4 Family Tree &amp; Second-Monitor Companion
+            </p>
+            <h1 className="font-display mt-3 text-4xl leading-[1.1] font-semibold tracking-tight text-parchment-50 sm:text-5xl">
+              Every affair, rebirth, and dynasty —{" "}
+              <span className="italic text-plumbob-300">bound like an heirloom.</span>
+            </h1>
+            <p className="mt-4 max-w-lg text-sm leading-relaxed text-parchment-300">
+              Drop any Sims 4 <code className="rounded bg-velvet-800 px-1.5 py-0.5 text-xs text-plumbob-200">.save</code>{" "}
+              file to map multi-household bloodlines, track &ldquo;Since You Last Played&rdquo;
+              chronicles, crop in-game portraits, and preserve Sims even after EA culls them.
+            </p>
+
+            {/* Primary & Secondary CTAs */}
+            <div className="mt-7 flex flex-wrap items-center gap-3">
+              <label className="group inline-flex cursor-pointer items-center gap-2 rounded-xl bg-plumbob-400 px-5 py-3 text-sm font-semibold text-velvet-950 shadow-lg shadow-plumbob-500/20 transition hover:bg-plumbob-300 active:scale-[0.98]">
                 <FolderOpen className="h-4 w-4" />
                 Choose .save File
                 <input
@@ -111,15 +124,17 @@ export function LandingView({
               <button
                 type="button"
                 onClick={onLoadDemo}
-                className="inline-flex items-center gap-2 rounded-xl border border-stone-700 bg-stone-800/90 px-4 py-2.5 text-sm font-medium text-stone-100 transition hover:border-emerald-500/60 hover:bg-stone-800"
+                className="group inline-flex items-center gap-2 rounded-xl border border-brass-400/35 bg-velvet-900/90 px-4 py-3 text-sm font-medium text-parchment-100 transition hover:border-brass-300/70 hover:bg-velvet-800 active:scale-[0.98]"
               >
-                <Sparkles className="h-4 w-4 text-amber-400" />
                 Explore Demo Dynasty
+                <ArrowRight className="h-4 w-4 text-brass-300 transition-transform group-hover:translate-x-0.5" />
               </button>
+            </div>
 
-              <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-stone-800 bg-stone-900 px-4 py-2.5 text-sm font-medium text-stone-300 transition hover:border-stone-600 hover:text-white">
-                <Database className="h-4 w-4 text-stone-400" />
-                Import JSON Backup
+            <div className="mt-4">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-parchment-400 transition hover:text-parchment-100">
+                <Database className="h-3.5 w-3.5 text-brass-400/80" />
+                Or restore a <span className="underline decoration-brass-400/40 underline-offset-4">.plumbob.json backup</span>
                 <input
                   type="file"
                   accept=".json"
@@ -132,32 +147,116 @@ export function LandingView({
                 />
               </label>
             </div>
-          )}
+          </div>
 
-          {error && (
-            <p className="mt-4 rounded-lg border border-rose-500/30 bg-rose-950/40 px-3 py-2 text-xs text-rose-300">
-              {error}
-            </p>
-          )}
-        </div>
+          {/* Right: Heirloom Drop Altar */}
+          <div className="lg:col-span-6">
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOver(true);
+              }}
+              onDragLeave={() => setDragOver(false)}
+              onDrop={handleDrop}
+              className={`heirloom-surface relative overflow-hidden rounded-2xl border p-8 text-center transition-all duration-200 ${
+                dragOver
+                  ? "scale-[1.01] border-plumbob-400 shadow-2xl shadow-plumbob-500/20"
+                  : "border-brass-400/25 hover:border-brass-300/45"
+              }`}
+            >
+              {/* Decorative antique brass corner brackets */}
+              <span className="pointer-events-none absolute top-3 left-3 h-4 w-4 rounded-tl border-t border-l border-brass-400/45" />
+              <span className="pointer-events-none absolute top-3 right-3 h-4 w-4 rounded-tr border-t border-r border-brass-400/45" />
+              <span className="pointer-events-none absolute bottom-3 left-3 h-4 w-4 rounded-bl border-b border-l border-brass-400/45" />
+              <span className="pointer-events-none absolute right-3 bottom-3 h-4 w-4 rounded-br border-r border-b border-brass-400/45" />
 
-        {/* Local Saved Trees */}
+              {/* Subtle lineage motif background SVG */}
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 280 88"
+                className="mx-auto mb-3 h-14 w-56 opacity-60"
+              >
+                <path
+                  d="M68 24 H212 M140 24 V56 M140 56 C140 68, 92 60, 92 74 M140 56 C140 68, 188 60, 188 74"
+                  fill="none"
+                  stroke="#cca868"
+                  strokeOpacity="0.45"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                />
+                <circle cx="140" cy="24" r="5" fill="#101815" stroke="#33d88e" strokeWidth="1.8" />
+                <circle cx="140" cy="24" r="2" fill="#33d88e" />
+                <rect x="44" y="14" width="48" height="20" rx="6" fill="#15201c" stroke="#cca868" strokeOpacity="0.45" />
+                <rect x="188" y="14" width="48" height="20" rx="6" fill="#15201c" stroke="#cca868" strokeOpacity="0.45" />
+                <rect x="68" y="68" width="48" height="16" rx="5" fill="#15201c" stroke="#33d88e" strokeOpacity="0.45" />
+                <rect x="164" y="68" width="48" height="16" rx="5" fill="#15201c" stroke="#33d88e" strokeOpacity="0.45" />
+              </svg>
+
+              <div className="flex justify-center">
+                <PlumbobMark size="lg" animated />
+              </div>
+
+              <h2 className="font-display mt-4 text-xl font-semibold text-parchment-50">
+                Drop your <span className="text-plumbob-300">.save</span> file here
+              </h2>
+              <p className="mx-auto mt-1.5 max-w-xs text-xs leading-relaxed text-parchment-400">
+                Parsed privately in a Web Worker. Find saves in{" "}
+                <span className="text-parchment-200">Documents / Electronic Arts / The Sims 4 / saves</span>.
+              </p>
+
+              {parsingState.active ? (
+                <div className="mx-auto mt-5 max-w-xs">
+                  <div className="flex items-center justify-between text-xs text-plumbob-300">
+                    <span className="truncate">{parsingState.step}</span>
+                    <span className="ml-2 font-mono">{parsingState.percent}%</span>
+                  </div>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-velvet-800">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-plumbob-500 to-plumbob-300 transition-all duration-200"
+                      style={{ width: `${Math.max(8, parsingState.percent)}%` }}
+                    />
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-velvet-700 bg-velvet-950/70 px-3 py-1 text-[11px] text-parchment-400">
+                  <Upload className="h-3 w-3 text-brass-400" />
+                  Supports Slot_*.save &amp; .plumbob.json
+                </div>
+              )}
+
+              {error && (
+                <p className="mt-4 rounded-xl border border-rose-500/35 bg-rose-950/50 px-3 py-2 text-xs text-rose-200">
+                  {error}
+                </p>
+              )}
+            </div>
+          </div>
+        </section>
+
+        {/* Local Saved Dynasty Volumes */}
         {savedProfiles.length > 0 && (
-          <section className="mt-8">
-            <h3 className="text-xs font-semibold tracking-wider text-stone-400 uppercase">
-              Saved Locally in Browser ({savedProfiles.length})
-            </h3>
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+          <section className="mt-14">
+            <div className="flex items-center gap-2">
+              <BookMarked className="h-4 w-4 text-brass-400" />
+              <h3 className="font-display text-base font-semibold text-parchment-100">
+                Your Local Chronicles
+              </h3>
+              <span className="text-xs text-parchment-500">({savedProfiles.length})</span>
+            </div>
+
+            <div className="mt-3.5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {savedProfiles.map((p) => (
                 <div
                   key={p.id}
                   onClick={() => onOpenSaved(p.id)}
-                  className="group flex cursor-pointer items-center justify-between rounded-xl border border-stone-800 bg-stone-900/60 p-3.5 transition hover:border-emerald-500/50 hover:bg-stone-900"
+                  className="heirloom-surface group flex cursor-pointer items-center justify-between rounded-xl border border-brass-400/20 p-4 transition-all hover:-translate-y-0.5 hover:border-plumbob-400/50"
                 >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-semibold text-stone-100">{p.name}</p>
-                    <p className="mt-0.5 text-xs text-stone-400">
-                      Slot {p.saveSlotId} · Updated {new Date(p.updatedAt).toLocaleDateString()}
+                  <div className="min-w-0 pr-2">
+                    <p className="font-display truncate text-base font-semibold text-parchment-50 group-hover:text-plumbob-200">
+                      {p.name}
+                    </p>
+                    <p className="mt-1 text-[11px] text-parchment-400">
+                      Slot {p.saveSlotId} · {new Date(p.updatedAt).toLocaleDateString()}
                     </p>
                   </div>
                   <button
@@ -167,7 +266,7 @@ export function LandingView({
                       e.stopPropagation();
                       onDeleteSaved(p.id);
                     }}
-                    className="rounded-lg p-1.5 text-stone-500 opacity-0 transition hover:bg-rose-950/60 hover:text-rose-400 group-hover:opacity-100"
+                    className="rounded-lg p-1.5 text-parchment-500 opacity-0 transition hover:bg-rose-950/60 hover:text-rose-300 group-hover:opacity-100"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -177,32 +276,36 @@ export function LandingView({
           </section>
         )}
 
-        {/* Feature highlights */}
-        <div className="mt-10 grid gap-4 text-xs text-stone-400 sm:grid-cols-3">
-          <div className="rounded-xl border border-stone-800/80 bg-stone-900/40 p-4">
-            <p className="font-semibold text-stone-200">Pairing-Group Branching</p>
-            <p className="mt-1">
-              Kids with Partner A vs. Partner B render under separate pairing hubs — no more clumped
-              spouses or tangled affairs.
+        {/* Understated Editorial Capabilities Strip */}
+        <footer className="mt-16 grid gap-6 border-t border-brass-400/15 pt-8 text-xs text-parchment-400 sm:grid-cols-3">
+          <div>
+            <p className="font-display text-sm font-semibold text-parchment-100">
+              Pairing-Group Branching
+            </p>
+            <p className="mt-1.5 leading-relaxed">
+              Children with different partners branch cleanly from separate hubs — affairs, divorces,
+              and blended households stay legible.
             </p>
           </div>
-          <div className="rounded-xl border border-stone-800/80 bg-stone-900/40 p-4">
-            <p className="font-semibold text-stone-200">Save-Purge-Proof Archival</p>
-            <p className="mt-1">
-              Re-importing a save preserves locked edges, *Life &amp; Death* rebirth links, and
-              auto-archives Sims culled by EA.
+          <div>
+            <p className="font-display text-sm font-semibold text-parchment-100">
+              EA-Culling Protection
+            </p>
+            <p className="mt-1.5 leading-relaxed">
+              Re-importing a save preserves locked edges, <em className="text-parchment-200">Life &amp; Death</em>{" "}
+              rebirth links, and auto-archives Sims purged by the game.
             </p>
           </div>
-          <div className="rounded-xl border border-stone-800/80 bg-stone-900/40 p-4">
-            <p className="flex items-center gap-1.5 font-semibold text-stone-200">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" /> Zero-Upload Privacy
+          <div>
+            <p className="font-display text-sm font-semibold text-parchment-100">
+              Second-Monitor Companion
             </p>
-            <p className="mt-1">
-              Stored locally in IndexedDB with one-click JSON backup and GEDCOM 5.5.1 export. Your
-              dynasty is yours forever.
+            <p className="mt-1.5 leading-relaxed">
+              Watch your <code className="text-parchment-200">saves/</code> folder read-only for
+              live Chronicles, Legacy Challenge checklists, RNG rolls, and 1200×630 Recap Cards.
             </p>
           </div>
-        </div>
+        </footer>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-// Individual Sim card rendered on the interactive lineage canvas.
+// Individual Heirloom SimCard rendered on the interactive lineage canvas.
 
 import { ChevronDown, ChevronRight, Focus, RefreshCw } from "lucide-react";
 import { CARD_HEIGHT, CARD_WIDTH, type LayoutNode } from "@/canvas/layout";
@@ -32,15 +32,18 @@ export function SimCard({
   const statusMeta = SIM_STATUS_META[sim.status];
   const occultMeta = sim.occult ? OCCULT_STYLE[sim.occult] : undefined;
   const isArchived = sim.status === "deceased_archived" || sim.status === "purged_from_save";
+  const isHeirOrFounder = sim.lineageBadges.includes("legacy_heir");
   const initials = `${sim.firstName.slice(0, 1)}${sim.lastName.slice(0, 1)}`.toUpperCase() || "?";
 
   const borderClass = selected
-    ? "border-emerald-400 ring-2 ring-emerald-400/40 shadow-lg shadow-emerald-950/50"
+    ? "border-plumbob-400 ring-2 ring-plumbob-400/35 shadow-xl shadow-plumbob-500/20"
     : node.isFocused
-      ? "border-amber-400 ring-2 ring-amber-400/30"
-      : occultMeta
-        ? `${occultMeta.ring} hover:border-stone-400`
-        : "border-stone-700/80 hover:border-stone-500";
+      ? "border-brass-300 ring-2 ring-brass-400/30 shadow-lg shadow-brass-500/15"
+      : isHeirOrFounder
+        ? "border-brass-400/55 hover:border-brass-300"
+        : occultMeta
+          ? `${occultMeta.ring} hover:border-parchment-300/60`
+          : "border-brass-400/18 hover:border-brass-400/45";
 
   return (
     <div
@@ -54,17 +57,19 @@ export function SimCard({
         e.stopPropagation();
         onSelect(sim.simId);
       }}
-      className={`group absolute select-none rounded-xl border bg-stone-900/95 p-2.5 text-left transition-colors cursor-pointer ${borderClass} ${
-        isArchived ? "opacity-80" : ""
+      className={`heirloom-surface group absolute cursor-pointer select-none rounded-xl border p-2.5 text-left transition-all duration-150 hover:-translate-y-0.5 ${borderClass} ${
+        isArchived ? "opacity-78" : ""
       }`}
     >
-      {/* Top row: Avatar + Name + Focus shortcut */}
+      {/* Top row: Framed Portrait + Editorial Name + Focus shortcut */}
       <div className="flex items-start gap-2.5">
         <div
-          className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-xs font-bold tracking-wide ${
-            occultMeta
-              ? `${occultMeta.badge} ${occultMeta.ring}`
-              : "border-stone-700 bg-stone-800 text-stone-200"
+          className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border text-xs font-bold tracking-wide shadow-inner ${
+            isHeirOrFounder
+              ? "border-brass-400/70 bg-velvet-800 text-brass-200 ring-1 ring-brass-400/25"
+              : occultMeta
+                ? `${occultMeta.badge} ${occultMeta.ring}`
+                : "border-brass-400/25 bg-velvet-850 text-parchment-200"
           }`}
         >
           {portraitUrl ? (
@@ -72,20 +77,25 @@ export function SimCard({
               src={portraitUrl}
               alt={sim.name}
               draggable={false}
-              className="h-full w-full rounded-[7px] object-cover"
+              className={`h-full w-full rounded-[7px] object-cover ${
+                isArchived ? "grayscale-[40%] sepia-[15%]" : ""
+              }`}
             />
           ) : (
-            initials
+            <span className="font-display text-xs">{initials}</span>
           )}
           <span
             title={statusMeta.label}
-            className={`absolute -right-1 -bottom-1 h-2.5 w-2.5 rounded-full border border-stone-900 ${statusMeta.dotClass}`}
+            className={`absolute -right-1 -bottom-1 h-2.5 w-2.5 rounded-full border border-velvet-950 ${statusMeta.dotClass}`}
           />
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-1">
-            <p className="truncate text-sm font-semibold text-stone-100" title={sim.name}>
+            <p
+              className="font-display truncate text-[13.5px] font-semibold tracking-tight text-parchment-50"
+              title={sim.name}
+            >
               {sim.name}
             </p>
             <button
@@ -97,14 +107,14 @@ export function SimCard({
               }}
               className={`rounded p-0.5 transition ${
                 node.isFocused
-                  ? "text-amber-400"
-                  : "text-stone-500 opacity-0 hover:bg-stone-800 hover:text-stone-200 group-hover:opacity-100"
+                  ? "text-brass-300"
+                  : "text-parchment-500 opacity-0 hover:bg-velvet-800 hover:text-parchment-100 group-hover:opacity-100"
               }`}
             >
               <Focus className="h-3.5 w-3.5" />
             </button>
           </div>
-          <p className="truncate text-[11px] text-stone-400">
+          <p className="truncate text-[11px] text-parchment-400">
             {formatAgeLabel(sim.age)}
             {sim.worldName ? ` · ${sim.worldName}` : ""}
           </p>
@@ -112,26 +122,26 @@ export function SimCard({
       </div>
 
       {/* Bottom row: Occult / Status / Badges / Rebirth */}
-      <div className="mt-2 flex flex-wrap items-center gap-1 overflow-hidden max-h-6">
+      <div className="mt-2 flex max-h-6 flex-wrap items-center gap-1 overflow-hidden">
         {occultMeta && (
           <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${occultMeta.badge}`}>
             {occultMeta.label}
           </span>
         )}
         {sim.status === "purged_from_save" && (
-          <span className="rounded border border-amber-500/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-300">
-            Purged
+          <span className="rounded border border-brass-400/45 bg-brass-500/15 px-1.5 py-0.5 text-[10px] font-medium text-brass-200">
+            Archived
           </span>
         )}
         {sim.branchSource === "mccc_autonomous" && (
-          <span className="rounded border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-300">
+          <span className="rounded border border-sky-400/30 bg-sky-500/10 px-1.5 py-0.5 text-[10px] font-medium text-sky-200">
             MCCC
           </span>
         )}
         {(sim.rebirthPrevSimId || sim.rebirthNextSimId) && (
           <span
             title="Life & Death Rebirth link"
-            className="inline-flex items-center gap-0.5 rounded border border-amber-400/40 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-200"
+            className="inline-flex items-center gap-0.5 rounded border border-brass-300/45 bg-brass-500/15 px-1.5 py-0.5 text-[10px] font-medium text-brass-200"
           >
             <RefreshCw className="h-2.5 w-2.5" />
             Rebirth
@@ -151,7 +161,7 @@ export function SimCard({
         })}
       </div>
 
-      {/* Collapse / Expand descendants button */}
+      {/* Collapse / Expand descendants pill */}
       {(hasChildren || node.hiddenDescendantCount > 0) && (
         <button
           type="button"
@@ -160,10 +170,10 @@ export function SimCard({
             onToggleCollapse(sim.simId);
           }}
           title={node.isCollapsed ? "Expand descendants" : "Collapse descendants"}
-          className={`absolute -bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full border px-1.5 py-0.5 text-[10px] font-semibold transition ${
+          className={`absolute -bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-0.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold shadow-md transition ${
             node.isCollapsed
-              ? "border-emerald-500/60 bg-emerald-950 text-emerald-300 hover:bg-emerald-900"
-              : "border-stone-700 bg-stone-900 text-stone-400 opacity-0 hover:border-stone-500 hover:text-stone-100 group-hover:opacity-100"
+              ? "border-plumbob-400/60 bg-velvet-900 text-plumbob-300 hover:bg-velvet-800"
+              : "border-brass-400/30 bg-velvet-900 text-parchment-400 opacity-0 hover:border-brass-300/60 hover:text-parchment-100 group-hover:opacity-100"
           }`}
         >
           {node.isCollapsed ? (

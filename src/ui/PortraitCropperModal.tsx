@@ -161,26 +161,28 @@ export function PortraitCropperModal({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md rounded-2xl border border-stone-700 bg-stone-900 p-5 shadow-2xl"
+        className="animate-modal-in heirloom-surface w-full max-w-md rounded-2xl border border-brass-400/30 p-5 shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Camera className="h-4 w-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-stone-100">Portrait for {simName}</h3>
+            <Camera className="h-4 w-4 text-plumbob-400" />
+            <h3 className="font-display text-base font-semibold text-parchment-50">
+              Portrait for {simName}
+            </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-stone-400 hover:bg-stone-800 hover:text-white"
+            className="rounded-lg p-1 text-parchment-400 hover:bg-velvet-800 hover:text-parchment-50"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <p className="mt-1 text-xs text-stone-400">
+        <p className="mt-1 text-xs text-parchment-400">
           Drop a Sims 4 screenshot, choose a file, or press{" "}
-          <kbd className="rounded border border-stone-700 bg-stone-800 px-1 py-0.5 text-[10px] text-stone-200">
+          <kbd className="rounded border border-brass-400/30 bg-velvet-850 px-1 py-0.5 text-[10px] text-parchment-200">
             Ctrl+V
           </kbd>{" "}
           to paste. Drag to pan, scroll wheel to zoom on their face.
@@ -216,7 +218,7 @@ export function PortraitCropperModal({
                   className="pointer-events-none absolute max-w-none select-none"
                 />
                 {/* Subtle circular face framing guide */}
-                <div className="pointer-events-none absolute inset-3 rounded-full border border-dashed border-emerald-400/50" />
+                <div className="pointer-events-none absolute inset-3 rounded-full border border-dashed border-brass-300/60" />
               </div>
 
               {/* Zoom controls */}
@@ -345,7 +347,7 @@ export function PortraitCropperModal({
               type="button"
               disabled={!objectUrl || !naturalSize}
               onClick={handleSave}
-              className="rounded-lg bg-emerald-500 px-3.5 py-1.5 text-xs font-semibold text-stone-950 transition hover:bg-emerald-400 disabled:opacity-40"
+              className="rounded-lg bg-plumbob-400 px-3.5 py-1.5 text-xs font-semibold text-velvet-950 transition hover:bg-plumbob-300 disabled:opacity-40"
             >
               Save Portrait
             </button>

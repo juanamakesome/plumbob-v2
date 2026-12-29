@@ -1,5 +1,5 @@
 // Interactive pan/zoom lineage canvas with Pairing-Group Hubs,
-// edge type styling, Life & Death rebirth arcs, and generation lanes.
+// smooth camera glide on jumps/fits, animated edge highlights, and Heirloom Velvet atmosphere.
 
 import { Maximize2, Minus, Plus, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -34,6 +34,7 @@ export function TreeCanvas({
 }: TreeCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [transform, setTransform] = useState({ x: 40, y: 40, scale: 0.9 });
+  const [smoothCamera, setSmoothCamera] = useState(false);
   const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(
     null,
   );
@@ -47,32 +48,37 @@ export function TreeCanvas({
     return set;
   }, [allEdges]);
 
-  const fitToView = useCallback(() => {
-    const el = containerRef.current;
-    if (!el || layout.nodes.length === 0) return;
-    const rect = el.getBoundingClientRect();
-    const scaleX = (rect.width - 64) / layout.width;
-    const scaleY = (rect.height - 64) / layout.height;
-    const scale = Math.max(MIN_SCALE, Math.min(1.05, Math.min(scaleX, scaleY)));
-    const x = (rect.width - layout.width * scale) / 2;
-    const y = Math.max(24, (rect.height - layout.height * scale) / 2);
-    setTransform({ x, y, scale });
-  }, [layout.height, layout.nodes.length, layout.width]);
+  const fitToView = useCallback(
+    (animate = true) => {
+      const el = containerRef.current;
+      if (!el || layout.nodes.length === 0) return;
+      const rect = el.getBoundingClientRect();
+      const scaleX = (rect.width - 64) / layout.width;
+      const scaleY = (rect.height - 64) / layout.height;
+      const scale = Math.max(MIN_SCALE, Math.min(1.05, Math.min(scaleX, scaleY)));
+      const x = (rect.width - layout.width * scale) / 2;
+      const y = Math.max(24, (rect.height - layout.height * scale) / 2);
+      setSmoothCamera(animate);
+      setTransform({ x, y, scale });
+    },
+    [layout.height, layout.nodes.length, layout.width],
+  );
 
-  // Fit on initial mount / major layout changes
+  // Fit on initial mount / major layout changes (instant to avoid jarring load sweep)
   useEffect(() => {
-    fitToView();
+    fitToView(false);
   }, [fitToView]);
 
-  // Smoothly jump to a requested Sim from the Quick-Jump sidebar
+  // Smoothly glide camera to a requested Sim from the Quick-Jump sidebar or Companion
   useEffect(() => {
     if (!jumpToSimId) return;
     const el = containerRef.current;
     const node = layout.nodeMap.get(jumpToSimId.id);
     if (!el || !node) return;
     const rect = el.getBoundingClientRect();
+    setSmoothCamera(true);
     setTransform((prev) => {
-      const targetScale = Math.max(0.85, Math.min(1.15, prev.scale));
+      const targetScale = Math.max(0.88, Math.min(1.15, prev.scale));
       return {
         scale: targetScale,
         x: rect.width / 2 - node.cx * targetScale,
@@ -90,6 +96,7 @@ export function TreeCanvas({
     const cursorY = e.clientY - rect.top;
     const factor = e.deltaY < 0 ? 1.1 : 0.91;
 
+    setSmoothCamera(false);
     setTransform((prev) => {
       const nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, prev.scale * factor));
       const ratio = nextScale / prev.scale;
@@ -103,8 +110,8 @@ export function TreeCanvas({
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
-    // Ignore clicks on buttons/cards
     if ((e.target as HTMLElement).closest("button")) return;
+    setSmoothCamera(false);
     dragRef.current = {
       startX: e.clientX,
       startY: e.clientY,
@@ -142,6 +149,7 @@ export function TreeCanvas({
     const rect = el.getBoundingClientRect();
     const cx = rect.width / 2;
     const cy = rect.height / 2;
+    setSmoothCamera(true);
     setTransform((prev) => {
       const nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, prev.scale * factor));
       const ratio = nextScale / prev.scale;
@@ -170,17 +178,18 @@ export function TreeCanvas({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onClick={() => onSelectSim(null)}
-      className={`relative h-full w-full overflow-hidden bg-stone-950 ${
+      className={`relative h-full w-full overflow-hidden bg-velvet-950 ${
         isDragging ? "cursor-grabbing" : "cursor-grab"
       }`}
       style={{
-        backgroundImage: "radial-gradient(rgba(120, 113, 108, 0.22) 1px, transparent 1px)",
-        backgroundSize: `${24 * transform.scale}px ${24 * transform.scale}px`,
-        backgroundPosition: `${transform.x}px ${transform.y}px`,
+        backgroundImage:
+          "radial-gradient(rgba(204, 168, 104, 0.16) 1px, transparent 1px), radial-gradient(60% 50% at 50% 0%, rgba(51, 216, 142, 0.05) 0%, transparent 75%)",
+        backgroundSize: `${26 * transform.scale}px ${26 * transform.scale}px, 100% 100%`,
+        backgroundPosition: `${transform.x}px ${transform.y}px, 0 0`,
       }}
     >
       {layout.nodes.length === 0 ? (
-        <div className="flex h-full items-center justify-center text-sm text-stone-400">
+        <div className="flex h-full items-center justify-center text-sm text-parchment-400">
           No Sims match the current filters.
         </div>
       ) : (
@@ -191,9 +200,11 @@ export function TreeCanvas({
             width: layout.width,
             height: layout.height,
           }}
-          className="relative"
+          className={`relative ${
+            smoothCamera ? "transition-transform duration-300 ease-out" : ""
+          }`}
         >
-          {/* Multi-household / multi-dynasty cluster frames (2D grid view) */}
+          {/* Multi-household / multi-dynasty cluster mats (2D grid view) */}
           {layout.clusters.map((cluster) => (
             <div
               key={cluster.id}
@@ -203,13 +214,13 @@ export function TreeCanvas({
                 width: cluster.width,
                 height: cluster.height,
               }}
-              className="pointer-events-none absolute rounded-2xl border border-stone-800/90 bg-stone-900/25"
+              className="pointer-events-none absolute rounded-2xl border border-brass-400/18 bg-velvet-900/35 shadow-inner"
             >
-              <div className="flex items-center justify-between border-b border-stone-800/70 px-4 py-2">
-                <span className="truncate text-xs font-semibold tracking-wide text-stone-200">
+              <div className="flex items-center justify-between border-b border-brass-400/14 px-4 py-2">
+                <span className="font-display truncate text-xs font-semibold tracking-wide text-brass-200">
                   {cluster.label}
                 </span>
-                <span className="ml-2 shrink-0 text-[10px] text-stone-500">
+                <span className="ml-2 shrink-0 text-[10px] font-medium text-parchment-400">
                   {cluster.simCount} Sim{cluster.simCount === 1 ? "" : "s"}
                   {cluster.generationCount > 1 ? ` · ${cluster.generationCount} Gen` : ""}
                 </span>
@@ -223,7 +234,7 @@ export function TreeCanvas({
               <div
                 key={gen}
                 style={{ left: 16, top: y + CARD_HEIGHT / 2 - 12 }}
-                className="pointer-events-none absolute rounded-md border border-stone-800 bg-stone-900/80 px-2 py-0.5 text-[11px] font-semibold tracking-wider text-stone-500 uppercase"
+                className="font-display pointer-events-none absolute rounded-full border border-brass-400/25 bg-velvet-900/90 px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-brass-300"
               >
                 Gen {gen + 1}
               </div>
@@ -242,6 +253,7 @@ export function TreeCanvas({
                 selectedSimId !== null &&
                 (item.edge.sourceSimId === selectedSimId ||
                   item.edge.targetSimId === selectedSimId);
+              const isDimmed = selectedSimId !== null && !isHighlighted;
               return (
                 <path
                   key={item.id}
@@ -251,15 +263,17 @@ export function TreeCanvas({
                   strokeWidth={
                     item.kind === "partner"
                       ? isHighlighted
-                        ? 3.5
-                        : 2.5
+                        ? 3.4
+                        : 2.3
                       : isHighlighted
                         ? 2.8
-                        : 1.8
+                        : 1.75
                   }
                   strokeDasharray={meta.dash}
-                  strokeOpacity={isHighlighted ? 1 : 0.65}
+                  strokeOpacity={isHighlighted ? 1 : isDimmed ? 0.28 : 0.62}
                   strokeLinecap="round"
+                  className={isHighlighted && meta.dash ? "animate-edge-flow" : ""}
+                  style={{ transition: "stroke-opacity 180ms ease, stroke-width 180ms ease" }}
                 />
               );
             })}
@@ -270,26 +284,22 @@ export function TreeCanvas({
                 key={arc.id}
                 d={arc.path}
                 fill="none"
-                stroke="#fbbf24"
+                stroke="#e2c58e"
                 strokeWidth={2}
                 strokeDasharray="6 4"
                 strokeOpacity={0.85}
+                className="animate-edge-flow"
               />
             ))}
 
-            {/* Pairing-Group Hubs (visually separates Partner A vs Partner B children) */}
+            {/* Pairing-Group Hubs (velvet & brass jewel pins) */}
             {layout.hubs.map((hub) => {
               const hubColor = hub.partnerEdge
                 ? EDGE_TYPE_META[hub.partnerEdge.type].stroke
-                : "#34d399";
+                : "#33d88e";
               return (
                 <g key={hub.id} transform={`translate(${hub.x}, ${hub.y})`}>
-                  <circle
-                    r={6}
-                    fill="#1c1917"
-                    stroke={hubColor}
-                    strokeWidth={2}
-                  />
+                  <circle r={6.5} fill="#090e0c" stroke={hubColor} strokeWidth={1.8} />
                   <circle r={2.5} fill={hubColor} />
                 </g>
               );
@@ -312,44 +322,47 @@ export function TreeCanvas({
         </div>
       )}
 
-      {/* Floating zoom controls + legend */}
+      {/* Floating glassmorphic zoom controls */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="absolute bottom-4 right-4 flex items-center gap-1 rounded-xl border border-stone-800 bg-stone-900/90 p-1.5 shadow-lg backdrop-blur"
+        className="absolute right-4 bottom-4 flex items-center gap-1 rounded-xl border border-brass-400/22 bg-velvet-900/88 p-1.5 shadow-xl shadow-black/50 backdrop-blur-md"
       >
         <button
           type="button"
           onClick={() => zoomBy(0.85)}
           title="Zoom out"
-          className="rounded-lg p-1.5 text-stone-300 hover:bg-stone-800 hover:text-white"
+          className="rounded-lg p-1.5 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50"
         >
           <Minus className="h-4 w-4" />
         </button>
-        <span className="min-w-[3rem] text-center text-xs font-medium text-stone-300">
+        <span className="min-w-[3.1rem] text-center font-mono text-xs font-medium text-parchment-200">
           {Math.round(transform.scale * 100)}%
         </span>
         <button
           type="button"
           onClick={() => zoomBy(1.18)}
           title="Zoom in"
-          className="rounded-lg p-1.5 text-stone-300 hover:bg-stone-800 hover:text-white"
+          className="rounded-lg p-1.5 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50"
         >
           <Plus className="h-4 w-4" />
         </button>
-        <div className="mx-1 h-4 w-px bg-stone-800" />
+        <div className="mx-1 h-4 w-px bg-brass-400/20" />
         <button
           type="button"
-          onClick={fitToView}
+          onClick={() => fitToView(true)}
           title="Fit tree to view"
-          className="rounded-lg p-1.5 text-stone-300 hover:bg-stone-800 hover:text-white"
+          className="rounded-lg p-1.5 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50"
         >
           <Maximize2 className="h-4 w-4" />
         </button>
         <button
           type="button"
-          onClick={() => setTransform({ x: 40, y: 40, scale: 1 })}
+          onClick={() => {
+            setSmoothCamera(true);
+            setTransform({ x: 40, y: 40, scale: 1 });
+          }}
           title="Reset 100%"
-          className="rounded-lg p-1.5 text-stone-300 hover:bg-stone-800 hover:text-white"
+          className="rounded-lg p-1.5 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50"
         >
           <RotateCcw className="h-4 w-4" />
         </button>
@@ -358,22 +371,22 @@ export function TreeCanvas({
       {/* Compact edge legend */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="pointer-events-none absolute bottom-4 left-4 hidden items-center gap-3 rounded-xl border border-stone-800/80 bg-stone-900/85 px-3 py-1.5 text-[11px] text-stone-400 backdrop-blur md:flex"
+        className="pointer-events-none absolute bottom-4 left-4 hidden items-center gap-3.5 rounded-xl border border-brass-400/20 bg-velvet-900/85 px-3.5 py-2 text-[11px] text-parchment-300 shadow-lg backdrop-blur-md md:flex"
       >
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-0.5 w-3.5 bg-pink-500" /> Spouse
+          <span className="h-0.5 w-3.5 rounded-full bg-pink-400" /> Spouse
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-0.5 w-3.5 border-t-2 border-dashed border-amber-500" /> Affair
+          <span className="h-0.5 w-3.5 border-t-2 border-dashed border-amber-400" /> Affair
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-0.5 w-3.5 bg-emerald-400" /> Bio Parent
+          <span className="h-0.5 w-3.5 rounded-full bg-emerald-400" /> Bio Parent
         </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-0.5 w-3.5 border-t-2 border-dashed border-sky-400" /> Adoptive
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-0.5 w-3.5 border-t-2 border-dashed border-amber-400" /> Rebirth
+          <span className="h-0.5 w-3.5 border-t-2 border-dashed border-brass-300" /> Rebirth
         </span>
       </div>
     </div>

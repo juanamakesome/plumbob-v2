@@ -1,17 +1,20 @@
-// Top workspace header with Saves/ folder watch, re-import, Recap Card, JSON/GEDCOM export, and Companion toggle.
+// Decluttered Heirloom Velvet & Brass workspace header.
+// Groups Export actions (Recap PNG, JSON, GEDCOM) into a clean popover menu.
 
 import {
   ArrowLeft,
   BookOpen,
+  ChevronDown,
   Download,
   FileCode2,
   FolderSync,
   ImageDown,
   RefreshCw,
   ShieldCheck,
-  Sparkles,
 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import type { LineageWorkspace } from "@/model/helpers";
+import { PlumbobMark } from "@/ui/PlumbobMark";
 
 interface HeaderProps {
   workspace: LineageWorkspace;
@@ -52,38 +55,63 @@ export function Header({
   onExportGedcom,
   onToggleCompanion,
 }: HeaderProps) {
+  const [exportOpen, setExportOpen] = useState(false);
+  const exportMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!exportOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (exportMenuRef.current && !exportMenuRef.current.contains(e.target as Node)) {
+        setExportOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExportOpen(false);
+    };
+    window.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [exportOpen]);
+
   return (
-    <header className="flex h-13 shrink-0 items-center justify-between border-b border-stone-800 bg-stone-900/90 px-4">
+    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between border-b border-brass-400/18 bg-velvet-900/92 px-4 backdrop-blur-md">
+      {/* Left: Navigation & Dynasty Title */}
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"
           onClick={onBack}
           title="All saved trees"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-stone-800 bg-stone-950 px-2.5 py-1.5 text-xs font-medium text-stone-300 transition hover:border-stone-600 hover:text-white"
+          className="inline-flex items-center gap-1.5 rounded-lg border border-velvet-700 bg-velvet-950/80 px-2.5 py-1.5 text-xs font-medium text-parchment-300 transition hover:border-brass-400/45 hover:text-parchment-50"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          Trees
+          <span className="hidden sm:inline">Trees</span>
         </button>
 
-        <div className="flex min-w-0 items-center gap-2">
-          <Sparkles className="h-4 w-4 shrink-0 text-emerald-400" />
-          <h1 className="truncate text-sm font-semibold text-stone-100">
+        <div className="h-5 w-px bg-brass-400/18" />
+
+        <div className="flex min-w-0 items-center gap-2.5">
+          <PlumbobMark size="sm" className="shrink-0" />
+          <h1 className="font-display truncate text-base font-semibold tracking-tight text-parchment-50">
             {workspace.profile.name}
           </h1>
-          <span className="hidden rounded-md bg-stone-800 px-2 py-0.5 text-[11px] text-stone-400 sm:inline">
+          <span className="hidden rounded-full border border-brass-400/20 bg-velvet-950/70 px-2.5 py-0.5 text-[11px] font-medium text-parchment-300 md:inline">
             {visibleCount} / {Object.keys(workspace.save.sims).length} Sims · {generationCount} Gen
           </span>
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5">
+      {/* Right: Live Sync, Grouped Export, Companion */}
+      <div className="flex items-center gap-2">
         {storagePersisted && (
           <span
             title="Browser persistent storage granted"
-            className="hidden items-center gap-1 rounded-md border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[11px] text-emerald-300 xl:inline-flex"
+            className="hidden items-center gap-1 rounded-full border border-plumbob-400/20 bg-plumbob-500/10 px-2.5 py-1 text-[11px] text-plumbob-300 xl:inline-flex"
           >
             <ShieldCheck className="h-3 w-3" />
-            Local Saved
+            Saved Locally
           </span>
         )}
 
@@ -93,22 +121,22 @@ export function Header({
           disabled={!folderWatchSupported}
           title={
             !folderWatchSupported
-              ? "Auto-watch requires Chrome, Edge, or Brave. Use Re-import .save anytime."
+              ? "Auto-watch requires Chrome, Edge, or Brave on HTTPS/localhost. Use Re-import .save anytime."
               : watchingFileName
                 ? `Watching ${watchingFileName} (click to stop)`
                 : "Watch your Sims 4 saves/ folder (read-only) to auto-update after every in-game save"
           }
           className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
             watchingFileName
-              ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
+              ? "border-plumbob-400/60 bg-plumbob-500/15 text-plumbob-200 hover:bg-plumbob-500/25"
               : folderWatchSupported
-                ? "border-stone-700 bg-stone-800 text-stone-200 hover:border-emerald-500/60 hover:text-white"
-                : "cursor-not-allowed border-stone-800 bg-stone-900 text-stone-500"
+                ? "border-velvet-700 bg-velvet-850 text-parchment-200 hover:border-plumbob-400/50 hover:text-parchment-50"
+                : "cursor-not-allowed border-velvet-800 bg-velvet-950/60 text-parchment-500"
           }`}
         >
           <span
             className={`h-2 w-2 rounded-full ${
-              watchingFileName ? "animate-pulse bg-emerald-400" : "bg-stone-500"
+              watchingFileName ? "animate-pulse bg-plumbob-400" : "bg-parchment-500"
             }`}
           />
           <FolderSync className="h-3.5 w-3.5" />
@@ -117,8 +145,8 @@ export function Header({
           </span>
         </button>
 
-        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-stone-700 bg-stone-800 px-2.5 py-1.5 text-xs font-medium text-stone-200 transition hover:border-emerald-500/60 hover:text-white">
-          <RefreshCw className={`h-3.5 w-3.5 ${parsing ? "animate-spin text-emerald-400" : ""}`} />
+        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-velvet-700 bg-velvet-850 px-2.5 py-1.5 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/50 hover:text-parchment-50">
+          <RefreshCw className={`h-3.5 w-3.5 ${parsing ? "animate-spin text-plumbob-400" : ""}`} />
           <span className="hidden sm:inline">{parsing ? "Parsing..." : "Re-import"}</span>
           <input
             type="file"
@@ -133,51 +161,105 @@ export function Header({
           />
         </label>
 
-        <button
-          type="button"
-          onClick={onExportRecapCard}
-          disabled={exportingRecap}
-          title="Download shareable 1200×630 Dynasty Recap Card (PNG)"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-stone-700 bg-stone-800/80 px-2.5 py-1.5 text-xs font-medium text-stone-200 transition hover:border-emerald-500/50 hover:text-white"
-        >
-          <ImageDown className="h-3.5 w-3.5" />
-          <span className="hidden md:inline">{exportingRecap ? "Rendering..." : "Recap PNG"}</span>
-        </button>
+        {/* Grouped Export Popover */}
+        <div ref={exportMenuRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setExportOpen((v) => !v)}
+            aria-expanded={exportOpen}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+              exportOpen
+                ? "border-brass-400/55 bg-velvet-800 text-brass-200"
+                : "border-velvet-700 bg-velvet-850 text-parchment-200 hover:border-brass-400/45 hover:text-parchment-50"
+            }`}
+          >
+            <Download className="h-3.5 w-3.5 text-brass-300" />
+            <span className="hidden md:inline">Export</span>
+            <ChevronDown
+              className={`h-3 w-3 text-parchment-400 transition-transform ${
+                exportOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
 
-        <button
-          type="button"
-          onClick={onExportJson}
-          title="Download full Plumbob v2 JSON backup"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-stone-700 bg-stone-800/80 px-2.5 py-1.5 text-xs font-medium text-stone-200 transition hover:border-stone-500 hover:text-white"
-        >
-          <Download className="h-3.5 w-3.5" />
-          <span className="hidden lg:inline">JSON</span>
-        </button>
+          {exportOpen && (
+            <div className="animate-popover-in heirloom-surface absolute right-0 mt-2 w-64 rounded-xl border border-brass-400/25 p-1.5 shadow-2xl">
+              <button
+                type="button"
+                disabled={exportingRecap}
+                onClick={() => {
+                  setExportOpen(false);
+                  onExportRecapCard();
+                }}
+                className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-velvet-800/90 disabled:opacity-50"
+              >
+                <ImageDown className="mt-0.5 h-4 w-4 shrink-0 text-plumbob-400" />
+                <div>
+                  <p className="text-xs font-semibold text-parchment-100">
+                    {exportingRecap ? "Rendering Recap..." : "Dynasty Recap Card (PNG)"}
+                  </p>
+                  <p className="text-[11px] text-parchment-400">
+                    Shareable 1200×630 heirloom summary
+                  </p>
+                </div>
+              </button>
 
-        <button
-          type="button"
-          onClick={onExportGedcom}
-          title="Export standard GEDCOM 5.5.1 (.ged)"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-stone-700 bg-stone-800/80 px-2.5 py-1.5 text-xs font-medium text-stone-200 transition hover:border-stone-500 hover:text-white"
-        >
-          <FileCode2 className="h-3.5 w-3.5" />
-          <span className="hidden xl:inline">GEDCOM</span>
-        </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setExportOpen(false);
+                  onExportJson();
+                }}
+                className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-velvet-800/90"
+              >
+                <Download className="mt-0.5 h-4 w-4 shrink-0 text-brass-300" />
+                <div>
+                  <p className="text-xs font-semibold text-parchment-100">
+                    Full Workspace Backup (JSON)
+                  </p>
+                  <p className="text-[11px] text-parchment-400">
+                    Portraits, notes, locked edges &amp; challenges
+                  </p>
+                </div>
+              </button>
 
+              <button
+                type="button"
+                onClick={() => {
+                  setExportOpen(false);
+                  onExportGedcom();
+                }}
+                className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-velvet-800/90"
+              >
+                <FileCode2 className="mt-0.5 h-4 w-4 shrink-0 text-parchment-300" />
+                <div>
+                  <p className="text-xs font-semibold text-parchment-100">
+                    Genealogy Export (GEDCOM)
+                  </p>
+                  <p className="text-[11px] text-parchment-400">
+                    Standard GEDCOM 5.5.1 (.ged) format
+                  </p>
+                </div>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Companion Toggle */}
         <button
           type="button"
           onClick={onToggleCompanion}
           title="Toggle Second-Monitor Companion (Chronicle, Legacy Challenges, RNG)"
-          className={`relative inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+          className={`relative inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
             companionOpen
-              ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-200"
-              : "border-stone-700 bg-stone-800 text-stone-200 hover:border-emerald-500/50 hover:text-white"
+              ? "border-brass-400/60 bg-brass-500/18 text-brass-200 shadow-inner"
+              : "border-brass-400/25 bg-velvet-850 text-parchment-100 hover:border-brass-400/55 hover:bg-velvet-800"
           }`}
         >
-          <BookOpen className="h-3.5 w-3.5" />
+          <BookOpen className="h-3.5 w-3.5 text-brass-300" />
           <span className="hidden sm:inline">Companion</span>
           {unreadChronicleCount > 0 && (
-            <span className="ml-0.5 rounded-full bg-emerald-500 px-1.5 py-0.2 text-[10px] font-bold text-stone-950">
+            <span className="ml-0.5 rounded-full bg-plumbob-400 px-1.5 py-0.2 text-[10px] font-bold text-velvet-950">
               {unreadChronicleCount}
             </span>
           )}

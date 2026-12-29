@@ -1,7 +1,7 @@
-// Second-Monitor Companion Panel:
+// Second-Monitor Companion Panel (Heirloom Velvet & Brass):
 // 1. Chronicle ("Since You Last Played" auto-diff feed + manual story beats)
 // 2. Legacy Challenge Checklists (10-Gen, Not So Berry, Rags to Riches, Custom)
-// 3. Play-Loop RNG (Trait Roller, Heir Picker, Chaos Prompts)
+// 3. Play-Loop RNG with tactile roll-pop choreography (Trait Roller, Heir Picker, Chaos Prompts)
 
 import { useMemo, useState } from "react";
 import {
@@ -9,8 +9,8 @@ import {
   CheckSquare,
   Crown,
   Dices,
+  Flame,
   Plus,
-  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
@@ -28,6 +28,7 @@ import {
 import type { SaveDiffSummary } from "@/diff/diffSaves";
 import { formatAgeLabel, type LineageWorkspace } from "@/model/helpers";
 import type { ExtractedSim, TimelineEvent } from "@/model/types";
+import { PlumbobMark } from "@/ui/PlumbobMark";
 
 type CompanionTab = "chronicle" | "challenges" | "rng";
 
@@ -52,15 +53,15 @@ interface CompanionPanelProps {
 }
 
 const KIND_STYLE: Record<TimelineEvent["kind"], { label: string; badge: string }> = {
-  birth: { label: "Birth", badge: "bg-emerald-500/20 text-emerald-300 border-emerald-500/30" },
-  death: { label: "Death", badge: "bg-stone-600/30 text-stone-300 border-stone-500/40" },
-  marriage: { label: "Romance", badge: "bg-pink-500/20 text-pink-300 border-pink-500/30" },
-  affair: { label: "Affair", badge: "bg-amber-500/20 text-amber-300 border-amber-500/30" },
-  move: { label: "Move", badge: "bg-sky-500/20 text-sky-300 border-sky-500/30" },
-  occult: { label: "Occult", badge: "bg-violet-500/20 text-violet-300 border-violet-500/30" },
-  culling: { label: "Archived", badge: "bg-amber-500/20 text-amber-200 border-amber-400/40" },
-  milestone: { label: "Milestone", badge: "bg-teal-500/20 text-teal-300 border-teal-500/30" },
-  custom: { label: "Story", badge: "bg-indigo-500/20 text-indigo-300 border-indigo-500/30" },
+  birth: { label: "Birth", badge: "bg-plumbob-500/18 text-plumbob-300 border-plumbob-400/35" },
+  death: { label: "Death", badge: "bg-velvet-700/60 text-parchment-300 border-parchment-500/35" },
+  marriage: { label: "Romance", badge: "bg-pink-500/18 text-pink-200 border-pink-400/35" },
+  affair: { label: "Affair", badge: "bg-brass-500/20 text-brass-200 border-brass-400/40" },
+  move: { label: "Move", badge: "bg-sky-500/18 text-sky-200 border-sky-400/35" },
+  occult: { label: "Occult", badge: "bg-violet-500/20 text-violet-200 border-violet-400/35" },
+  culling: { label: "Archived", badge: "bg-brass-500/20 text-brass-200 border-brass-300/45" },
+  milestone: { label: "Milestone", badge: "bg-teal-500/18 text-teal-200 border-teal-400/35" },
+  custom: { label: "Story", badge: "bg-indigo-500/18 text-indigo-200 border-indigo-400/35" },
 };
 
 export function CompanionPanel({
@@ -103,12 +104,15 @@ export function CompanionPanel({
     return { done, total, pct: total > 0 ? Math.round((done / total) * 100) : 0 };
   }, [ruleset, progress]);
 
-  // RNG state
+  // RNG state + roll sequence counters for tactile pop animations
   const [rolledTraits, setRolledTraits] = useState<TraitDefinition[]>(() =>
     rollRandomTraits(3),
   );
+  const [traitRollSeq, setTraitRollSeq] = useState(0);
   const [pickedHeir, setPickedHeir] = useState<ExtractedSim | null>(null);
+  const [heirRollSeq, setHeirRollSeq] = useState(0);
   const [chaosPrompt, setChaosPrompt] = useState<string | null>(null);
+  const [chaosRollSeq, setChaosRollSeq] = useState(0);
 
   const filteredEvents = useMemo(() => {
     if (kindFilter === "all") return workspace.events;
@@ -124,21 +128,32 @@ export function CompanionPanel({
     setShowAddForm(false);
   };
 
+  const handleRollTraits = () => {
+    setRolledTraits(rollRandomTraits(3));
+    setTraitRollSeq((s) => s + 1);
+  };
+
   const handleRollHeir = () => {
     const sims = Object.values(workspace.save.sims);
     const chosen =
       pickRandomHeir(sims, { householdId: selectedHouseholdId, onlyLiving: true }) ??
       pickRandomHeir(sims, { onlyLiving: true });
     setPickedHeir(chosen);
+    setHeirRollSeq((s) => s + 1);
+  };
+
+  const handleRollChaos = () => {
+    setChaosPrompt(rollChaosPrompt());
+    setChaosRollSeq((s) => s + 1);
   };
 
   return (
-    <aside className="flex w-88 shrink-0 flex-col border-l border-stone-800 bg-stone-900/95">
+    <aside className="animate-drawer-in flex w-88 shrink-0 flex-col border-l border-brass-400/18 bg-velvet-900/95 shadow-2xl shadow-black/40">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-stone-800 px-3.5 py-2.5">
+      <div className="flex items-center justify-between border-b border-brass-400/14 px-3.5 py-2.5">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-emerald-400" />
-          <h2 className="text-xs font-semibold tracking-wide text-stone-100 uppercase">
+          <PlumbobMark size="sm" />
+          <h2 className="font-display text-sm font-semibold tracking-tight text-parchment-50">
             Companion
           </h2>
         </div>
@@ -146,21 +161,21 @@ export function CompanionPanel({
           type="button"
           onClick={onClose}
           title="Close companion panel"
-          className="rounded-md p-1 text-stone-400 transition hover:bg-stone-800 hover:text-stone-100"
+          className="rounded-md p-1 text-parchment-400 transition hover:bg-velvet-800 hover:text-parchment-50"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
       {/* Tabs */}
-      <div className="grid grid-cols-3 border-b border-stone-800 bg-stone-950/60 p-1 text-xs">
+      <div className="grid grid-cols-3 gap-1 border-b border-brass-400/14 bg-velvet-950/70 p-1.5 text-xs">
         <button
           type="button"
           onClick={() => setTab("chronicle")}
-          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition ${
+          className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 font-medium transition ${
             tab === "chronicle"
-              ? "bg-stone-800 text-emerald-300"
-              : "text-stone-400 hover:text-stone-200"
+              ? "border border-brass-400/30 bg-velvet-800 text-plumbob-300 shadow-sm"
+              : "border border-transparent text-parchment-400 hover:text-parchment-100"
           }`}
         >
           <BookOpen className="h-3.5 w-3.5" />
@@ -169,10 +184,10 @@ export function CompanionPanel({
         <button
           type="button"
           onClick={() => setTab("challenges")}
-          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition ${
+          className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 font-medium transition ${
             tab === "challenges"
-              ? "bg-stone-800 text-emerald-300"
-              : "text-stone-400 hover:text-stone-200"
+              ? "border border-brass-400/30 bg-velvet-800 text-plumbob-300 shadow-sm"
+              : "border border-transparent text-parchment-400 hover:text-parchment-100"
           }`}
         >
           <CheckSquare className="h-3.5 w-3.5" />
@@ -181,10 +196,10 @@ export function CompanionPanel({
         <button
           type="button"
           onClick={() => setTab("rng")}
-          className={`flex items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition ${
+          className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 font-medium transition ${
             tab === "rng"
-              ? "bg-stone-800 text-emerald-300"
-              : "text-stone-400 hover:text-stone-200"
+              ? "border border-brass-400/30 bg-velvet-800 text-plumbob-300 shadow-sm"
+              : "border border-transparent text-parchment-400 hover:text-parchment-100"
           }`}
         >
           <Dices className="h-3.5 w-3.5" />
@@ -193,15 +208,15 @@ export function CompanionPanel({
       </div>
 
       {/* Body */}
-      <div className="min-h-0 flex-1 overflow-y-auto p-3.5 space-y-3">
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3.5">
         {tab === "chronicle" && (
           <>
             {lastDiffSummary && lastDiffSummary.total > 0 && (
-              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
-                <div className="font-semibold text-emerald-300">
-                  Since You Last Played ({lastDiffSummary.total} updates)
+              <div className="rounded-xl border border-plumbob-400/35 bg-plumbob-500/10 p-3 text-xs">
+                <div className="font-display text-sm font-semibold text-plumbob-200">
+                  Since You Last Played ({lastDiffSummary.total})
                 </div>
-                <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-emerald-200/90">
+                <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-plumbob-200/90">
                   {lastDiffSummary.births > 0 && <span>+{lastDiffSummary.births} births</span>}
                   {lastDiffSummary.marriages > 0 && (
                     <span>· {lastDiffSummary.marriages} romance</span>
@@ -220,7 +235,7 @@ export function CompanionPanel({
               <select
                 value={kindFilter}
                 onChange={(e) => setKindFilter(e.target.value as TimelineEvent["kind"] | "all")}
-                className="rounded-lg border border-stone-800 bg-stone-950 px-2 py-1 text-xs text-stone-200 focus:border-emerald-500 focus:outline-none"
+                className="rounded-lg border border-velvet-700 bg-velvet-950/90 px-2 py-1 text-xs text-parchment-200 focus:border-plumbob-400 focus:outline-none"
               >
                 <option value="all">All events ({workspace.events.length})</option>
                 <option value="birth">Births</option>
@@ -236,7 +251,7 @@ export function CompanionPanel({
               <button
                 type="button"
                 onClick={() => setShowAddForm((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-lg border border-stone-700 bg-stone-800 px-2.5 py-1 text-xs font-medium text-stone-200 transition hover:border-emerald-500/60 hover:text-white"
+                className="inline-flex items-center gap-1 rounded-lg border border-brass-400/25 bg-velvet-850 px-2.5 py-1 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60 hover:text-parchment-50"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Log Beat
@@ -246,14 +261,14 @@ export function CompanionPanel({
             {showAddForm && (
               <form
                 onSubmit={handleSubmitEvent}
-                className="space-y-2 rounded-xl border border-stone-800 bg-stone-950/90 p-3"
+                className="space-y-2 rounded-xl border border-brass-400/20 bg-velvet-950/90 p-3"
               >
                 <input
                   type="text"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="Headline (e.g. Secret wedding in Sulani)"
-                  className="w-full rounded-lg border border-stone-800 bg-stone-900 px-2.5 py-1.5 text-xs text-stone-100 placeholder-stone-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-velvet-700 bg-velvet-900 px-2.5 py-1.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
                   required
                 />
                 <textarea
@@ -261,13 +276,13 @@ export function CompanionPanel({
                   onChange={(e) => setNewDesc(e.target.value)}
                   rows={2}
                   placeholder="Optional story details..."
-                  className="w-full rounded-lg border border-stone-800 bg-stone-900 px-2.5 py-1.5 text-xs text-stone-100 placeholder-stone-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-velvet-700 bg-velvet-900 px-2.5 py-1.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
                 />
                 <div className="flex items-center justify-between gap-2">
                   <select
                     value={newKind}
                     onChange={(e) => setNewKind(e.target.value as TimelineEvent["kind"])}
-                    className="rounded-lg border border-stone-800 bg-stone-900 px-2 py-1 text-xs text-stone-300"
+                    className="rounded-lg border border-velvet-700 bg-velvet-900 px-2 py-1 text-xs text-parchment-200"
                   >
                     <option value="custom">Story Beat</option>
                     <option value="milestone">Milestone</option>
@@ -278,7 +293,7 @@ export function CompanionPanel({
                   </select>
                   <button
                     type="submit"
-                    className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                    className="rounded-lg bg-plumbob-400 px-3 py-1 text-xs font-semibold text-velvet-950 transition hover:bg-plumbob-300"
                   >
                     Save
                   </button>
@@ -287,11 +302,13 @@ export function CompanionPanel({
             )}
 
             {filteredEvents.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-stone-800 p-5 text-center text-xs text-stone-400">
-                <p className="font-medium text-stone-300">No chronicle entries yet</p>
-                <p className="mt-1 leading-relaxed text-stone-500">
-                  Use <strong className="text-stone-300">Watch Saves/</strong> or{" "}
-                  <strong className="text-stone-300">Re-import .save</strong> after playing to
+              <div className="rounded-xl border border-dashed border-brass-400/22 bg-velvet-950/40 p-5 text-center text-xs text-parchment-400">
+                <p className="font-display text-sm font-semibold text-parchment-200">
+                  No chronicle entries yet
+                </p>
+                <p className="mt-1.5 leading-relaxed text-parchment-400">
+                  Use <strong className="text-parchment-200">Watch Saves/</strong> or{" "}
+                  <strong className="text-parchment-200">Re-import</strong> after playing to
                   auto-log births, deaths, marriages, moves, and EA culling.
                 </p>
               </div>
@@ -302,7 +319,7 @@ export function CompanionPanel({
                   return (
                     <div
                       key={ev.id}
-                      className="group rounded-xl border border-stone-800 bg-stone-950/70 p-3 text-xs"
+                      className="group rounded-xl border border-velvet-700/80 bg-velvet-950/75 p-3 text-xs transition hover:border-brass-400/25"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <span
@@ -314,14 +331,14 @@ export function CompanionPanel({
                           type="button"
                           onClick={() => onDeleteEvent(ev.id)}
                           title="Delete entry"
-                          className="opacity-0 transition group-hover:opacity-100 text-stone-500 hover:text-rose-400"
+                          className="text-parchment-500 opacity-0 transition group-hover:opacity-100 hover:text-rose-300"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <div className="mt-1.5 font-semibold text-stone-100">{ev.title}</div>
+                      <div className="mt-1.5 font-semibold text-parchment-100">{ev.title}</div>
                       {ev.description && (
-                        <p className="mt-1 leading-relaxed text-stone-400">{ev.description}</p>
+                        <p className="mt-1 leading-relaxed text-parchment-400">{ev.description}</p>
                       )}
                       {ev.taggedSimIds.length > 0 && (
                         <div className="mt-2 flex flex-wrap gap-1">
@@ -333,7 +350,7 @@ export function CompanionPanel({
                                 key={sid}
                                 type="button"
                                 onClick={() => onJumpToSim(sid)}
-                                className="rounded-md border border-stone-800 bg-stone-900 px-1.5 py-0.5 text-[11px] text-emerald-300 transition hover:border-emerald-500/50"
+                                className="rounded-md border border-velvet-700 bg-velvet-900 px-1.5 py-0.5 text-[11px] text-plumbob-300 transition hover:border-plumbob-400/50"
                               >
                                 {s.name}
                               </button>
@@ -352,13 +369,13 @@ export function CompanionPanel({
         {tab === "challenges" && (
           <>
             <div className="space-y-1.5">
-              <label className="text-[11px] font-semibold tracking-wider text-stone-400 uppercase">
+              <label className="text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
                 Ruleset
               </label>
               <select
                 value={ruleset.id}
                 onChange={(e) => onSetChallengeRuleset(e.target.value)}
-                className="w-full rounded-lg border border-stone-800 bg-stone-950 px-2.5 py-1.5 text-xs text-stone-100 focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none"
               >
                 {CHALLENGE_RULESETS.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -366,20 +383,20 @@ export function CompanionPanel({
                   </option>
                 ))}
               </select>
-              <p className="text-[11px] text-stone-400">{ruleset.description}</p>
+              <p className="text-[11px] text-parchment-400">{ruleset.description}</p>
             </div>
 
             {/* Progress bar */}
-            <div className="rounded-xl border border-stone-800 bg-stone-950/70 p-3">
+            <div className="rounded-xl border border-brass-400/20 bg-velvet-950/75 p-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-stone-200">Progress</span>
-                <span className="font-semibold text-emerald-400">
+                <span className="font-medium text-parchment-200">Progress</span>
+                <span className="font-semibold text-plumbob-300">
                   {challengeStats.done} / {challengeStats.total} ({challengeStats.pct}%)
                 </span>
               </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-stone-800">
+              <div className="mt-2 h-2 overflow-hidden rounded-full bg-velvet-800">
                 <div
-                  className="h-full rounded-full bg-emerald-500 transition-all"
+                  className="h-full rounded-full bg-gradient-to-r from-plumbob-500 to-brass-300 transition-all duration-300"
                   style={{ width: `${challengeStats.pct}%` }}
                 />
               </div>
@@ -395,15 +412,15 @@ export function CompanionPanel({
                       key={goal.id}
                       className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 text-xs transition ${
                         checked
-                          ? "border-emerald-500/30 bg-emerald-500/5 text-stone-400 line-through"
-                          : "border-stone-800 bg-stone-950/60 text-stone-200 hover:border-stone-700"
+                          ? "border-plumbob-400/28 bg-plumbob-500/8 text-parchment-500 line-through"
+                          : "border-velvet-700/80 bg-velvet-950/65 text-parchment-200 hover:border-brass-400/30"
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={checked}
                         onChange={() => onToggleChallengeGoal(goal.id)}
-                        className="mt-0.5 accent-emerald-500"
+                        className="mt-0.5 accent-plumbob-400"
                       />
                       <span className="leading-snug">{goal.label}</span>
                     </label>
@@ -414,7 +431,7 @@ export function CompanionPanel({
 
             {/* Custom goals */}
             <div className="space-y-2 pt-1">
-              <div className="text-[11px] font-semibold tracking-wider text-stone-400 uppercase">
+              <div className="text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
                 Custom Goals
               </div>
               <form
@@ -431,11 +448,11 @@ export function CompanionPanel({
                   value={customGoalInput}
                   onChange={(e) => setCustomGoalInput(e.target.value)}
                   placeholder="Add a custom dynasty rule..."
-                  className="min-w-0 flex-1 rounded-lg border border-stone-800 bg-stone-950 px-2.5 py-1.5 text-xs text-stone-100 placeholder-stone-500 focus:border-emerald-500 focus:outline-none"
+                  className="min-w-0 flex-1 rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="rounded-lg bg-stone-800 px-2.5 py-1.5 text-xs font-medium text-stone-200 transition hover:bg-emerald-600 hover:text-white"
+                  className="rounded-lg border border-brass-400/25 bg-velvet-850 px-2.5 py-1.5 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60 hover:bg-velvet-800"
                 >
                   <Plus className="h-3.5 w-3.5" />
                 </button>
@@ -444,17 +461,19 @@ export function CompanionPanel({
               {progress.customGoals.map((cg) => (
                 <div
                   key={cg.id}
-                  className="group flex items-start justify-between gap-2 rounded-lg border border-stone-800 bg-stone-950/60 p-2.5 text-xs"
+                  className="group flex items-start justify-between gap-2 rounded-lg border border-velvet-700/80 bg-velvet-950/65 p-2.5 text-xs"
                 >
                   <label className="flex flex-1 cursor-pointer items-start gap-2">
                     <input
                       type="checkbox"
                       checked={cg.completed}
                       onChange={() => onToggleCustomGoal(cg.id)}
-                      className="mt-0.5 accent-emerald-500"
+                      className="mt-0.5 accent-plumbob-400"
                     />
                     <span
-                      className={cg.completed ? "text-stone-500 line-through" : "text-stone-200"}
+                      className={
+                        cg.completed ? "text-parchment-500 line-through" : "text-parchment-200"
+                      }
                     >
                       {cg.label}
                     </span>
@@ -462,7 +481,7 @@ export function CompanionPanel({
                   <button
                     type="button"
                     onClick={() => onDeleteCustomGoal(cg.id)}
-                    className="text-stone-500 opacity-0 transition group-hover:opacity-100 hover:text-rose-400"
+                    className="text-parchment-500 opacity-0 transition group-hover:opacity-100 hover:text-rose-300"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -475,51 +494,61 @@ export function CompanionPanel({
         {tab === "rng" && (
           <div className="space-y-4">
             {/* Trait Roller */}
-            <section className="rounded-xl border border-stone-800 bg-stone-950/70 p-3 space-y-2.5">
+            <section className="space-y-2.5 rounded-xl border border-brass-400/18 bg-velvet-950/75 p-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-stone-100">Trait Roller</h3>
+                <h3 className="font-display text-sm font-semibold text-parchment-50">
+                  Trait Roller
+                </h3>
                 <button
                   type="button"
-                  onClick={() => setRolledTraits(rollRandomTraits(3))}
-                  className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-emerald-500"
+                  onClick={handleRollTraits}
+                  className="inline-flex items-center gap-1 rounded-lg bg-plumbob-400 px-2.5 py-1 text-xs font-semibold text-velvet-950 transition hover:bg-plumbob-300 active:scale-95"
                 >
                   <Dices className="h-3.5 w-3.5" />
                   Roll 3
                 </button>
               </div>
-              <p className="text-[11px] text-stone-400">
+              <p className="text-[11px] text-parchment-400">
                 Automatically avoids conflicting traits (e.g. Good vs. Evil, Neat vs. Slob).
               </p>
               <div className="flex flex-wrap gap-1.5">
-                {rolledTraits.map((t) => (
+                {rolledTraits.map((t, idx) => (
                   <span
-                    key={t.name}
-                    className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-200"
+                    key={`${traitRollSeq}-${t.name}`}
+                    style={{ animationDelay: `${idx * 55}ms` }}
+                    className="animate-roll-pop rounded-lg border border-plumbob-400/35 bg-plumbob-500/12 px-2.5 py-1 text-xs font-medium text-plumbob-200"
                   >
                     {t.name}
-                    <span className="ml-1.5 text-[10px] text-emerald-400/70">{t.category}</span>
+                    <span className="ml-1.5 text-[10px] text-plumbob-300/70">{t.category}</span>
                   </span>
                 ))}
               </div>
             </section>
 
             {/* Heir Picker */}
-            <section className="rounded-xl border border-stone-800 bg-stone-950/70 p-3 space-y-2.5">
+            <section className="space-y-2.5 rounded-xl border border-brass-400/18 bg-velvet-950/75 p-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-stone-100">Heir Picker</h3>
+                <h3 className="font-display text-sm font-semibold text-parchment-50">
+                  Heir Picker
+                </h3>
                 <button
                   type="button"
                   onClick={handleRollHeir}
-                  className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+                  className="inline-flex items-center gap-1 rounded-lg border border-brass-400/45 bg-brass-500/18 px-2.5 py-1 text-xs font-semibold text-brass-200 transition hover:bg-brass-500/28 active:scale-95"
                 >
                   <Crown className="h-3.5 w-3.5" />
                   Pick Heir
                 </button>
               </div>
               {pickedHeir ? (
-                <div className="rounded-lg border border-amber-500/30 bg-stone-900 p-2.5 text-xs">
-                  <div className="font-semibold text-amber-200">{pickedHeir.name}</div>
-                  <div className="mt-0.5 text-[11px] text-stone-400">
+                <div
+                  key={heirRollSeq}
+                  className="animate-roll-pop rounded-lg border border-brass-400/35 bg-velvet-900 p-2.5 text-xs"
+                >
+                  <div className="font-display text-sm font-semibold text-brass-200">
+                    {pickedHeir.name}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-parchment-400">
                     {formatAgeLabel(pickedHeir.age)}
                     {pickedHeir.householdName ? ` · ${pickedHeir.householdName}` : ""}
                   </div>
@@ -527,21 +556,21 @@ export function CompanionPanel({
                     <button
                       type="button"
                       onClick={() => onJumpToSim(pickedHeir.simId)}
-                      className="rounded-md border border-stone-700 bg-stone-800 px-2 py-1 text-[11px] font-medium text-stone-200 hover:border-stone-500"
+                      className="rounded-md border border-velvet-700 bg-velvet-850 px-2 py-1 text-[11px] font-medium text-parchment-200 hover:border-brass-400/45"
                     >
                       Jump to Sim
                     </button>
                     <button
                       type="button"
                       onClick={() => onCrownHeir(pickedHeir.simId)}
-                      className="rounded-md bg-amber-500/20 px-2 py-1 text-[11px] font-medium text-amber-200 hover:bg-amber-500/30"
+                      className="rounded-md bg-brass-500/25 px-2 py-1 text-[11px] font-medium text-brass-200 hover:bg-brass-500/35"
                     >
                       👑 Add Heir Badge
                     </button>
                   </div>
                 </div>
               ) : (
-                <p className="text-[11px] text-stone-400">
+                <p className="text-[11px] text-parchment-400">
                   Randomly chooses a living Sim from{" "}
                   {selectedHouseholdId ? "the selected household" : "your tree"}.
                 </p>
@@ -549,24 +578,29 @@ export function CompanionPanel({
             </section>
 
             {/* Chaos Prompt */}
-            <section className="rounded-xl border border-stone-800 bg-stone-950/70 p-3 space-y-2.5">
+            <section className="space-y-2.5 rounded-xl border border-brass-400/18 bg-velvet-950/75 p-3">
               <div className="flex items-center justify-between">
-                <h3 className="text-xs font-semibold text-stone-100">Story Chaos Prompt</h3>
+                <h3 className="font-display text-sm font-semibold text-parchment-50">
+                  Story Chaos Prompt
+                </h3>
                 <button
                   type="button"
-                  onClick={() => setChaosPrompt(rollChaosPrompt())}
-                  className="inline-flex items-center gap-1 rounded-lg border border-violet-500/40 bg-violet-500/15 px-2.5 py-1 text-xs font-semibold text-violet-200 transition hover:bg-violet-500/25"
+                  onClick={handleRollChaos}
+                  className="inline-flex items-center gap-1 rounded-lg border border-violet-400/40 bg-violet-500/18 px-2.5 py-1 text-xs font-semibold text-violet-200 transition hover:bg-violet-500/28 active:scale-95"
                 >
-                  <Sparkles className="h-3.5 w-3.5" />
+                  <Flame className="h-3.5 w-3.5" />
                   Roll Drama
                 </button>
               </div>
               {chaosPrompt ? (
-                <p className="rounded-lg border border-violet-500/30 bg-violet-500/10 p-2.5 text-xs leading-relaxed text-violet-100">
+                <p
+                  key={chaosRollSeq}
+                  className="animate-roll-pop rounded-lg border border-violet-400/30 bg-violet-500/12 p-2.5 text-xs leading-relaxed text-violet-100"
+                >
                   {chaosPrompt}
                 </p>
               ) : (
-                <p className="text-[11px] text-stone-400">
+                <p className="text-[11px] text-parchment-400">
                   Need a twist for tonight&apos;s play session? Roll a random plot hook.
                 </p>
               )}

@@ -258,7 +258,7 @@ export function App() {
   };
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-stone-950 text-stone-100">
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-velvet-950 text-parchment-100">
       <Header
         workspace={workspace}
         visibleCount={layout.totalVisibleSims}
@@ -305,7 +305,7 @@ export function App() {
           />
 
           {toast && (
-            <div className="pointer-events-none absolute top-3 left-1/2 z-30 -translate-x-1/2 rounded-xl border border-emerald-500/40 bg-stone-900/95 px-4 py-2 text-xs font-medium text-emerald-200 shadow-lg backdrop-blur">
+            <div className="animate-toast-in pointer-events-none absolute top-3.5 left-1/2 z-30 -translate-x-1/2 rounded-full border border-brass-400/35 bg-velvet-900/95 px-4 py-2 text-xs font-medium text-plumbob-200 shadow-xl shadow-black/50 backdrop-blur-md">
               {toast}
             </div>
           )}
