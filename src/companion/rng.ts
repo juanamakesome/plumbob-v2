@@ -68,7 +68,7 @@ export const CHAOS_PROMPTS: string[] = [
   "Secret Affair: Your heir develops a hidden romance with a townie or rival family member.",
   "Sudden Move: Pack up and relocate the active household to a completely different world.",
   "Career Pivot: Quit the current job today and pursue a totally unrelated aspiration.",
-  "Mystery Inheritance: Buy a lavish upgrade—or lose half the household funds to a bad investment.",
+  "Mystery Inheritance: Buy a lavish upgrade, or lose half the household funds to a bad investment.",
   "Occult Awakening: Seek out a Vampire, Spellcaster, Werewolf, or Mermaid and embrace the occult.",
   "Feud Ignited: Pick a neighbor or cousin and make them a sworn enemy this week.",
   "Surprise Adoption: Welcome an adopted child (or stray pet) into the household.",

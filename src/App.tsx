@@ -123,7 +123,7 @@ export function App() {
           );
           setCompanionOpen(true);
         } else {
-          showToast(`Synced ${file.name} — no new family changes detected.`);
+          showToast(`Synced ${file.name}. No new family changes.`);
         }
       }
     } catch (err) {
@@ -153,7 +153,7 @@ export function App() {
     if (handle) {
       watchHandleRef.current = handle;
       setWatchingFileName(handle.targetFileName);
-      showToast(`Watching ${handle.targetFileName} in "${handle.folderName}" — save in-game to auto-sync!`);
+      showToast(`Watching ${handle.targetFileName} in "${handle.folderName}". Save in-game to auto-sync.`);
     }
   };
 

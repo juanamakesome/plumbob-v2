@@ -501,7 +501,7 @@ export function createDemoWorkspace(): LineageWorkspace {
     collapsedSimIds: [],
     notes: {
       demo_elara: "Founder of the Ravencroft line. Reborn as her own granddaughter Lyra via Life & Death.",
-      demo_old_ancestor: "Culled by EA's save cleanup in Gen 2 — preserved here in Plumbob Lineage.",
+      demo_old_ancestor: "Culled by EA's save cleanup in Gen 2, preserved here in Plumbob Lineage.",
       demo_vesper: "Born from Rowan's secret affair with Morgyn Ember in Glimmerbrook.",
     },
   };
