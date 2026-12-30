@@ -504,11 +504,6 @@ export function createDemoWorkspace(): LineageWorkspace {
       demo_old_ancestor: "Culled by EA's save cleanup in Gen 2, preserved here in Plumbob Lineage.",
       demo_vesper: "Born from Rowan's secret affair with Morgyn Ember in Glimmerbrook.",
     },
-    portraits: {
-      demo_elara: "/demo-portraits/elara.jpg",
-      demo_caleb: "/demo-portraits/caleb.jpg",
-      demo_rowan: "/demo-portraits/rowan.jpg",
-      demo_nalani: "/demo-portraits/nalani.jpg",
-    },
+    portraits: {},
   };
 }

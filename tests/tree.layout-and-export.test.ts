@@ -46,6 +46,35 @@ describe("Pairing-group layout engine", () => {
     expect(layout.rebirthArcs[0]?.toSimId).toBe("demo_lyra");
   });
 
+  it("filters to each played household's members when householdId is selected", () => {
+    const demo = createDemoWorkspace();
+
+    const ravencroft = computeTreeLayout(demo.save, demo.edges, {
+      ...BASE_FILTERS,
+      householdId: "hh_ravencroft",
+    });
+    expect(ravencroft.nodes.map((n) => n.simId).sort()).toEqual([
+      "demo_caleb",
+      "demo_elara",
+      "demo_kaia",
+      "demo_lyra",
+      "demo_nalani",
+      "demo_rowan",
+    ]);
+
+    const sages = computeTreeLayout(demo.save, demo.edges, {
+      ...BASE_FILTERS,
+      householdId: "hh_sages",
+    });
+    expect(sages.nodes.map((n) => n.simId).sort()).toEqual(["demo_morgyn", "demo_vesper"]);
+
+    const silas = computeTreeLayout(demo.save, demo.edges, {
+      ...BASE_FILTERS,
+      householdId: "hh_silas",
+    });
+    expect(silas.nodes.map((n) => n.simId).sort()).toEqual(["demo_milo", "demo_silas"]);
+  });
+
   it("filters out MCCC autonomous branches when toggled", () => {
     const demo = createDemoWorkspace();
     const layout = computeTreeLayout(demo.save, demo.edges, {

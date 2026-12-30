@@ -232,8 +232,13 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
   openSavedWorkspace: async (id) => {
     const ws = await loadWorkspaceFromDb(id);
     if (!ws) return;
+    // Strip legacy /demo-portraits/* paths if present in older IndexedDB snapshots
+    const cleanedPortraits = Object.fromEntries(
+      Object.entries(ws.portraits ?? {}).filter(([, url]) => !url.startsWith("/demo-portraits/")),
+    );
+    const cleanedWs: LineageWorkspace = { ...ws, portraits: cleanedPortraits };
     set({
-      workspace: ws,
+      workspace: cleanedWs,
       selectedSimId: null,
       focusSimId: null,
       searchQuery: "",
@@ -242,7 +247,9 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
       filters: {
         ...DEFAULT_FILTERS,
         familyGroupIndex:
-          ws.save.familyGroups.length === 0 || ws.save.familyGroups.length >= 4 ? "all" : 0,
+          cleanedWs.save.familyGroups.length === 0 || cleanedWs.save.familyGroups.length >= 4
+            ? "all"
+            : 0,
       },
     });
   },

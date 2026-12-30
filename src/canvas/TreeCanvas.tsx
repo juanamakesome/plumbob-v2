@@ -81,10 +81,16 @@ export function TreeCanvas({
     [layout.height, layout.nodes.length, layout.width],
   );
 
+  const visibleSimIdsKey = useMemo(
+    () => layout.nodes.map((n) => n.simId).join(","),
+    [layout.nodes],
+  );
+
   // Fit on initial mount / major layout changes (instant to avoid jarring load sweep)
   useEffect(() => {
+    setActiveHub(null);
     fitToView(false);
-  }, [fitToView]);
+  }, [fitToView, visibleSimIdsKey]);
 
   const centerOnSim = useCallback(
     (simId: string) => {

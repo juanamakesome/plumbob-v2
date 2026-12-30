@@ -13,6 +13,7 @@ import {
   History,
   ImageDown,
   Lock,
+  RefreshCw,
   ShieldCheck,
   Sparkles,
   Trash2,
@@ -116,27 +117,21 @@ const STEPS = [
   },
 ] as const;
 
-const SHOWCASE_SIMS = [
+const PREVIEW_HIGHLIGHTS = [
   {
-    name: "Elara Ravencroft",
-    meta: "Gen I · Spellcaster · Reborn",
-    badge: "Founder",
-    img: "/demo-portraits/elara.jpg",
-    tilt: "-rotate-2",
+    label: "Pairing Hubs",
+    detail: "Spouses & affairs split cleanly",
+    dot: "bg-amber-400",
   },
   {
-    name: "Caleb Vatore",
-    meta: "Gen I · Vampire · Spouse",
-    badge: "Forgotten Hollow",
-    img: "/demo-portraits/caleb.jpg",
-    tilt: "rotate-2",
+    label: "Soul Rebirth",
+    detail: "Life & Death arcs linked",
+    dot: "bg-brass-300",
   },
   {
-    name: "Rowan Ravencroft",
-    meta: "Gen II · Legacy Heir",
-    badge: "Reaper · Lvl 7",
-    img: "/demo-portraits/rowan.jpg",
-    tilt: "-rotate-1",
+    label: "Ctrl+V Portraits",
+    detail: "Paste your own screenshots",
+    dot: "bg-plumbob-400",
   },
 ] as const;
 
@@ -331,83 +326,235 @@ export function LandingView({
           </div>
         </div>
 
-        {/* Right column: Curated Heirloom Scrapbook Visual Plate */}
+        {/* Right column: Interactive UI Lineage Canvas Preview (no AI artwork) */}
         <div className="lg:col-span-6">
           <div className="scrapbook-plate archival-dot-grid relative overflow-hidden rounded-3xl border border-brass-400/28 p-5 sm:p-6">
             <BrassPhotoCorners />
 
-            {/* Subtle archival header bar */}
+            {/* Archival header bar */}
             <div className="mb-4 flex items-center justify-between border-b border-brass-400/15 pb-3">
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-plumbob-400" />
                 <span className="font-mono text-[10px] tracking-widest text-brass-300 uppercase">
-                  Folio 01 · Ravencroft-Vatore Legacy
+                  Live Canvas Preview · Ravencroft-Vatore
                 </span>
               </div>
-              <span className="rounded-full border border-brass-400/25 bg-velvet-950/80 px-2.5 py-0.5 font-mono text-[10px] text-parchment-300">
-                3 Generations
-              </span>
+              <button
+                type="button"
+                onClick={onLoadDemo}
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-plumbob-400/45 bg-velvet-950/85 px-2.5 py-1 text-[11px] font-semibold text-plumbob-200 transition hover:bg-plumbob-500/20"
+              >
+                Open Demo
+                <ArrowRight className="h-3 w-3" />
+              </button>
             </div>
 
-            {/* Hero album artwork backdrop */}
-            <div className="relative overflow-hidden rounded-2xl border border-brass-400/25 bg-velvet-950">
-              <img
-                src="/media/hero-album.jpg"
-                alt="Heirloom velvet and brass family chronicle album"
-                className="h-52 w-full object-cover opacity-80 sm:h-60"
-              />
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-velvet-950 via-velvet-950/35 to-transparent" />
+            {/* Miniature authentic tree canvas */}
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={onLoadDemo}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  onLoadDemo();
+                }
+              }}
+              aria-label="Open interactive Ravencroft-Vatore demo family tree"
+              className="group relative cursor-pointer overflow-hidden rounded-2xl border border-brass-400/22 bg-velvet-950/95 p-4 transition hover:border-plumbob-400/45"
+              style={{
+                backgroundImage:
+                  "radial-gradient(rgba(204, 168, 104, 0.14) 1px, transparent 1px), radial-gradient(65% 55% at 50% 0%, rgba(51, 216, 142, 0.06) 0%, transparent 75%)",
+                backgroundSize: "20px 20px, 100% 100%",
+              }}
+            >
+              {/* SVG connector layer matching the real TreeCanvas */}
+              <svg
+                viewBox="0 0 480 288"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 h-full w-full"
+              >
+                {/* Gen I Spouse: Elara <-> Caleb */}
+                <line x1="176" y1="42" x2="296" y2="42" stroke="#f472b6" strokeWidth="2.2" strokeOpacity="0.85" />
+                {/* Hub 1 (Elara + Caleb -> Rowan) */}
+                <path d="M 116 70 C 116 92, 236 92, 236 102" fill="none" stroke="#34d399" strokeWidth="1.8" strokeOpacity="0.7" />
+                <path d="M 356 70 C 356 92, 236 92, 236 102" fill="none" stroke="#34d399" strokeWidth="1.8" strokeOpacity="0.7" />
+                <path d="M 236 102 C 236 114, 168 114, 168 124" fill="none" stroke="#34d399" strokeWidth="1.8" strokeOpacity="0.75" />
+                <circle cx="236" cy="102" r="5" fill="#0d0b10" stroke="#f472b6" strokeWidth="1.8" />
+                <circle cx="236" cy="102" r="2" fill="#f472b6" />
 
-              {/* Archival caption overlaid cleanly on bottom-left */}
-              <div className="absolute right-4 bottom-3 left-4 flex items-end justify-between gap-3">
-                <div>
-                  <p className="font-mono text-[10px] tracking-wider text-brass-300 uppercase">
-                    Ravenwood · Glimmerbrook · Sulani
-                  </p>
-                  <p className="font-display text-lg font-semibold text-parchment-50">
-                    The Ravencroft Scrapbook
-                  </p>
+                {/* Gen II Spouse: Nalani <-> Rowan */}
+                <line x1="110" y1="152" x2="146" y2="152" stroke="#f472b6" strokeWidth="2.2" strokeOpacity="0.85" />
+                {/* Gen II Affair: Rowan - - Morgyn */}
+                <line
+                  x1="264"
+                  y1="152"
+                  x2="334"
+                  y2="152"
+                  stroke="#fbbf24"
+                  strokeWidth="2.2"
+                  strokeDasharray="5 4"
+                  strokeOpacity="0.9"
+                />
+
+                {/* Hub 2 (Nalani + Rowan -> Lyra) */}
+                <path d="M 74 178 C 74 198, 128 198, 128 206" fill="none" stroke="#34d399" strokeWidth="1.8" strokeOpacity="0.7" />
+                <path d="M 192 178 C 192 198, 128 198, 128 206" fill="none" stroke="#34d399" strokeWidth="1.8" strokeOpacity="0.7" />
+                <path d="M 128 206 C 128 216, 128 218, 128 228" fill="none" stroke="#34d399" strokeWidth="1.8" strokeOpacity="0.75" />
+                <circle cx="128" cy="206" r="5" fill="#0d0b10" stroke="#f472b6" strokeWidth="1.8" />
+                <circle cx="128" cy="206" r="2" fill="#f472b6" />
+
+                {/* Hub 3 (Rowan + Morgyn affair -> Vesper) */}
+                <path d="M 226 178 C 226 198, 300 198, 300 206" fill="none" stroke="#34d399" strokeWidth="1.8" strokeOpacity="0.7" />
+                <path d="M 388 178 C 388 198, 300 198, 300 206" fill="none" stroke="#34d399" strokeWidth="1.8" strokeOpacity="0.7" />
+                <path d="M 300 206 C 300 216, 356 218, 356 228" fill="none" stroke="#34d399" strokeWidth="1.8" strokeOpacity="0.75" />
+                <circle cx="300" cy="206" r="5" fill="#0d0b10" stroke="#fbbf24" strokeWidth="1.8" />
+                <circle cx="300" cy="206" r="2" fill="#fbbf24" />
+
+                {/* Life & Death Soul Rebirth Arc: Elara -> Lyra */}
+                <path
+                  d="M 52 46 C 10 110, 10 204, 64 252"
+                  fill="none"
+                  stroke="#e2c58e"
+                  strokeWidth="1.9"
+                  strokeDasharray="5 4"
+                  strokeOpacity="0.85"
+                />
+              </svg>
+
+              {/* Gen I Row */}
+              <div className="relative z-10 grid grid-cols-2 gap-6 px-3 sm:gap-10 sm:px-6">
+                <div className="heirloom-surface flex items-center gap-2 rounded-xl border border-brass-400/55 px-2.5 py-2 shadow-md">
+                  <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-brass-400/60 bg-velvet-800 font-display text-[11px] font-bold text-brass-200">
+                    ER
+                    <span className="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full border border-velvet-950 bg-parchment-400" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-display truncate text-xs font-semibold text-parchment-50">
+                      Elara Ravencroft
+                    </p>
+                    <p className="truncate text-[10px] text-purple-300">Spellcaster · Founder</p>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={onLoadDemo}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-plumbob-400/50 bg-velvet-950/85 px-3 py-1.5 text-[11px] font-semibold text-plumbob-200 backdrop-blur-sm transition hover:bg-plumbob-500/20"
-                >
-                  Open Demo
-                  <ArrowRight className="h-3 w-3" />
-                </button>
+
+                <div className="heirloom-surface flex items-center gap-2 rounded-xl border border-rose-400/40 px-2.5 py-2 shadow-md">
+                  <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-rose-400/45 bg-rose-500/15 font-display text-[11px] font-bold text-rose-200">
+                    CV
+                    <span className="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full border border-velvet-950 bg-plumbob-400" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-display truncate text-xs font-semibold text-parchment-50">
+                      Caleb Vatore
+                    </p>
+                    <p className="truncate text-[10px] text-rose-300">Vampire · Spouse</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Gen II Row */}
+              <div className="relative z-10 mt-10 grid grid-cols-3 gap-2.5 sm:gap-3">
+                <div className="heirloom-surface flex items-center gap-2 rounded-xl border border-cyan-400/40 px-2 py-2 shadow-md">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-cyan-400/45 bg-cyan-500/15 font-display text-[10px] font-bold text-cyan-200">
+                    NM
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-display truncate text-[11px] font-semibold text-parchment-50">
+                      Nalani
+                    </p>
+                    <p className="truncate text-[9px] text-cyan-300">Mermaid</p>
+                  </div>
+                </div>
+
+                <div className="heirloom-surface flex items-center gap-2 rounded-xl border border-plumbob-400/70 px-2 py-2 shadow-lg shadow-plumbob-500/15 ring-1 ring-plumbob-400/25">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-brass-400/65 bg-velvet-800 font-display text-[10px] font-bold text-brass-200">
+                    RR
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-display truncate text-[11px] font-semibold text-parchment-50">
+                      Rowan
+                    </p>
+                    <p className="truncate text-[9px] text-plumbob-300">Legacy Heir</p>
+                  </div>
+                </div>
+
+                <div className="heirloom-surface flex items-center gap-2 rounded-xl border border-amber-400/45 px-2 py-2 shadow-md">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-purple-400/45 bg-purple-500/15 font-display text-[10px] font-bold text-purple-200">
+                    ME
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-display truncate text-[11px] font-semibold text-parchment-50">
+                      Morgyn
+                    </p>
+                    <p className="truncate text-[9px] text-amber-300">Secret Affair</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Gen III Row */}
+              <div className="relative z-10 mt-10 grid grid-cols-2 gap-6 px-4 sm:gap-10 sm:px-8">
+                <div className="heirloom-surface flex items-center gap-2 rounded-xl border border-brass-400/45 px-2.5 py-2 shadow-md">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-purple-400/45 bg-purple-500/15 font-display text-[10px] font-bold text-purple-200">
+                    LR
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-display truncate text-[11px] font-semibold text-parchment-50">
+                      Lyra Ravencroft
+                    </p>
+                    <p className="inline-flex items-center gap-1 truncate text-[9px] text-brass-300">
+                      <RefreshCw className="h-2.5 w-2.5 shrink-0" />
+                      Reborn from Elara
+                    </p>
+                  </div>
+                </div>
+
+                <div className="heirloom-surface flex items-center gap-2 rounded-xl border border-purple-400/40 px-2.5 py-2 shadow-md">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-purple-400/45 bg-purple-500/15 font-display text-[10px] font-bold text-purple-200">
+                    VE
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-display truncate text-[11px] font-semibold text-parchment-50">
+                      Vesper Ember
+                    </p>
+                    <p className="truncate text-[9px] text-parchment-400">Separate Hub</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Mini canvas legend */}
+              <div className="relative z-10 mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-brass-400/12 pt-2.5 text-[10px] text-parchment-400">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-0.5 w-3 rounded-full bg-pink-400" /> Spouse
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-0.5 w-3 border-t-2 border-dashed border-amber-400" /> Affair
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <span className="h-0.5 w-3 border-t-2 border-dashed border-brass-300" /> Rebirth
+                  </span>
+                </div>
+                <span className="font-mono text-[10px] text-plumbob-300 transition group-hover:translate-x-0.5">
+                  Click to explore →
+                </span>
               </div>
             </div>
 
-            {/* Pinned polaroid portrait strip */}
-            <div className="mt-5 grid grid-cols-3 gap-3">
-              {SHOWCASE_SIMS.map((sim) => (
-                <button
-                  key={sim.name}
-                  type="button"
-                  onClick={onLoadDemo}
-                  className={`group relative rounded-xl border border-brass-400/25 bg-velvet-900/95 p-2 text-left shadow-lg transition duration-200 hover:z-10 hover:rotate-0 hover:border-plumbob-400/60 hover:-translate-y-1 ${sim.tilt}`}
+            {/* Three compact feature callouts below the live preview */}
+            <div className="mt-4 grid grid-cols-3 gap-2.5">
+              {PREVIEW_HIGHLIGHTS.map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-xl border border-brass-400/18 bg-velvet-900/80 px-2.5 py-2"
                 >
-                  {/* Vellum archival tape accent */}
-                  <span
-                    aria-hidden="true"
-                    className="vellum-tape pointer-events-none absolute -top-1.5 left-1/2 h-3 w-10 -translate-x-1/2 rounded-[2px]"
-                  />
-                  <div className="aspect-square overflow-hidden rounded-lg border border-brass-400/20 bg-velvet-950">
-                    <img
-                      src={sim.img}
-                      alt={sim.name}
-                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                    />
+                  <div className="flex items-center gap-1.5">
+                    <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${item.dot}`} />
+                    <p className="font-display truncate text-[11px] font-semibold text-parchment-100">
+                      {item.label}
+                    </p>
                   </div>
-                  <p className="font-display mt-2 truncate text-xs font-semibold text-parchment-50">
-                    {sim.name}
-                  </p>
-                  <p className="truncate text-[10px] text-parchment-400">{sim.meta}</p>
-                  <span className="mt-1.5 inline-block rounded border border-brass-400/25 bg-brass-500/10 px-1.5 py-0.5 font-mono text-[9px] text-brass-200">
-                    {sim.badge}
-                  </span>
-                </button>
+                  <p className="mt-0.5 truncate text-[10px] text-parchment-400">{item.detail}</p>
+                </div>
               ))}
             </div>
           </div>

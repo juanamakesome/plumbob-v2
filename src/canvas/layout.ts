@@ -612,12 +612,6 @@ export function computeTreeLayout(
   if (filters.householdId && save.households[filters.householdId]) {
     const hhMembers = save.households[filters.householdId]!.members.filter((m) => Boolean(save.sims[m]));
     candidateIds = new Set(hhMembers);
-    // Include any family groups that contain members of this household
-    for (const fg of save.familyGroups) {
-      if (fg.some((id) => candidateIds.has(id))) {
-        for (const id of fg) candidateIds.add(id);
-      }
-    }
   } else if (
     filters.familyGroupIndex !== "all" &&
     save.familyGroups[filters.familyGroupIndex]
