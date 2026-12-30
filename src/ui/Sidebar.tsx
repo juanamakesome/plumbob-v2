@@ -124,8 +124,8 @@ export function Sidebar({
           )}
         </div>
 
-        {/* Family Group Selector */}
-        {familyGroupLabels.length > 0 && (
+        {/* Family Group Selector (only shown when save has 2+ distinct dynasties) */}
+        {familyGroupLabels.length > 1 && (
           <div className="mt-2.5">
             <label className="flex items-center gap-1.5 text-[11px] font-medium text-parchment-400">
               <Users className="h-3 w-3 text-brass-400/80" />
@@ -134,19 +134,25 @@ export function Sidebar({
             <select
               value={
                 filters.householdId
-                  ? "all"
+                  ? "__household__"
                   : filters.familyGroupIndex === "all"
                     ? "all"
                     : String(filters.familyGroupIndex)
               }
-              onChange={(e) =>
+              onChange={(e) => {
+                if (e.target.value === "__household__") return;
                 onFiltersChange({
                   householdId: null,
                   familyGroupIndex: e.target.value === "all" ? "all" : Number(e.target.value),
-                })
-              }
+                });
+              }}
               className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1.5 text-xs text-parchment-100 transition focus:border-plumbob-400 focus:outline-none"
             >
+              {filters.householdId && (
+                <option value="__household__" disabled>
+                  Filtered by Played Household
+                </option>
+              )}
               <option value="all">All Dynasties &amp; Households ({allSims.length})</option>
               {familyGroupLabels.map((fg) => (
                 <option key={fg.idx} value={String(fg.idx)}>
