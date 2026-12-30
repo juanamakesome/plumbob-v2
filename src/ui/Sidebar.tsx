@@ -1,10 +1,19 @@
 // Quick-Jump sidebar with family group selector, MCCC/NPC/Spoiler filters,
 // focus indicator, and instant Sim search in Heirloom Velvet & Brass.
 
-import { EyeOff, Filter, Focus, Home, Search, Users, X } from "lucide-react";
-import { useMemo } from "react";
-import { formatAgeLabel, SIM_STATUS_META, type LineageWorkspace } from "@/model/helpers";
+import { EyeOff, Filter, Focus, Home, Search, UserPlus, Users, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import {
+  AGE_STAGE_OPTIONS,
+  formatAgeLabel,
+  OCCULT_STYLE,
+  SIM_STATUS_META,
+  type CreateSimInput,
+  type LineageWorkspace,
+} from "@/model/helpers";
 import type { TreeFiltersState } from "@/model/store";
+
+const OCCULT_KEYS = Object.keys(OCCULT_STYLE);
 
 interface SidebarProps {
   workspace: LineageWorkspace;
@@ -12,10 +21,12 @@ interface SidebarProps {
   focusSimId: string | null;
   searchQuery: string;
   filters: TreeFiltersState;
+  readOnly?: boolean;
   onSearchChange: (q: string) => void;
   onFiltersChange: (patch: Partial<TreeFiltersState>) => void;
   onClearFocus: () => void;
   onJumpToSim: (simId: string) => void;
+  onAddSim?: (input: CreateSimInput) => void;
   onCloseMobile?: () => void;
 }
 
@@ -25,12 +36,32 @@ export function Sidebar({
   focusSimId,
   searchQuery,
   filters,
+  readOnly = false,
   onSearchChange,
   onFiltersChange,
   onClearFocus,
   onJumpToSim,
+  onAddSim,
   onCloseMobile,
 }: SidebarProps) {
+  const [addingSim, setAddingSim] = useState(false);
+  const [newSimName, setNewSimName] = useState("");
+  const [newSimAge, setNewSimAge] = useState<number>(16);
+  const [newSimOccult, setNewSimOccult] = useState<string>("");
+
+  const handleCreateSim = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newSimName.trim() || !onAddSim) return;
+    onAddSim({
+      name: newSimName.trim(),
+      age: newSimAge,
+      occult: newSimOccult || null,
+    });
+    setNewSimName("");
+    setNewSimAge(16);
+    setNewSimOccult("");
+    setAddingSim(false);
+  };
   const allSims = useMemo(() => Object.values(workspace.save.sims), [workspace.save.sims]);
 
   const familyGroupLabels = useMemo(() => {
@@ -267,9 +298,80 @@ export function Sidebar({
 
       {/* Quick-Jump Sim List */}
       <div className="flex-1 overflow-y-auto p-2">
-        <p className="px-2 pb-1.5 text-[10px] font-semibold tracking-[0.12em] text-parchment-500 uppercase">
-          Sims ({matchingSims.length})
-        </p>
+        <div className="flex items-center justify-between px-2 pb-1.5">
+          <p className="text-[10px] font-semibold tracking-[0.12em] text-parchment-500 uppercase">
+            Sims ({matchingSims.length})
+          </p>
+          {!readOnly && onAddSim && (
+            <button
+              type="button"
+              onClick={() => setAddingSim((v) => !v)}
+              className="inline-flex items-center gap-1 rounded-md border border-brass-400/30 bg-velvet-850 px-2 py-0.5 text-[10px] font-semibold text-plumbob-300 transition hover:border-plumbob-400/60 hover:text-plumbob-200"
+            >
+              <UserPlus className="h-3 w-3" />
+              Add Sim
+            </button>
+          )}
+        </div>
+
+        {addingSim && !readOnly && onAddSim && (
+          <form
+            onSubmit={handleCreateSim}
+            className="mb-2 space-y-2 rounded-xl border border-plumbob-400/35 bg-velvet-950/95 p-2.5 text-xs"
+          >
+            <input
+              type="text"
+              autoFocus
+              value={newSimName}
+              onChange={(e) => setNewSimName(e.target.value)}
+              placeholder="Sim full name (e.g. Bella Goth)"
+              className="w-full rounded-lg border border-velvet-700 bg-velvet-900 px-2 py-1.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
+            />
+            <div className="grid grid-cols-2 gap-1.5">
+              <select
+                value={newSimAge}
+                onChange={(e) => setNewSimAge(Number(e.target.value))}
+                aria-label="Life stage"
+                className="rounded-lg border border-velvet-700 bg-velvet-900 px-1.5 py-1 text-[11px] text-parchment-200 focus:border-plumbob-400 focus:outline-none"
+              >
+                {AGE_STAGE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={newSimOccult}
+                onChange={(e) => setNewSimOccult(e.target.value)}
+                aria-label="Occult"
+                className="rounded-lg border border-velvet-700 bg-velvet-900 px-1.5 py-1 text-[11px] text-parchment-200 focus:border-plumbob-400 focus:outline-none"
+              >
+                <option value="">Human</option>
+                {OCCULT_KEYS.map((occ) => (
+                  <option key={occ} value={occ}>
+                    {OCCULT_STYLE[occ]!.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex justify-end gap-1.5">
+              <button
+                type="button"
+                onClick={() => setAddingSim(false)}
+                className="rounded-lg px-2 py-1 text-[11px] text-parchment-400 hover:text-parchment-100"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!newSimName.trim()}
+                className="rounded-lg bg-plumbob-400 px-2.5 py-1 text-[11px] font-semibold text-velvet-950 transition hover:bg-plumbob-300 disabled:opacity-40"
+              >
+                Add
+              </button>
+            </div>
+          </form>
+        )}
         <div className="space-y-0.5">
           {matchingSims.map((sim) => {
             const selected = sim.simId === selectedSimId;

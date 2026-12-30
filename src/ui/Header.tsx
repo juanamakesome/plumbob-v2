@@ -10,6 +10,7 @@ import {
   FileCode2,
   FolderSync,
   ImageDown,
+  Pencil,
   RefreshCw,
   ShieldCheck,
   SlidersHorizontal,
@@ -32,6 +33,7 @@ interface HeaderProps {
   exportingRecap: boolean;
   readOnlyShare?: boolean;
   onBack: () => void;
+  onRenameWorkspace?: (name: string) => void;
   onToggleFolderWatch: () => void;
   onReimportSave: (file: File) => void;
   onExportRecapCard: () => void;
@@ -55,6 +57,7 @@ export function Header({
   exportingRecap,
   readOnlyShare = false,
   onBack,
+  onRenameWorkspace,
   onToggleFolderWatch,
   onReimportSave,
   onExportRecapCard,
@@ -65,7 +68,24 @@ export function Header({
   onToggleMobileSidebar,
 }: HeaderProps) {
   const [exportOpen, setExportOpen] = useState(false);
+  const [editingTitle, setEditingTitle] = useState(false);
+  const [titleDraft, setTitleDraft] = useState(workspace.profile.name);
   const exportMenuRef = useRef<HTMLDivElement | null>(null);
+  const isManualWorkspace = workspace.profile.saveSlotId === "MANUAL";
+
+  useEffect(() => {
+    setTitleDraft(workspace.profile.name);
+  }, [workspace.profile.name]);
+
+  const commitTitle = () => {
+    setEditingTitle(false);
+    const trimmed = titleDraft.trim();
+    if (trimmed && trimmed !== workspace.profile.name) {
+      onRenameWorkspace?.(trimmed);
+    } else {
+      setTitleDraft(workspace.profile.name);
+    }
+  };
 
   useEffect(() => {
     if (!exportOpen) return;
@@ -115,9 +135,41 @@ export function Header({
 
         <div className="flex min-w-0 items-center gap-2.5">
           <PlumbobMark size="sm" className="shrink-0" />
-          <h1 className="font-display truncate text-base font-semibold tracking-tight text-parchment-50">
-            {workspace.profile.name}
-          </h1>
+          {!readOnlyShare && onRenameWorkspace && editingTitle ? (
+            <input
+              type="text"
+              autoFocus
+              value={titleDraft}
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={commitTitle}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") commitTitle();
+                if (e.key === "Escape") {
+                  setTitleDraft(workspace.profile.name);
+                  setEditingTitle(false);
+                }
+              }}
+              maxLength={120}
+              aria-label="Tree name"
+              className="font-display w-44 rounded-md border border-plumbob-400 bg-velvet-950 px-2 py-0.5 text-base font-semibold tracking-tight text-parchment-50 focus:outline-none sm:w-64"
+            />
+          ) : !readOnlyShare && onRenameWorkspace ? (
+            <button
+              type="button"
+              onClick={() => setEditingTitle(true)}
+              title="Click to rename tree"
+              className="group inline-flex min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-left transition hover:bg-velvet-850"
+            >
+              <h1 className="font-display truncate text-base font-semibold tracking-tight text-parchment-50">
+                {workspace.profile.name}
+              </h1>
+              <Pencil className="h-3 w-3 shrink-0 text-parchment-500 opacity-0 transition group-hover:opacity-100" />
+            </button>
+          ) : (
+            <h1 className="font-display truncate text-base font-semibold tracking-tight text-parchment-50">
+              {workspace.profile.name}
+            </h1>
+          )}
           <span className="hidden rounded-full border border-brass-400/20 bg-velvet-950/70 px-2.5 py-0.5 text-[11px] font-medium text-parchment-300 md:inline">
             {visibleCount} / {Object.keys(workspace.save.sims).length} Sims · {generationCount} Gen
           </span>
@@ -138,51 +190,55 @@ export function Header({
 
         {!readOnlyShare && (
           <>
-            <button
-              type="button"
-              onClick={onToggleFolderWatch}
-              disabled={!folderWatchSupported}
-              title={
-                !folderWatchSupported
-                  ? "Auto-watch requires Chrome, Edge, or Brave on HTTPS/localhost. Use Re-import .save anytime."
-                  : watchingFileName
-                    ? `Watching ${watchingFileName} (click to stop)`
-                    : "Watch your Sims 4 saves/ folder (read-only) to auto-update after every in-game save"
-              }
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-                watchingFileName
-                  ? "border-plumbob-400/60 bg-plumbob-500/15 text-plumbob-200 hover:bg-plumbob-500/25"
-                  : folderWatchSupported
-                    ? "border-velvet-700 bg-velvet-850 text-parchment-200 hover:border-plumbob-400/50 hover:text-parchment-50"
-                    : "cursor-not-allowed border-velvet-800 bg-velvet-950/60 text-parchment-500"
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  watchingFileName ? "animate-pulse bg-plumbob-400" : "bg-parchment-500"
-                }`}
-              />
-              <FolderSync className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">
-                {watchingFileName ? `Watching ${watchingFileName}` : "Watch Saves/"}
-              </span>
-            </button>
+            {!isManualWorkspace && (
+              <>
+                <button
+                  type="button"
+                  onClick={onToggleFolderWatch}
+                  disabled={!folderWatchSupported}
+                  title={
+                    !folderWatchSupported
+                      ? "Auto-watch requires Chrome, Edge, or Brave on HTTPS/localhost. Use Re-import .save anytime."
+                      : watchingFileName
+                        ? `Watching ${watchingFileName} (click to stop)`
+                        : "Watch your Sims 4 saves/ folder (read-only) to auto-update after every in-game save"
+                  }
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                    watchingFileName
+                      ? "border-plumbob-400/60 bg-plumbob-500/15 text-plumbob-200 hover:bg-plumbob-500/25"
+                      : folderWatchSupported
+                        ? "border-velvet-700 bg-velvet-850 text-parchment-200 hover:border-plumbob-400/50 hover:text-parchment-50"
+                        : "cursor-not-allowed border-velvet-800 bg-velvet-950/60 text-parchment-500"
+                  }`}
+                >
+                  <span
+                    className={`h-2 w-2 rounded-full ${
+                      watchingFileName ? "animate-pulse bg-plumbob-400" : "bg-parchment-500"
+                    }`}
+                  />
+                  <FolderSync className="h-3.5 w-3.5" />
+                  <span className="hidden lg:inline">
+                    {watchingFileName ? `Watching ${watchingFileName}` : "Watch Saves/"}
+                  </span>
+                </button>
 
-            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-velvet-700 bg-velvet-850 px-2.5 py-1.5 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/50 hover:text-parchment-50">
-              <RefreshCw className={`h-3.5 w-3.5 ${parsing ? "animate-spin text-plumbob-400" : ""}`} />
-              <span className="hidden sm:inline">{parsing ? "Parsing..." : "Re-import"}</span>
-              <input
-                type="file"
-                accept=".save"
-                disabled={parsing}
-                className="hidden"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) onReimportSave(file);
-                  e.target.value = "";
-                }}
-              />
-            </label>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-velvet-700 bg-velvet-850 px-2.5 py-1.5 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/50 hover:text-parchment-50">
+                  <RefreshCw className={`h-3.5 w-3.5 ${parsing ? "animate-spin text-plumbob-400" : ""}`} />
+                  <span className="hidden sm:inline">{parsing ? "Parsing..." : "Re-import"}</span>
+                  <input
+                    type="file"
+                    accept=".save"
+                    disabled={parsing}
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) onReimportSave(file);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </>
+            )}
 
             <button
               type="button"

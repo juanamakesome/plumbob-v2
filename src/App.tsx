@@ -98,6 +98,8 @@ export function App() {
     init,
     loadExtractedSave,
     loadDemo,
+    createBlankWorkspace,
+    renameWorkspace,
     openSavedWorkspace,
     importWorkspace,
     deleteSavedWorkspace,
@@ -107,6 +109,9 @@ export function App() {
     setSearchQuery,
     setFilters,
     toggleCollapseSim,
+    addSim,
+    addRelativeSim,
+    deleteSim,
     updateSim,
     updateSimNote,
     setSimPortrait,
@@ -364,6 +369,14 @@ export function App() {
       });
     };
 
+    const handleCreateBlankTree = () => {
+      if (pathname !== "/") {
+        window.history.pushState({}, "", "/");
+        setPathname("/");
+      }
+      void createBlankWorkspace();
+    };
+
     let pageContent: React.ReactNode;
     if (pathname === "/") {
       pageContent = (
@@ -374,6 +387,7 @@ export function App() {
           onSelectSaveFile={(file) => void handleParseSaveFile(file)}
           onImportJsonFile={(file) => void handleImportJsonFile(file)}
           onLoadDemo={handleOpenDemo}
+          onCreateBlankTree={handleCreateBlankTree}
           onOpenSaved={(id) => void openSavedWorkspace(id)}
           onDeleteSaved={(id) => void deleteSavedWorkspace(id)}
           onNavigate={handleNavigate}
@@ -511,6 +525,7 @@ export function App() {
         exportingRecap={exportingRecap}
         readOnlyShare={isReadOnlyShare}
         onBack={handleCloseActive}
+        onRenameWorkspace={isReadOnlyShare ? undefined : renameWorkspace}
         onToggleFolderWatch={() => void handleToggleFolderWatch()}
         onReimportSave={(file) => void handleParseSaveFile(file)}
         onExportRecapCard={() => void handleExportRecapCard()}
@@ -562,10 +577,19 @@ export function App() {
             focusSimId={focusSimId}
             searchQuery={searchQuery}
             filters={filters}
+            readOnly={isReadOnlyShare}
             onSearchChange={setSearchQuery}
             onFiltersChange={setFilters}
             onClearFocus={() => setFocusSim(null)}
             onJumpToSim={handleJumpToSim}
+            onAddSim={
+              isReadOnlyShare
+                ? undefined
+                : (input) => {
+                    const id = addSim(input);
+                    if (id) handleJumpToSim(id);
+                  }
+            }
             onCloseMobile={() => setMobileSidebarOpen(false)}
           />
         </div>
@@ -575,11 +599,36 @@ export function App() {
             layout={layout}
             allEdges={activeWorkspace.edges}
             portraits={activeWorkspace.portraits ?? {}}
+            totalSimCount={Object.keys(activeWorkspace.save.sims).length}
+            readOnly={isReadOnlyShare}
             selectedSimId={selectedSimId}
             jumpToSimId={jumpTarget}
             onSelectSim={selectSim}
             onToggleCollapse={isReadOnlyShare ? () => {} : toggleCollapseSim}
             onFocusSim={setFocusSim}
+            onAddFounder={
+              isReadOnlyShare
+                ? undefined
+                : (input) => {
+                    const id = addSim(input);
+                    if (id) handleJumpToSim(id);
+                  }
+            }
+            onAddChildToHub={
+              isReadOnlyShare
+                ? undefined
+                : (parentIds, name) => {
+                    const anchor = parentIds[0];
+                    if (!anchor) return;
+                    const id = addRelativeSim({
+                      anchorSimId: anchor,
+                      relation: "child",
+                      name,
+                      parentSimIds: parentIds,
+                    });
+                    if (id) handleJumpToSim(id);
+                  }
+            }
           />
 
           {toast && (
@@ -616,6 +665,7 @@ export function App() {
                 workspace={activeWorkspace}
                 sim={selectedSim}
                 isFocused={focusSimId === selectedSim.simId}
+                readOnly={isReadOnlyShare}
                 onClose={() => selectSim(null)}
                 onFocus={setFocusSim}
                 onJumpToSim={handleJumpToSim}
@@ -623,6 +673,23 @@ export function App() {
                 onUpdateNote={isReadOnlyShare ? () => {} : updateSimNote}
                 onSetPortrait={isReadOnlyShare ? () => {} : setSimPortrait}
                 onSetRebirthNext={isReadOnlyShare ? () => {} : setRebirthNext}
+                onAddRelative={
+                  isReadOnlyShare
+                    ? undefined
+                    : (input) => {
+                        const id = addRelativeSim(input);
+                        if (id) handleJumpToSim(id);
+                      }
+                }
+                onDeleteSim={
+                  isReadOnlyShare
+                    ? undefined
+                    : (simId) => {
+                        const name = activeWorkspace.save.sims[simId]?.name ?? "Sim";
+                        deleteSim(simId);
+                        showToast(`Removed ${name} from tree.`);
+                      }
+                }
                 onAddEdge={isReadOnlyShare ? () => {} : addEdge}
                 onUpdateEdge={isReadOnlyShare ? () => {} : updateEdge}
                 onDeleteEdge={isReadOnlyShare ? () => {} : deleteEdge}

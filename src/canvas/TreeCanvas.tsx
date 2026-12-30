@@ -1,22 +1,34 @@
 // Interactive pan/zoom lineage canvas with Pairing-Group Hubs,
 // smooth camera glide on jumps/fits, animated edge highlights, and Heirloom Velvet atmosphere.
 
-import { Maximize2, Minus, MousePointerClick, Plus, RotateCcw, X } from "lucide-react";
+import { Maximize2, Minus, MousePointerClick, Plus, RotateCcw, Sparkles, UserPlus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CARD_HEIGHT, type LayoutHub, type LayoutResult } from "@/canvas/layout";
 import { SimCard } from "@/canvas/SimCard";
-import { EDGE_TYPE_META, isParentEdgeType } from "@/model/helpers";
+import {
+  AGE_STAGE_OPTIONS,
+  EDGE_TYPE_META,
+  isParentEdgeType,
+  OCCULT_STYLE,
+  type CreateSimInput,
+} from "@/model/helpers";
 import type { RelationshipEdge } from "@/model/types";
+
+const OCCULT_KEYS = Object.keys(OCCULT_STYLE);
 
 interface TreeCanvasProps {
   layout: LayoutResult;
   allEdges: RelationshipEdge[];
   portraits: Record<string, string>;
+  totalSimCount: number;
+  readOnly?: boolean;
   selectedSimId: string | null;
   jumpToSimId: { id: string; seq: number } | null;
   onSelectSim: (simId: string | null) => void;
   onToggleCollapse: (simId: string) => void;
   onFocusSim: (simId: string | null) => void;
+  onAddFounder?: (input: CreateSimInput) => void;
+  onAddChildToHub?: (parentIds: string[], name: string) => void;
 }
 
 const MIN_SCALE = 0.25;
@@ -26,11 +38,15 @@ export function TreeCanvas({
   layout,
   allEdges,
   portraits,
+  totalSimCount,
+  readOnly = false,
   selectedSimId,
   jumpToSimId,
   onSelectSim,
   onToggleCollapse,
   onFocusSim,
+  onAddFounder,
+  onAddChildToHub,
 }: TreeCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [transform, setTransform] = useState({ x: 40, y: 40, scale: 0.9 });
@@ -55,6 +71,11 @@ export function TreeCanvas({
   } | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [activeHub, setActiveHub] = useState<LayoutHub | null>(null);
+  const [hubChildName, setHubChildName] = useState("");
+  const [addingHubChild, setAddingHubChild] = useState(false);
+  const [founderName, setFounderName] = useState("");
+  const [founderAge, setFounderAge] = useState<number>(16);
+  const [founderOccult, setFounderOccult] = useState<string>("");
   const [hintDismissed, setHintDismissed] = useState(false);
 
   const simsWithChildren = useMemo(() => {
@@ -89,6 +110,8 @@ export function TreeCanvas({
   // Fit on initial mount / major layout changes (instant to avoid jarring load sweep)
   useEffect(() => {
     setActiveHub(null);
+    setAddingHubChild(false);
+    setHubChildName("");
     fitToView(false);
   }, [fitToView, visibleSimIdsKey]);
 
@@ -330,9 +353,106 @@ export function TreeCanvas({
       }}
     >
       {layout.nodes.length === 0 ? (
-        <div className="flex h-full items-center justify-center text-sm text-parchment-400">
-          No Sims match the current filters.
-        </div>
+        totalSimCount === 0 && !readOnly && onAddFounder ? (
+          <div
+            data-canvas-interactive="true"
+            onClick={(e) => e.stopPropagation()}
+            className="flex h-full items-center justify-center p-4"
+          >
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!founderName.trim()) return;
+                onAddFounder({
+                  name: founderName.trim(),
+                  age: founderAge,
+                  occult: founderOccult || null,
+                  lineageBadges: ["legacy_heir"],
+                });
+                setFounderName("");
+                setFounderAge(16);
+                setFounderOccult("");
+              }}
+              className="scrapbook-plate w-full max-w-md rounded-2xl border border-brass-400/30 p-6 shadow-2xl shadow-black/60"
+            >
+              <div className="inline-flex items-center gap-1.5 rounded-full border border-plumbob-400/30 bg-plumbob-500/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-plumbob-300 uppercase">
+                <Sparkles className="h-3 w-3" />
+                Blank Canvas
+              </div>
+              <h2 className="font-display mt-3 text-xl font-semibold text-parchment-50">
+                Add your Founder Sim
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-parchment-400">
+                Name your first Sim to place them on the canvas. From their card you can add
+                partners, children, parents, portraits, traits, and lore.
+              </p>
+
+              <div className="mt-4 space-y-3">
+                <div>
+                  <label className="block text-[11px] font-medium text-parchment-300">
+                    Sim Name
+                  </label>
+                  <input
+                    type="text"
+                    autoFocus
+                    value={founderName}
+                    onChange={(e) => setFounderName(e.target.value)}
+                    placeholder="e.g. Bella Goth, Mortimer Goth..."
+                    className="mt-1 w-full rounded-xl border border-velvet-700 bg-velvet-950/90 px-3 py-2 text-sm text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-[11px] font-medium text-parchment-300">
+                      Life Stage
+                    </label>
+                    <select
+                      value={founderAge}
+                      onChange={(e) => setFounderAge(Number(e.target.value))}
+                      className="mt-1 w-full rounded-xl border border-velvet-700 bg-velvet-950/90 px-2.5 py-2 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none"
+                    >
+                      {AGE_STAGE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-parchment-300">
+                      Occult
+                    </label>
+                    <select
+                      value={founderOccult}
+                      onChange={(e) => setFounderOccult(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-velvet-700 bg-velvet-950/90 px-2.5 py-2 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none"
+                    >
+                      <option value="">Human</option>
+                      {OCCULT_KEYS.map((occ) => (
+                        <option key={occ} value={occ}>
+                          {OCCULT_STYLE[occ]!.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={!founderName.trim()}
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-plumbob-400 px-4 py-2.5 text-sm font-semibold text-velvet-950 shadow-lg shadow-plumbob-500/20 transition hover:bg-plumbob-300 disabled:opacity-40"
+              >
+                <UserPlus className="h-4 w-4" />
+                Add Founder Sim
+              </button>
+            </form>
+          </div>
+        ) : (
+          <div className="flex h-full items-center justify-center text-sm text-parchment-400">
+            No Sims match the current filters.
+          </div>
+        )
       ) : (
         <div
           style={{
@@ -532,6 +652,60 @@ export function TreeCanvas({
                   {activeHub.childIds.length} child
                   {activeHub.childIds.length === 1 ? "" : "ren"} in this pairing branch
                 </p>
+              )}
+              {!readOnly && onAddChildToHub && (
+                <div className="mt-2 border-t border-brass-400/12 pt-2">
+                  {addingHubChild ? (
+                    <form
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        if (!hubChildName.trim()) return;
+                        onAddChildToHub(activeHub.parentIds, hubChildName.trim());
+                        setHubChildName("");
+                        setAddingHubChild(false);
+                        setActiveHub(null);
+                      }}
+                      className="space-y-1.5"
+                    >
+                      <input
+                        type="text"
+                        autoFocus
+                        value={hubChildName}
+                        onChange={(e) => setHubChildName(e.target.value)}
+                        placeholder="Child's name..."
+                        className="w-full rounded-lg border border-velvet-700 bg-velvet-950 px-2 py-1 text-[11px] text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
+                      />
+                      <div className="flex justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAddingHubChild(false);
+                            setHubChildName("");
+                          }}
+                          className="rounded px-2 py-0.5 text-[10px] text-parchment-400 hover:text-parchment-100"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={!hubChildName.trim()}
+                          className="rounded bg-plumbob-400 px-2 py-0.5 text-[10px] font-semibold text-velvet-950 hover:bg-plumbob-300 disabled:opacity-40"
+                        >
+                          Add
+                        </button>
+                      </div>
+                    </form>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setAddingHubChild(true)}
+                      className="flex w-full items-center justify-center gap-1 rounded-lg border border-plumbob-400/35 bg-plumbob-500/10 px-2 py-1 text-[11px] font-semibold text-plumbob-200 transition hover:bg-plumbob-500/20"
+                    >
+                      <Plus className="h-3 w-3" />
+                      Add Child to Pairing
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           )}

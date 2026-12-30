@@ -1,10 +1,12 @@
 // Domain display helpers and canonical workspace container types.
 
 import type { ChallengeProgress } from "@/companion/challenges";
+import { createDefaultChallengeProgress } from "@/companion/challenges";
 import type {
   BranchSource,
   EdgeVisibility,
   ExtractedSave,
+  ExtractedSim,
   LineageBadge,
   RelationshipEdge,
   RelationshipEdgeType,
@@ -203,6 +205,112 @@ export function isParentEdgeType(type: RelationshipEdgeType): boolean {
 
 export function isPartnerEdgeType(type: RelationshipEdgeType): boolean {
   return EDGE_TYPE_META[type].category === "partner";
+}
+
+export const AGE_STAGE_OPTIONS: ReadonlyArray<{ value: number; label: string }> = [
+  { value: 1, label: "Baby" },
+  { value: 128, label: "Infant" },
+  { value: 2, label: "Toddler" },
+  { value: 4, label: "Child" },
+  { value: 8, label: "Teen" },
+  { value: 16, label: "Young Adult" },
+  { value: 32, label: "Adult" },
+  { value: 64, label: "Elder" },
+];
+
+export interface CreateSimInput {
+  name: string;
+  age?: number | null;
+  gender?: number | null;
+  occult?: string | null;
+  worldName?: string | null;
+  householdId?: string | null;
+  householdName?: string | null;
+  status?: SimStatus;
+  branchSource?: BranchSource;
+  lineageBadges?: LineageBadge[];
+}
+
+export function createManualSim(input: CreateSimInput): ExtractedSim {
+  const trimmed = input.name.trim() || "Unnamed Sim";
+  const parts = trimmed.split(/\s+/);
+  const firstName = parts[0] ?? trimmed;
+  const lastName = parts.slice(1).join(" ");
+  const simId = `manual:${Date.now().toString(36)}:${Math.random().toString(36).slice(2, 7)}`;
+
+  return {
+    simId,
+    firstName,
+    lastName,
+    name: trimmed,
+    age: input.age !== undefined ? input.age : 16,
+    gender: input.gender !== undefined ? input.gender : GENDER_FEMALE,
+    householdId: input.householdId ?? null,
+    householdName: input.householdName ?? null,
+    householdClassification: "active",
+    worldId: null,
+    worldName: input.worldName ?? null,
+    genealogy: [],
+    relationships: [],
+    traits: [],
+    skills: [],
+    career: null,
+    aspiration: null,
+    death: null,
+    occult: input.occult ?? null,
+    species: null,
+    status: input.status ?? "active",
+    branchSource: input.branchSource ?? "played_household",
+    lineageBadges: input.lineageBadges ?? [],
+    rebirthPrevSimId: null,
+    rebirthNextSimId: null,
+    customTraits: [],
+  };
+}
+
+export function createBlankWorkspaceData(name?: string): LineageWorkspace {
+  const now = new Date().toISOString();
+  const title = name?.trim() || "Untitled Dynasty";
+  const id = `manual-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+
+  return {
+    version: 2,
+    profile: {
+      id,
+      saveSlotId: "MANUAL",
+      name: title,
+      modLoadoutTags: [],
+      challengeRulesetId: "legacy-10-gen",
+      createdAt: now,
+      updatedAt: now,
+    },
+    save: {
+      saveFile: "Manual Tree",
+      saveSlotId: "MANUAL",
+      slotName: title,
+      timestamp: now,
+      simCount: 0,
+      totalSimCount: 0,
+      householdCount: 0,
+      playedHouseholdCount: 0,
+      neighborhoodCount: 0,
+      zoneCount: 0,
+      simsWithGenealogy: 0,
+      totalRelations: 0,
+      familyGroupCount: 0,
+      filtered: false,
+      sims: {},
+      households: {},
+      familyGroups: [],
+      worlds: {},
+    },
+    edges: [],
+    events: [],
+    collapsedSimIds: [],
+    notes: {},
+    portraits: {},
+    challengeProgress: createDefaultChallengeProgress("legacy-10-gen"),
+  };
 }
 
 export function makePairingGroupId(parentIds: string[]): string {

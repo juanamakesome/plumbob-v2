@@ -2,18 +2,27 @@
 // Supports archival status, bloodline badges, Life & Death rebirth linking,
 // MCCC branch tagging, edge locking, custom edges, custom traits, portraits, and lore notes.
 
-import { Camera, Focus, Lock, Plus, RefreshCw, Trash2, Unlock, X } from "lucide-react";
+import { Baby, Camera, Focus, Heart, Lock, Plus, RefreshCw, Trash2, Unlock, Users, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { SIMS4_TRAIT_POOL } from "@/companion/rng";
+import aspirationsData from "@/data/aspirations.json";
+import careersData from "@/data/careers.json";
+import worldsData from "@/data/worlds.json";
 import {
+  AGE_STAGE_OPTIONS,
   BRANCH_SOURCE_META,
   EDGE_TYPE_META,
   EDGE_VISIBILITY_LABELS,
   formatAgeLabel,
   formatGenderLabel,
+  isParentEdgeType,
+  isPartnerEdgeType,
   LINEAGE_BADGE_META,
+  OCCULT_STYLE,
   SIM_STATUS_META,
   type LineageWorkspace,
 } from "@/model/helpers";
+import type { AddRelativeInput } from "@/model/store";
 import type {
   BranchSource,
   EdgeVisibility,
@@ -23,12 +32,49 @@ import type {
   RelationshipEdgeType,
   SimStatus,
 } from "@/model/types";
+import { GENDER_FEMALE, GENDER_MALE } from "@/parser/constants";
 import { PortraitCropperModal } from "@/ui/PortraitCropperModal";
+
+const WORLD_NAMES: string[] = Array.from(
+  new Set(
+    Object.entries(worldsData)
+      .filter(([k, v]) => !k.startsWith("_") && typeof v === "string" && v !== "Unknown World")
+      .map(([, v]) => v as string),
+  ),
+).sort();
+
+const CAREER_NAMES: string[] = Array.from(
+  new Set(
+    Object.entries(careersData)
+      .filter(([k, v]) => !k.startsWith("_") && typeof v === "object" && v !== null && "name" in v)
+      .map(([, v]) => (v as { name: string }).name),
+  ),
+).sort();
+
+const ASPIRATION_NAMES: string[] = Array.from(
+  new Set(
+    Object.entries(aspirationsData)
+      .filter(([k, v]) => !k.startsWith("_") && typeof v === "object" && v !== null && "name" in v)
+      .map(([, v]) => (v as { name: string }).name),
+  ),
+).sort();
+
+const TRAIT_SUGGESTIONS: string[] = SIMS4_TRAIT_POOL.map((t) => t.name).sort();
+const OCCULT_KEYS = Object.keys(OCCULT_STYLE);
+const PARTNER_EDGE_TYPES: RelationshipEdgeType[] = ["spouse", "partner", "ex_partner", "affair"];
+const PARENT_EDGE_TYPES: RelationshipEdgeType[] = [
+  "biological_parent",
+  "adoptive_parent",
+  "step_parent",
+  "surrogate",
+  "alien_abduction",
+];
 
 interface SimDrawerProps {
   workspace: LineageWorkspace;
   sim: ExtractedSim;
   isFocused: boolean;
+  readOnly?: boolean;
   onClose: () => void;
   onFocus: (simId: string | null) => void;
   onJumpToSim: (simId: string) => void;
@@ -36,6 +82,8 @@ interface SimDrawerProps {
   onUpdateNote: (simId: string, note: string) => void;
   onSetPortrait: (simId: string, dataUrl: string | null) => void;
   onSetRebirthNext: (simId: string, nextSimId: string | null) => void;
+  onAddRelative?: (input: AddRelativeInput) => void;
+  onDeleteSim?: (simId: string) => void;
   onAddEdge: (input: {
     sourceSimId: string;
     targetSimId: string;
@@ -55,6 +103,7 @@ export function SimDrawer({
   workspace,
   sim,
   isFocused,
+  readOnly = false,
   onClose,
   onFocus,
   onJumpToSim,
@@ -62,6 +111,8 @@ export function SimDrawer({
   onUpdateNote,
   onSetPortrait,
   onSetRebirthNext,
+  onAddRelative,
+  onDeleteSim,
   onAddEdge,
   onUpdateEdge,
   onDeleteEdge,
@@ -72,6 +123,22 @@ export function SimDrawer({
   const [edgeType, setEdgeType] = useState<RelationshipEdgeType>("partner");
   const [cropperOpen, setCropperOpen] = useState(false);
   const [pastedBlob, setPastedBlob] = useState<Blob | null>(null);
+  const [quickRel, setQuickRel] = useState<"partner" | "child" | "parent" | null>(null);
+  const [relName, setRelName] = useState("");
+  const [relEdgeType, setRelEdgeType] = useState<RelationshipEdgeType>("spouse");
+  const [relCoParentId, setRelCoParentId] = useState<string>("");
+  const [relAge, setRelAge] = useState<number>(16);
+  const [relOccult, setRelOccult] = useState<string>("");
+  const [relLinkSpouses, setRelLinkSpouses] = useState(true);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  // Reset inline forms when switching selected Sim
+  useEffect(() => {
+    setQuickRel(null);
+    setRelName("");
+    setConfirmDelete(false);
+    setAddingEdge(false);
+  }, [sim.simId]);
 
   const portraitUrl = workspace.portraits?.[sim.simId] ?? null;
   const initials = `${sim.firstName.slice(0, 1)}${sim.lastName.slice(0, 1)}`.toUpperCase() || "?";
@@ -115,6 +182,66 @@ export function SimDrawer({
       ),
     [sim.simId, workspace.edges],
   );
+
+  const partnerSims = useMemo(() => {
+    const ids = new Set<string>();
+    for (const e of simEdges) {
+      if (!isPartnerEdgeType(e.type)) continue;
+      const otherId = e.sourceSimId === sim.simId ? e.targetSimId : e.sourceSimId;
+      if (workspace.save.sims[otherId]) ids.add(otherId);
+    }
+    return Array.from(ids).map((id) => workspace.save.sims[id]!);
+  }, [sim.simId, simEdges, workspace.save.sims]);
+
+  const existingParentCount = useMemo(
+    () =>
+      simEdges.filter((e) => e.targetSimId === sim.simId && isParentEdgeType(e.type)).length,
+    [sim.simId, simEdges],
+  );
+
+  const openQuickRelative = (kind: "partner" | "child" | "parent") => {
+    if (quickRel === kind) {
+      setQuickRel(null);
+      return;
+    }
+    setQuickRel(kind);
+    setRelName("");
+    setRelOccult("");
+    if (kind === "partner") {
+      setRelEdgeType("spouse");
+      setRelAge(sim.age ?? 16);
+    } else if (kind === "child") {
+      setRelEdgeType("biological_parent");
+      setRelAge(4);
+      setRelCoParentId(partnerSims[0]?.simId ?? "");
+    } else {
+      setRelEdgeType("biological_parent");
+      setRelAge(sim.age === 64 ? 64 : 32);
+      setRelLinkSpouses(true);
+    }
+  };
+
+  const handleSubmitQuickRelative = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickRel || !relName.trim() || !onAddRelative) return;
+    onAddRelative({
+      anchorSimId: sim.simId,
+      relation: quickRel,
+      name: relName.trim(),
+      edgeType: relEdgeType,
+      age: relAge,
+      occult: relOccult || null,
+      parentSimIds:
+        quickRel === "child"
+          ? relCoParentId
+            ? [sim.simId, relCoParentId]
+            : [sim.simId]
+          : undefined,
+      linkParentsAsSpouses: quickRel === "parent" ? relLinkSpouses : undefined,
+    });
+    setQuickRel(null);
+    setRelName("");
+  };
 
   const toggleBadge = (badge: LineageBadge) => {
     const exists = sim.lineageBadges.includes(badge);
@@ -210,16 +337,254 @@ export function SimDrawer({
         </div>
       </div>
 
+      {/* Quick-Add Relatives Bar */}
+      {!readOnly && onAddRelative && (
+        <div className="border-b border-brass-400/14 bg-velvet-950/55 px-4 py-2.5">
+          <div className="grid grid-cols-3 gap-1.5">
+            <button
+              type="button"
+              onClick={() => openQuickRelative("partner")}
+              className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                quickRel === "partner"
+                  ? "border-pink-400/60 bg-pink-500/15 text-pink-200"
+                  : "border-velvet-700 bg-velvet-900 text-parchment-200 hover:border-pink-400/50 hover:text-pink-200"
+              }`}
+            >
+              <Heart className="h-3 w-3" />+ Partner
+            </button>
+            <button
+              type="button"
+              onClick={() => openQuickRelative("child")}
+              className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                quickRel === "child"
+                  ? "border-plumbob-400/60 bg-plumbob-500/15 text-plumbob-200"
+                  : "border-velvet-700 bg-velvet-900 text-parchment-200 hover:border-plumbob-400/50 hover:text-plumbob-200"
+              }`}
+            >
+              <Baby className="h-3 w-3" />+ Child
+            </button>
+            <button
+              type="button"
+              onClick={() => openQuickRelative("parent")}
+              className={`inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition ${
+                quickRel === "parent"
+                  ? "border-brass-400/60 bg-brass-500/15 text-brass-200"
+                  : "border-velvet-700 bg-velvet-900 text-parchment-200 hover:border-brass-400/50 hover:text-brass-200"
+              }`}
+            >
+              <Users className="h-3 w-3" />+ Parent
+            </button>
+          </div>
+
+          {quickRel && (
+            <form
+              onSubmit={handleSubmitQuickRelative}
+              className="mt-2.5 space-y-2 rounded-xl border border-plumbob-400/35 bg-velvet-950 p-2.5 text-xs"
+            >
+              <input
+                type="text"
+                autoFocus
+                value={relName}
+                onChange={(e) => setRelName(e.target.value)}
+                placeholder={
+                  quickRel === "partner"
+                    ? "Partner's full name..."
+                    : quickRel === "child"
+                      ? `Child's name${sim.lastName ? ` (e.g. Alex ${sim.lastName})` : "..."}`
+                      : `Parent's name${sim.lastName ? ` (e.g. Morgan ${sim.lastName})` : "..."}`
+                }
+                className="w-full rounded-lg border border-velvet-700 bg-velvet-900 px-2.5 py-1.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
+              />
+
+              <div className="grid grid-cols-2 gap-1.5">
+                <select
+                  value={relEdgeType}
+                  onChange={(e) => setRelEdgeType(e.target.value as RelationshipEdgeType)}
+                  aria-label="Relationship type"
+                  className="rounded-lg border border-velvet-700 bg-velvet-900 px-2 py-1 text-[11px] text-parchment-200 focus:border-plumbob-400 focus:outline-none"
+                >
+                  {(quickRel === "partner" ? PARTNER_EDGE_TYPES : PARENT_EDGE_TYPES).map((t) => (
+                    <option key={t} value={t}>
+                      {EDGE_TYPE_META[t].label}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={relAge}
+                  onChange={(e) => setRelAge(Number(e.target.value))}
+                  aria-label="Life stage"
+                  className="rounded-lg border border-velvet-700 bg-velvet-900 px-2 py-1 text-[11px] text-parchment-200 focus:border-plumbob-400 focus:outline-none"
+                >
+                  {AGE_STAGE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5">
+                <select
+                  value={relOccult}
+                  onChange={(e) => setRelOccult(e.target.value)}
+                  aria-label="Occult"
+                  className="rounded-lg border border-velvet-700 bg-velvet-900 px-2 py-1 text-[11px] text-parchment-200 focus:border-plumbob-400 focus:outline-none"
+                >
+                  <option value="">Human</option>
+                  {OCCULT_KEYS.map((occ) => (
+                    <option key={occ} value={occ}>
+                      {OCCULT_STYLE[occ]!.label}
+                    </option>
+                  ))}
+                </select>
+
+                {quickRel === "child" ? (
+                  <select
+                    value={relCoParentId}
+                    onChange={(e) => setRelCoParentId(e.target.value)}
+                    aria-label="Co-parent"
+                    className="rounded-lg border border-velvet-700 bg-velvet-900 px-2 py-1 text-[11px] text-parchment-200 focus:border-plumbob-400 focus:outline-none"
+                  >
+                    <option value="">Solo parent</option>
+                    {partnerSims.map((p) => (
+                      <option key={p.simId} value={p.simId}>
+                        With {p.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div />
+                )}
+              </div>
+
+              {quickRel === "parent" && existingParentCount === 1 && (
+                <label className="flex cursor-pointer items-center gap-1.5 text-[11px] text-parchment-300">
+                  <input
+                    type="checkbox"
+                    checked={relLinkSpouses}
+                    onChange={(e) => setRelLinkSpouses(e.target.checked)}
+                    className="accent-plumbob-400"
+                  />
+                  Link both parents as spouses
+                </label>
+              )}
+
+              <div className="flex justify-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setQuickRel(null)}
+                  className="rounded-lg px-2 py-1 text-[11px] text-parchment-400 hover:text-parchment-100"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!relName.trim()}
+                  className="rounded-lg bg-plumbob-400 px-2.5 py-1 text-[11px] font-semibold text-velvet-950 transition hover:bg-plumbob-300 disabled:opacity-40"
+                >
+                  Add {quickRel === "partner" ? "Partner" : quickRel === "child" ? "Child" : "Parent"}
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+      )}
+
       {/* Scrollable Body */}
       <div className="flex-1 space-y-5 overflow-y-auto p-4 text-xs">
+        {/* Core Sim Details (Life Stage, Gender, Occult, World, Household) */}
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="block text-[11px] font-medium text-parchment-400">Life Stage</label>
+              <select
+                value={sim.age ?? 16}
+                disabled={readOnly}
+                onChange={(e) => onUpdateSim(sim.simId, { age: Number(e.target.value) })}
+                className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-1.5 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none disabled:opacity-70"
+              >
+                {AGE_STAGE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-parchment-400">Gender</label>
+              <select
+                value={sim.gender ?? 0}
+                disabled={readOnly}
+                onChange={(e) => {
+                  const val = Number(e.target.value);
+                  onUpdateSim(sim.simId, { gender: val === 0 ? null : val });
+                }}
+                className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-1.5 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none disabled:opacity-70"
+              >
+                <option value={GENDER_FEMALE}>Female</option>
+                <option value={GENDER_MALE}>Male</option>
+                <option value={0}>Other</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-parchment-400">Occult</label>
+              <select
+                value={sim.occult ?? ""}
+                disabled={readOnly}
+                onChange={(e) => onUpdateSim(sim.simId, { occult: e.target.value || null })}
+                className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-1.5 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none disabled:opacity-70"
+              >
+                <option value="">Human</option>
+                {OCCULT_KEYS.map((occ) => (
+                  <option key={occ} value={occ}>
+                    {OCCULT_STYLE[occ]!.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5">
+            <div>
+              <label className="block text-[11px] font-medium text-parchment-400">World</label>
+              <input
+                type="text"
+                list="plumbob-world-list"
+                disabled={readOnly}
+                value={sim.worldName ?? ""}
+                onChange={(e) => onUpdateSim(sim.simId, { worldName: e.target.value || null })}
+                placeholder="Willow Creek..."
+                className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2 py-1.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none disabled:opacity-70"
+              />
+              <datalist id="plumbob-world-list">
+                {WORLD_NAMES.map((w) => (
+                  <option key={w} value={w} />
+                ))}
+              </datalist>
+            </div>
+            <div>
+              <label className="block text-[11px] font-medium text-parchment-400">Household</label>
+              <input
+                type="text"
+                disabled={readOnly}
+                value={sim.householdName ?? ""}
+                onChange={(e) => onUpdateSim(sim.simId, { householdName: e.target.value || null })}
+                placeholder="Household name..."
+                className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2 py-1.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none disabled:opacity-70"
+              />
+            </div>
+          </div>
+        </div>
+
         {/* Archival Status & Branch Source */}
         <div className="grid grid-cols-2 gap-2.5">
           <div>
             <label className="block text-[11px] font-medium text-parchment-400">Status</label>
             <select
               value={sim.status}
+              disabled={readOnly}
               onChange={(e) => onUpdateSim(sim.simId, { status: e.target.value as SimStatus })}
-              className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none disabled:opacity-70"
             >
               {ALL_STATUSES.map((st) => (
                 <option key={st} value={st}>
@@ -232,10 +597,11 @@ export function SimDrawer({
             <label className="block text-[11px] font-medium text-parchment-400">Branch Source</label>
             <select
               value={sim.branchSource}
+              disabled={readOnly}
               onChange={(e) =>
                 onUpdateSim(sim.simId, { branchSource: e.target.value as BranchSource })
               }
-              className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none disabled:opacity-70"
             >
               {ALL_BRANCH_SOURCES.map((bs) => (
                 <option key={bs} value={bs}>
@@ -246,22 +612,99 @@ export function SimDrawer({
           </div>
         </div>
 
-        {/* Career & Aspiration */}
-        {(sim.career?.careerName || sim.aspiration?.name) && (
-          <div className="space-y-1 rounded-xl border border-brass-400/16 bg-velvet-950/70 p-3">
-            {sim.aspiration?.name && (
-              <p className="text-parchment-200">
-                <span className="text-parchment-500">Aspiration:</span> {sim.aspiration.name}
-              </p>
-            )}
-            {sim.career?.careerName && (
-              <p className="text-parchment-200">
-                <span className="text-parchment-500">Career:</span> {sim.career.careerName} (Lv.{" "}
-                {sim.career.careerLevel})
-              </p>
-            )}
+        {/* Editable Aspiration & Career */}
+        <div className="space-y-2 rounded-xl border border-brass-400/16 bg-velvet-950/70 p-3">
+          <div>
+            <label className="block text-[10px] font-semibold tracking-wider text-parchment-400 uppercase">
+              Aspiration
+            </label>
+            <input
+              type="text"
+              list="plumbob-aspiration-list"
+              disabled={readOnly}
+              value={sim.aspiration?.name ?? ""}
+              onChange={(e) => {
+                const name = e.target.value;
+                onUpdateSim(sim.simId, {
+                  aspiration: name.trim()
+                    ? {
+                        aspirationId: sim.aspiration?.aspirationId ?? "manual",
+                        aspirationIdRaw: sim.aspiration?.aspirationIdRaw ?? "manual",
+                        name,
+                      }
+                    : null,
+                });
+              }}
+              placeholder="Search or type aspiration..."
+              className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-900/90 px-2 py-1 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none disabled:opacity-70"
+            />
+            <datalist id="plumbob-aspiration-list">
+              {ASPIRATION_NAMES.map((a) => (
+                <option key={a} value={a} />
+              ))}
+            </datalist>
           </div>
-        )}
+
+          <div className="grid grid-cols-4 gap-2">
+            <div className="col-span-3">
+              <label className="block text-[10px] font-semibold tracking-wider text-parchment-400 uppercase">
+                Career
+              </label>
+              <input
+                type="text"
+                list="plumbob-career-list"
+                disabled={readOnly}
+                value={sim.career?.careerName ?? ""}
+                onChange={(e) => {
+                  const careerName = e.target.value;
+                  onUpdateSim(sim.simId, {
+                    career: careerName.trim()
+                      ? {
+                          careerId: sim.career?.careerId ?? "manual",
+                          careerName,
+                          careerLevel: sim.career?.careerLevel ?? 1,
+                          currentLevel: sim.career?.currentLevel ?? 1,
+                          trackUid: sim.career?.trackUid ?? null,
+                          attendedWork: sim.career?.attendedWork ?? false,
+                          companyNameHash: sim.career?.companyNameHash ?? "0",
+                          pendingPromotion: sim.career?.pendingPromotion ?? false,
+                          joinTime: sim.career?.joinTime ?? "0",
+                        }
+                      : null,
+                  });
+                }}
+                placeholder="Search or type career..."
+                className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-900/90 px-2 py-1 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none disabled:opacity-70"
+              />
+              <datalist id="plumbob-career-list">
+                {CAREER_NAMES.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            </div>
+            <div>
+              <label className="block text-[10px] font-semibold tracking-wider text-parchment-400 uppercase">
+                Lv.
+              </label>
+              <input
+                type="number"
+                min={1}
+                max={10}
+                disabled={readOnly || !sim.career}
+                value={sim.career?.careerLevel ?? ""}
+                onChange={(e) => {
+                  if (!sim.career) return;
+                  const lvl = Math.max(1, Math.min(10, Number(e.target.value) || 1));
+                  onUpdateSim(sim.simId, {
+                    career: { ...sim.career, careerLevel: lvl, currentLevel: lvl },
+                  });
+                }}
+                placeholder="1"
+                className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-900/90 px-2 py-1 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none disabled:opacity-50"
+              />
+            </div>
+          </div>
+        </div>
 
         {/* Lineage Badges */}
         <div>
@@ -514,18 +957,26 @@ export function SimDrawer({
           <div className="mt-2 flex gap-1.5">
             <input
               type="text"
+              list="plumbob-trait-list"
+              disabled={readOnly}
               value={newTrait}
               onChange={(e) => setNewTrait(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") addCustomTrait();
               }}
-              placeholder="Add custom / modded trait..."
-              className="flex-1 rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
+              placeholder="Search Sims 4 or modded trait..."
+              className="flex-1 rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none disabled:opacity-60"
             />
+            <datalist id="plumbob-trait-list">
+              {TRAIT_SUGGESTIONS.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
             <button
               type="button"
+              disabled={readOnly}
               onClick={addCustomTrait}
-              className="rounded-lg border border-brass-400/25 bg-velvet-850 px-2.5 py-1 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60"
+              className="rounded-lg border border-brass-400/25 bg-velvet-850 px-2.5 py-1 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60 disabled:opacity-50"
             >
               Add
             </button>
@@ -539,12 +990,51 @@ export function SimDrawer({
           </label>
           <textarea
             rows={4}
+            disabled={readOnly}
             value={workspace.notes[sim.simId] ?? ""}
             onChange={(e) => onUpdateNote(sim.simId, e.target.value)}
             placeholder="Write backstory, drama, or legacy rules notes..."
-            className="mt-1.5 w-full rounded-xl border border-velvet-700 bg-velvet-950/90 p-2.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
+            className="mt-1.5 w-full rounded-xl border border-velvet-700 bg-velvet-950/90 p-2.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none disabled:opacity-70"
           />
         </div>
+
+        {/* Delete Sim (2-step confirmation) */}
+        {!readOnly && onDeleteSim && (
+          <div className="border-t border-brass-400/14 pt-4">
+            {confirmDelete ? (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2">
+                <span className="text-[11px] font-medium text-rose-200">
+                  Remove {sim.name}?
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="rounded-md px-2 py-1 text-[11px] text-parchment-300 hover:text-parchment-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteSim(sim.simId)}
+                    className="rounded-md bg-rose-500 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-rose-400"
+                  >
+                    Confirm
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-500/25 bg-rose-950/20 px-3 py-2 text-[11px] font-medium text-rose-300 transition hover:border-rose-500/50 hover:bg-rose-950/40"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete Sim from Tree
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {cropperOpen && (

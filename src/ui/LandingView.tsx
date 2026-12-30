@@ -13,6 +13,7 @@ import {
   History,
   ImageDown,
   Lock,
+  PlusCircle,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -31,6 +32,7 @@ interface LandingViewProps {
   onSelectSaveFile: (file: File) => void;
   onImportJsonFile: (file: File) => void;
   onLoadDemo: () => void;
+  onCreateBlankTree: () => void;
   onOpenSaved: (id: string) => void;
   onDeleteSaved: (id: string) => void;
   onNavigate: (path: PublicRoute) => void;
@@ -142,6 +144,7 @@ export function LandingView({
   onSelectSaveFile,
   onImportJsonFile,
   onLoadDemo,
+  onCreateBlankTree,
   onOpenSaved,
   onDeleteSaved,
   onNavigate,
@@ -277,28 +280,50 @@ export function LandingView({
             )}
           </div>
 
-          {/* Mobile-first Demo CTA (for visitors scrolling from Reddit/TikTok/Tumblr on their phone) */}
-          <button
-            type="button"
-            onClick={onLoadDemo}
-            className="mt-4 flex w-full items-center justify-between rounded-xl border border-plumbob-400/40 bg-plumbob-500/12 px-4 py-3 text-left transition hover:bg-plumbob-500/20 sm:hidden"
-          >
-            <span className="flex items-center gap-2 text-xs font-semibold text-plumbob-200">
-              <Sparkles className="h-4 w-4 text-plumbob-400" />
-              On your phone? Try the Demo Dynasty
-            </span>
-            <ArrowRight className="h-4 w-4 text-plumbob-300" />
-          </button>
+          {/* Mobile-first Demo & Blank Tree CTAs */}
+          <div className="mt-4 grid grid-cols-2 gap-2.5 sm:hidden">
+            <button
+              type="button"
+              onClick={onCreateBlankTree}
+              className="flex items-center justify-between rounded-xl border border-brass-400/40 bg-velvet-900/90 px-3 py-3 text-left transition hover:border-plumbob-400/60"
+            >
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-parchment-100">
+                <PlusCircle className="h-4 w-4 shrink-0 text-brass-300" />
+                Blank Tree
+              </span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-brass-300" />
+            </button>
+            <button
+              type="button"
+              onClick={onLoadDemo}
+              className="flex items-center justify-between rounded-xl border border-plumbob-400/40 bg-plumbob-500/12 px-3 py-3 text-left transition hover:bg-plumbob-500/20"
+            >
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-plumbob-200">
+                <Sparkles className="h-4 w-4 shrink-0 text-plumbob-400" />
+                Try Demo
+              </span>
+              <ArrowRight className="h-3.5 w-3.5 shrink-0 text-plumbob-300" />
+            </button>
+          </div>
 
           {/* Secondary actions */}
           <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-parchment-400">
+            <button
+              type="button"
+              onClick={onCreateBlankTree}
+              className="inline-flex items-center gap-1.5 font-semibold text-brass-200 transition hover:text-brass-100"
+            >
+              <PlusCircle className="h-3.5 w-3.5 text-brass-300" />
+              Start blank tree
+            </button>
+
             <button
               type="button"
               onClick={onLoadDemo}
               className="inline-flex items-center gap-1.5 font-semibold text-plumbob-300 transition hover:text-plumbob-200"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Explore Ravencroft demo tree
+              Explore Ravencroft demo
             </button>
 
             <label className="inline-flex cursor-pointer items-center gap-1.5 font-medium text-parchment-300 transition hover:text-parchment-50">

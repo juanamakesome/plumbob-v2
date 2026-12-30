@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { deriveEdgesFromSave } from "@/canvas/graph";
 import { computeTreeLayout, type LayoutFilters } from "@/canvas/layout";
 import { createDemoWorkspace } from "@/data/demo-dynasty";
+import { createBlankWorkspaceData } from "@/model/helpers";
+import { useLineageStore } from "@/model/store";
 import {
   exportWorkspaceGedcom,
   parseWorkspaceJson,
@@ -152,5 +154,107 @@ describe("Workspace JSON & GEDCOM export", () => {
     demo.portraits = { demo_rowan: "data:image/webp;base64,UklGRh4AAABXRUJQVlA4" };
     const restored = parseWorkspaceJson(serializeWorkspaceJson(demo));
     expect(restored.portraits?.demo_rowan).toBe("data:image/webp;base64,UklGRh4AAABXRUJQVlA4");
+  });
+});
+
+describe("Blank canvas & manual tree builder", () => {
+  it("round-trips a blank workspace through JSON, GEDCOM, and layout cleanly", () => {
+    const blank = createBlankWorkspaceData("Goth Legacy");
+    const layout = computeTreeLayout(blank.save, blank.edges, {
+      ...BASE_FILTERS,
+      familyGroupIndex: "all",
+    });
+    expect(layout.totalVisibleSims).toBe(0);
+    expect(layout.nodes).toHaveLength(0);
+
+    const restored = parseWorkspaceJson(serializeWorkspaceJson(blank));
+    expect(restored.profile.name).toBe("Goth Legacy");
+    expect(restored.profile.saveSlotId).toBe("MANUAL");
+    expect(Object.keys(restored.save.sims)).toHaveLength(0);
+
+    const ged = exportWorkspaceGedcom(blank);
+    expect(ged).toContain("0 HEAD");
+    expect(ged).toContain("0 TRLR");
+  });
+
+  it("wires partner, shared-hub child, second parent merge, and clean deletion", () => {
+    const blank = createBlankWorkspaceData("Manual Test");
+    useLineageStore.setState({
+      workspace: blank,
+      selectedSimId: null,
+      focusSimId: null,
+      filters: {
+        familyGroupIndex: "all",
+        householdId: null,
+        hideMcccAutonomous: false,
+        hideNpc: false,
+        hidePets: true,
+        hideCulledStubs: false,
+        hideSpoilers: false,
+        showSecretLore: true,
+      },
+    });
+
+    const store = useLineageStore.getState();
+    const bellaId = store.addSim({ name: "Bella Goth", age: 16, worldName: "Willow Creek" })!;
+    expect(bellaId).toBeTruthy();
+
+    // Add partner Mortimer
+    const mortimerId = useLineageStore.getState().addRelativeSim({
+      anchorSimId: bellaId,
+      relation: "partner",
+      name: "Mortimer Goth",
+      edgeType: "spouse",
+    })!;
+
+    // Add child Cassandra with both parents -> shared Pairing Hub
+    const cassandraId = useLineageStore.getState().addRelativeSim({
+      anchorSimId: bellaId,
+      relation: "child",
+      name: "Cassandra Goth",
+      parentSimIds: [bellaId, mortimerId],
+    })!;
+
+    // Add 2 parents to Bella -> second parent merges into same Pairing Hub & links spouses
+    const jocastaId = useLineageStore.getState().addRelativeSim({
+      anchorSimId: bellaId,
+      relation: "parent",
+      name: "Jocasta Bachelor",
+    })!;
+    const simisId = useLineageStore.getState().addRelativeSim({
+      anchorSimId: bellaId,
+      relation: "parent",
+      name: "Simis Bachelor",
+      linkParentsAsSpouses: true,
+    })!;
+
+    const ws = useLineageStore.getState().workspace!;
+    expect(Object.keys(ws.save.sims)).toHaveLength(5);
+
+    const layout = computeTreeLayout(ws.save, ws.edges, {
+      ...BASE_FILTERS,
+      familyGroupIndex: "all",
+    });
+    expect(layout.totalVisibleSims).toBe(5);
+    expect(layout.generationCount).toBe(3);
+
+    // Cassandra's hub has both Bella & Mortimer
+    const cassHub = layout.hubs.find((h) => h.childIds.includes(cassandraId));
+    expect(cassHub?.parentIds.sort()).toEqual([bellaId, mortimerId].sort());
+
+    // Bella's hub merged both Jocasta & Simis
+    const bellaHub = layout.hubs.find((h) => h.childIds.includes(bellaId));
+    expect(bellaHub?.parentIds.sort()).toEqual([jocastaId, simisId].sort());
+
+    // Rename workspace & delete Mortimer -> cleans up edges without dangling refs
+    useLineageStore.getState().renameWorkspace("Goth Chronicle");
+    useLineageStore.getState().updateSimNote(mortimerId, "Temp note");
+    useLineageStore.getState().deleteSim(mortimerId);
+
+    const after = useLineageStore.getState().workspace!;
+    expect(after.profile.name).toBe("Goth Chronicle");
+    expect(after.save.sims[mortimerId]).toBeUndefined();
+    expect(after.notes[mortimerId]).toBeUndefined();
+    expect(after.edges.some((e) => e.sourceSimId === mortimerId || e.targetSimId === mortimerId)).toBe(false);
   });
 });
