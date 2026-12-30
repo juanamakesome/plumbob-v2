@@ -1,16 +1,19 @@
-// Lightweight offline-first PWA Service Worker for Plumbob Lineage.
-// - Never caches /api/* requests (OAuth, Cloud Sync, Share links, Contact form).
-// - Network-first for HTML navigations with offline fallback to cached /index.html.
-// - Cache-first / stale-while-revalidate for same-origin static assets (/assets/*, fonts, icons).
+// Offline-first PWA Service Worker for Plumbob Lineage.
+// At build time, vite.config.ts injects the exact dist/ asset list (HTML, JS, CSS,
+// .save parser Web Worker, and bundled fonts) + content hash so the entire app
+// works 100% offline immediately after first load.
 
-const CACHE_NAME = "plumbob-lineage-v2-shell-1";
-const PRECACHE_URLS = ["/", "/index.html", "/favicon.svg", "/manifest.webmanifest"];
+const CACHE_NAME = "__CACHE_NAME__";
+const PRECACHE_URLS = __PRECACHE_URLS__;
 
 self.addEventListener("install", (event) => {
+  const urls = Array.isArray(PRECACHE_URLS)
+    ? PRECACHE_URLS
+    : ["/", "/index.html", "/favicon.svg", "/manifest.webmanifest"];
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then((cache) => cache.addAll(urls))
       .then(() => self.skipWaiting()),
   );
 });
@@ -20,7 +23,11 @@ self.addEventListener("activate", (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))),
+        Promise.all(
+          keys
+            .filter((k) => k.startsWith("plumbob-lineage-") && k !== CACHE_NAME)
+            .map((k) => caches.delete(k)),
+        ),
       )
       .then(() => self.clients.claim()),
   );
@@ -45,12 +52,16 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => caches.match("/index.html").then((cached) => cached || Response.error())),
+        .catch(() =>
+          caches
+            .match("/index.html")
+            .then((cached) => cached || caches.match("/") || Response.error()),
+        ),
     );
     return;
   }
 
-  // Static assets: cache-first with background refresh
+  // Static assets (JS, CSS, Web Worker, fonts, icons): cache-first with background refresh
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)
