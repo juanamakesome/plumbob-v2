@@ -116,10 +116,10 @@ export function PrivacyPage({ onNavigate }: PrivacyPageProps) {
           </h2>
           <p className="mt-2">
             Plumbob Lineage does not embed third-party ad networks, behavioral analytics, or social
-            tracking pixels. Our Content Security Policy blocks external script execution. If hosted
-            on Cloudflare Pages, standard edge infrastructure logs (such as anonymized request
-            counts and security filtering) are handled by Cloudflare in accordance with their
-            privacy policy.
+            tracking pixels. We use cookie-free Cloudflare Web Analytics to measure aggregated page
+            views, referrers, and page performance without cookies, local storage tracking, or
+            cross-site identifiers. Our Content Security Policy restricts external scripts solely to
+            Cloudflare&apos;s analytics beacon and blocks all other third-party scripts.
           </p>
         </section>
 
