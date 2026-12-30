@@ -279,6 +279,17 @@ export function SiteShell({
                 </li>
                 <li>
                   <a
+                    href="https://github.com/juanamakesome/plumbob-v2"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 transition hover:text-plumbob-300"
+                  >
+                    Open Source on GitHub
+                    <ArrowUpRight className="h-3 w-3 opacity-60" />
+                  </a>
+                </li>
+                <li>
+                  <a
                     href="/contact"
                     onClick={(e) => handleLinkClick(e, "/contact")}
                     className="transition hover:text-plumbob-300"

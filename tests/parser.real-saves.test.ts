@@ -5,10 +5,10 @@ import { deriveEdgesFromSave } from "@/canvas/graph";
 import { CARD_HEIGHT, CARD_WIDTH, computeTreeLayout, type LayoutNode } from "@/canvas/layout";
 import { parseSaveFile } from "@/parser/extract";
 
-const EA_SAVES_DIR = "/mnt/nfs/host/migration-pc68/ea";
+const EA_SAVES_DIR = process.env.SIMS4_SAVES_DIR ?? "";
 
 function findLocalSaves(dir: string): string[] {
-  if (!fs.existsSync(dir)) return [];
+  if (!dir || !fs.existsSync(dir)) return [];
   const found: string[] = [];
   const walk = (d: string) => {
     for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
