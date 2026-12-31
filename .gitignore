@@ -5,3 +5,4 @@ coverage/
 .env.*
 *.save
 .DS_Store
+.wrangler/
