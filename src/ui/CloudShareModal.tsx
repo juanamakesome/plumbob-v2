@@ -14,7 +14,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   deleteCloudWorkspace,
   fetchAuthStatus,
@@ -55,6 +55,7 @@ export function CloudShareModal({
   const [includeNotes, setIncludeNotes] = useState(false);
   const [includeEvents, setIncludeEvents] = useState(true);
   const [copiedSlug, setCopiedSlug] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
   const hiddenEdgeCount = workspace.edges.filter(
     (e) => e.visibility === "hidden_spoiler" || e.visibility === "secret_in_lore",
@@ -89,8 +90,30 @@ export function CloudShareModal({
   }, []);
 
   useEffect(() => {
+    const dialog = dialogRef.current;
+    const focusableSel =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const firstFocusable = dialog?.querySelector<HTMLElement>(focusableSel);
+    firstFocusable?.focus();
+
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key === "Tab" && dialog) {
+        const nodes = Array.from(dialog.querySelectorAll<HTMLElement>(focusableSel));
+        if (nodes.length === 0) return;
+        const first = nodes[0]!;
+        const last = nodes[nodes.length - 1]!;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -216,18 +239,32 @@ export function CloudShareModal({
   const activeShareForCurrent = shares.find((s) => s.workspaceId === workspace.profile.id);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="animate-modal-in heirloom-surface flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-brass-400/30 shadow-2xl">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+    >
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cloud-share-modal-title"
+        onClick={(e) => e.stopPropagation()}
+        className="animate-modal-in heirloom-surface flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-brass-400/30 shadow-2xl"
+      >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-brass-400/18 px-5 py-3.5">
           <div className="flex items-center gap-2">
             <Cloud className="h-4 w-4 text-plumbob-400" />
-            <h2 className="font-display text-base font-semibold text-parchment-50">
+            <h2
+              id="cloud-share-modal-title"
+              className="font-display text-base font-semibold text-parchment-50"
+            >
               Share &amp; Cloud Sync
             </h2>
           </div>
           <button
             type="button"
+            aria-label="Close share modal"
             onClick={onClose}
             className="rounded-lg p-1 text-parchment-400 transition hover:bg-velvet-800 hover:text-parchment-100"
           >
@@ -381,7 +418,16 @@ export function CloudShareModal({
             <section className="space-y-3 rounded-xl border border-velvet-700 bg-velvet-950/60 p-3.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-plumbob-400" />
+                  {auth.user.avatarUrl ? (
+                    <img
+                      src={auth.user.avatarUrl}
+                      alt={auth.user.displayName}
+                      referrerPolicy="no-referrer"
+                      className="h-5 w-5 rounded-full border border-brass-400/40 object-cover"
+                    />
+                  ) : (
+                    <span className="h-2 w-2 rounded-full bg-plumbob-400" />
+                  )}
                   <span className="font-semibold text-parchment-100">
                     {auth.user.displayName}
                   </span>

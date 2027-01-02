@@ -1,8 +1,18 @@
 // Derives canonical RelationshipEdge records with explicit pairingGroupId
 // from an ExtractedSave, while preserving user-locked / manual edges.
 
-import { isParentEdgeType, makePairingGroupId } from "@/model/helpers";
-import type { ExtractedSave, RelationshipEdge, RelationshipEdgeType } from "@/model/types";
+import { isParentEdgeType, isPartnerEdgeType, makePairingGroupId } from "@/model/helpers";
+import type { ExtractedSave, ExtractedSim, RelationshipEdge, RelationshipEdgeType } from "@/model/types";
+import { FAMILY_REL_BITS } from "@/parser/constants";
+
+const DIRECT_GENEALOGY_TYPES = new Set([
+  "RELATIONSHIP_MOTHER",
+  "RELATIONSHIP_FATHER",
+  "RELATIONSHIP_PARENT",
+  "RELATIONSHIP_SPOUSE",
+  "RELATIONSHIP_SIBLING",
+  "RELATIONSHIP_DESCENDANT",
+]);
 
 const PARENT_GENEALOGY_TYPES = new Set([
   "RELATIONSHIP_MOTHER",
@@ -171,5 +181,125 @@ export function deriveEdgesFromSave(
     }
   }
 
+  // Preserve previously extracted edges touching purged_from_save ancestors when not superseded
+  const emittedParentPairs = new Set<string>();
+  const emittedPartnerPairs = new Set<string>();
+  for (const e of derived) {
+    if (isParentEdgeType(e.type)) {
+      emittedParentPairs.add(`${e.sourceSimId}->${e.targetSimId}`);
+    } else if (isPartnerEdgeType(e.type)) {
+      emittedPartnerPairs.add(pairKey(e.sourceSimId, e.targetSimId));
+    }
+  }
+
+  for (const e of existingEdges) {
+    if (e.isLocked || !e.isExtracted) continue;
+    if (!validIds.has(e.sourceSimId) || !validIds.has(e.targetSimId)) continue;
+    const src = save.sims[e.sourceSimId];
+    const tgt = save.sims[e.targetSimId];
+    if (src?.status !== "purged_from_save" && tgt?.status !== "purged_from_save") continue;
+
+    if (isParentEdgeType(e.type)) {
+      const k = `${e.sourceSimId}->${e.targetSimId}`;
+      if (emittedParentPairs.has(k)) continue;
+      emittedParentPairs.add(k);
+      derived.push(e);
+    } else if (isPartnerEdgeType(e.type)) {
+      const k = pairKey(e.sourceSimId, e.targetSimId);
+      if (emittedPartnerPairs.has(k)) continue;
+      emittedPartnerPairs.add(k);
+      derived.push(e);
+    }
+  }
+
   return derived;
+}
+
+export function computeFamilyGroups(
+  simsInput: Iterable<ExtractedSim> | Record<string, ExtractedSim>,
+): string[][] {
+  const simsMap = new Map<string, ExtractedSim>();
+  if (Symbol.iterator in simsInput) {
+    for (const sim of simsInput as Iterable<ExtractedSim>) {
+      simsMap.set(sim.simId, sim);
+    }
+  } else {
+    for (const [sid, sim] of Object.entries(simsInput)) {
+      simsMap.set(sid, sim);
+    }
+  }
+
+  const parent = new Map<string, string>();
+  const rank = new Map<string, number>();
+
+  const ensure = (x: string) => {
+    if (!parent.has(x)) {
+      parent.set(x, x);
+      rank.set(x, 0);
+    }
+  };
+  const find = (x: string): string => {
+    let cur = x;
+    while (parent.get(cur) !== cur) {
+      const p = parent.get(cur)!;
+      parent.set(cur, parent.get(p)!);
+      cur = p;
+    }
+    return cur;
+  };
+  const union = (a: string, b: string) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra === rb) return;
+    const rankA = rank.get(ra) ?? 0;
+    const rankB = rank.get(rb) ?? 0;
+    if (rankA < rankB) parent.set(ra, rb);
+    else if (rankA > rankB) parent.set(rb, ra);
+    else {
+      parent.set(rb, ra);
+      rank.set(ra, rankA + 1);
+    }
+  };
+
+  for (const [sid, sim] of simsMap.entries()) {
+    if (sim.species !== null) continue; // Keep pets out of genealogy family groups
+    ensure(sid);
+  }
+
+  for (const [sid, sim] of simsMap.entries()) {
+    if (sim.species !== null) continue;
+    for (const g of sim.genealogy) {
+      if (!DIRECT_GENEALOGY_TYPES.has(g.relationType)) continue;
+      const other = simsMap.get(g.relatedSimId);
+      if (!other || other.species !== null) continue;
+      ensure(g.relatedSimId);
+      union(sid, g.relatedSimId);
+    }
+    for (const r of sim.relationships) {
+      if (!r.decodedBits.some((b) => FAMILY_REL_BITS.has(b))) continue;
+      const other = simsMap.get(r.targetId);
+      if (!other || other.species !== null) continue;
+      ensure(r.targetId);
+      union(sid, r.targetId);
+    }
+  }
+
+  const groupsByRoot = new Map<string, string[]>();
+  for (const sid of parent.keys()) {
+    const root = find(sid);
+    const list = groupsByRoot.get(root) ?? [];
+    list.push(sid);
+    groupsByRoot.set(root, list);
+  }
+
+  const groups: string[][] = [];
+  for (const members of groupsByRoot.values()) {
+    if (members.length > 1) {
+      members.sort();
+      groups.push(members);
+    }
+  }
+  // Sort largest dynasties first so familyGroups[0] is always the main tree
+  groups.sort((a, b) => b.length - a.length);
+  return groups;
 }

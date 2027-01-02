@@ -2,18 +2,11 @@
 
 import { ArrowUpRight, BookOpen, Menu, Sparkles, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import type { PublicRoute } from "@/shared/routeMeta";
 import { PlumbobMark } from "@/ui/PlumbobMark";
 import { ThemeSwitcher } from "@/ui/ThemeSwitcher";
 
-export type PublicRoute =
-  | "/"
-  | "/guide"
-  | "/about"
-  | "/contact"
-  | "/privacy"
-  | "/terms"
-  | "/plum-tree-app-alternative"
-  | "/sims-4-legacy-challenge-tracker";
+export type { PublicRoute };
 
 interface SiteShellProps {
   currentPath: string;

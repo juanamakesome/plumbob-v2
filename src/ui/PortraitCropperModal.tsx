@@ -34,6 +34,7 @@ export function PortraitCropperModal({
   const [dragOver, setDragOver] = useState(false);
 
   const imgRef = useRef<HTMLImageElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const panRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(
     null,
   );
@@ -83,8 +84,29 @@ export function PortraitCropperModal({
         }
       }
     };
+    const dialog = dialogRef.current;
+    const focusableSel =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    dialog?.querySelector<HTMLElement>(focusableSel)?.focus();
+
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key === "Tab" && dialog) {
+        const nodes = Array.from(dialog.querySelectorAll<HTMLElement>(focusableSel));
+        if (nodes.length === 0) return;
+        const first = nodes[0]!;
+        const last = nodes[nodes.length - 1]!;
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("paste", onPaste);
     window.addEventListener("keydown", onKeyDown);
@@ -160,6 +182,10 @@ export function PortraitCropperModal({
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs"
     >
       <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="portrait-cropper-title"
         onClick={(e) => e.stopPropagation()}
         className="animate-modal-in heirloom-surface w-full max-w-md rounded-2xl border border-brass-400/30 p-5 shadow-2xl"
       >
@@ -167,12 +193,16 @@ export function PortraitCropperModal({
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Camera className="h-4 w-4 text-plumbob-400" />
-            <h3 className="font-display text-base font-semibold text-parchment-50">
+            <h3
+              id="portrait-cropper-title"
+              className="font-display text-base font-semibold text-parchment-50"
+            >
               Portrait for {simName}
             </h3>
           </div>
           <button
             type="button"
+            aria-label="Close portrait cropper"
             onClick={onClose}
             className="rounded-lg p-1 text-parchment-400 hover:bg-velvet-800 hover:text-parchment-50"
           >

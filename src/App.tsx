@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { computeTreeLayout } from "@/canvas/layout";
-import { TreeCanvas } from "@/canvas/TreeCanvas";
 import { fetchPublicShare } from "@/cloud/client";
 import {
   isFolderWatchSupported,
@@ -12,6 +11,7 @@ import type { LineageWorkspace } from "@/model/helpers";
 import { useLineageStore } from "@/model/store";
 import { parseSaveInWorker } from "@/parser/client";
 import { MAX_SAVE_FILE_BYTES } from "@/parser/constants";
+import { normalizePathname, ROUTE_META, SITE_ORIGIN } from "@/shared/routeMeta";
 import {
   exportWorkspaceGedcom,
   MAX_IMPORT_JSON_BYTES,
@@ -19,76 +19,67 @@ import {
   serializeWorkspaceJson,
   triggerFileDownload,
 } from "@/storage/export";
-import { CloudShareModal } from "@/ui/CloudShareModal";
-import { CompanionPanel } from "@/ui/CompanionPanel";
 import { Header } from "@/ui/Header";
 import { LandingView } from "@/ui/LandingView";
-import { AboutPage } from "@/ui/pages/AboutPage";
-import { ContactPage } from "@/ui/pages/ContactPage";
-import { GuidePage } from "@/ui/pages/GuidePage";
-import { LegacyTrackerPage } from "@/ui/pages/LegacyTrackerPage";
-import { NotFoundPage } from "@/ui/pages/NotFoundPage";
-import { PlumTreeAlternativePage } from "@/ui/pages/PlumTreeAlternativePage";
-import { PrivacyPage } from "@/ui/pages/PrivacyPage";
-import { TermsPage } from "@/ui/pages/TermsPage";
 import { SaveCompileStage } from "@/ui/SaveCompileStage";
 import { Sidebar } from "@/ui/Sidebar";
-import { SimDrawer } from "@/ui/SimDrawer";
 import { BrassPhotoCorners, SiteShell, type PublicRoute } from "@/ui/SiteShell";
 
-function normalizePathname(raw: string): string {
-  const cleaned = raw.replace(/\/+$/, "");
-  return cleaned === "" ? "/" : cleaned;
-}
+const TreeCanvas = lazy(() =>
+  import("@/canvas/TreeCanvas").then((m) => ({ default: m.TreeCanvas })),
+);
+const SimDrawer = lazy(() =>
+  import("@/ui/SimDrawer").then((m) => ({ default: m.SimDrawer })),
+);
+const CompanionPanel = lazy(() =>
+  import("@/ui/CompanionPanel").then((m) => ({ default: m.CompanionPanel })),
+);
+const CloudShareModal = lazy(() =>
+  import("@/ui/CloudShareModal").then((m) => ({ default: m.CloudShareModal })),
+);
+const AboutPage = lazy(() =>
+  import("@/ui/pages/AboutPage").then((m) => ({ default: m.AboutPage })),
+);
+const ContactPage = lazy(() =>
+  import("@/ui/pages/ContactPage").then((m) => ({ default: m.ContactPage })),
+);
+const GuidePage = lazy(() =>
+  import("@/ui/pages/GuidePage").then((m) => ({ default: m.GuidePage })),
+);
+const LegacyTrackerPage = lazy(() =>
+  import("@/ui/pages/LegacyTrackerPage").then((m) => ({ default: m.LegacyTrackerPage })),
+);
+const NotFoundPage = lazy(() =>
+  import("@/ui/pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })),
+);
+const PlumTreeAlternativePage = lazy(() =>
+  import("@/ui/pages/PlumTreeAlternativePage").then((m) => ({
+    default: m.PlumTreeAlternativePage,
+  })),
+);
+const PrivacyPage = lazy(() =>
+  import("@/ui/pages/PrivacyPage").then((m) => ({ default: m.PrivacyPage })),
+);
+const TermsPage = lazy(() =>
+  import("@/ui/pages/TermsPage").then((m) => ({ default: m.TermsPage })),
+);
 
-const ROUTE_META: Record<string, { title: string; description: string }> = {
-  "/": {
-    title: "Plumbob Lineage | Sims 4 Family Tree Scrapbook",
-    description:
-      "Free, local-first Sims 4 .save family tree scrapbook and second-monitor dynasty companion. Parse saves in your browser, archive culled ancestors, track legacy challenges, and export heirloom recap cards.",
-  },
-  "/guide": {
-    title: "User Guide & FAQ | Plumbob Lineage",
-    description:
-      "How to find your Sims 4 .save files on Windows and macOS, set up live Watch Saves/ folder sync, crop heirloom portraits, and export JSON or GEDCOM backups.",
-  },
-  "/about": {
-    title: "About & Changelog | Plumbob Lineage",
-    description:
-      "Learn how Plumbob Lineage parses Sims 4 .save files locally in your browser with zero uploads, no subscriptions, and full data portability.",
-  },
-  "/contact": {
-    title: "Contact | Plumbob Lineage",
-    description:
-      "Get in touch with Plumbob Lineage for feedback, save-parsing bug reports, or privacy requests.",
-  },
-  "/plum-tree-app-alternative": {
-    title: "Free Plum Tree App Alternative (Auto .save Import) | Plumbob Lineage",
-    description:
-      "Looking for a free Plum Tree App alternative? Drop any Sims 4 .save file into Plumbob Lineage to build an interactive family tree automatically in your browser—no login or manual typing.",
-  },
-  "/sims-4-legacy-challenge-tracker": {
-    title: "Free Sims 4 Legacy Challenge Tracker & Second-Monitor Companion | Plumbob Lineage",
-    description:
-      "Track Sims 4 Legacy, Not So Berry, 100 Baby, and Decades challenges right beside your auto-updating family tree. Live Watch Saves/ sync, RNG rollers, culled ancestor archiving, and Recap PNGs.",
-  },
-  "/privacy": {
-    title: "Privacy Policy | Plumbob Lineage",
-    description:
-      "Local-first privacy guarantees for Plumbob Lineage. Your Sims 4 .save files are parsed locally in your browser and never uploaded.",
-  },
-  "/terms": {
-    title: "Terms of Service | Plumbob Lineage",
-    description:
-      "Terms of service and Electronic Arts / Maxis fan-project trademark notice for Plumbob Lineage.",
-  },
-};
+function RouteLoadingFallback() {
+  return (
+    <div className="flex min-h-[40vh] items-center justify-center text-xs text-parchment-400">
+      Loading…
+    </div>
+  );
+}
 
 export function App() {
   const {
     workspace,
     savedProfiles,
     storagePersisted,
+    persistenceError,
+    canUndo,
+    canRedo,
     selectedSimId,
     focusSimId,
     searchQuery,
@@ -96,6 +87,9 @@ export function App() {
     lastDiffSummary,
     unreadChronicleCount,
     init,
+    clearPersistenceError,
+    undo,
+    redo,
     loadExtractedSave,
     loadDemo,
     createBlankWorkspace,
@@ -141,8 +135,27 @@ export function App() {
     workspace: LineageWorkspace;
   } | null>(null);
   const [exportingRecap, setExportingRecap] = useState(false);
+  const [exportingPoster, setExportingPoster] = useState(false);
+  const [importDepth, setImportDepth] = useState<1 | 2 | 3 | 4>(() => {
+    try {
+      const saved = Number(window.localStorage.getItem("plumbob_import_depth"));
+      if (saved === 1 || saved === 2 || saved === 3 || saved === 4) return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 2;
+  });
   const [watchingFileName, setWatchingFileName] = useState<string | null>(null);
   const [pathname, setPathname] = useState<string>(() => normalizePathname(window.location.pathname));
+
+  const handleChangeImportDepth = (depth: 1 | 2 | 3 | 4) => {
+    setImportDepth(depth);
+    try {
+      window.localStorage.setItem("plumbob_import_depth", String(depth));
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const watchHandleRef = useRef<FolderWatchHandle | null>(null);
   const folderWatchSupported = useMemo(() => isFolderWatchSupported(), []);
@@ -248,7 +261,7 @@ export function App() {
         (step, percent) => {
           setParsingState({ active: true, step, percent });
         },
-        { importDepth: 2 },
+        { importDepth },
       );
       const diffSummary = await loadExtractedSave(extracted);
       if (diffSummary) {
@@ -314,9 +327,46 @@ export function App() {
   const activeWorkspace = sharedWorkspace ? sharedWorkspace.workspace : workspace;
   const isReadOnlyShare = Boolean(sharedWorkspace);
 
+  // Global workspace shortcuts: `/` focuses Sim search, Ctrl+Z / Ctrl+Shift+Z Undo/Redo
+  useEffect(() => {
+    if (!activeWorkspace) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const inEditable =
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable);
+
+      if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !inEditable) {
+        e.preventDefault();
+        setMobileSidebarOpen(true);
+        window.setTimeout(() => {
+          const el = document.getElementById("plumbob-sim-search") as HTMLInputElement | null;
+          el?.focus();
+          el?.select();
+        }, 0);
+        return;
+      }
+
+      if (isReadOnlyShare || inEditable) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        if (e.shiftKey) redo();
+        else undo();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+        e.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeWorkspace, isReadOnlyShare, redo, undo]);
+
   // Dynamic document title, meta description, and canonical URL based on active tree or route
   useEffect(() => {
-    const meta = ROUTE_META[pathname];
+    const meta = (ROUTE_META as Record<string, { title: string; description: string }>)[pathname];
     if (activeWorkspace) {
       document.title = `${activeWorkspace.profile.name} | Plumbob Lineage`;
     } else {
@@ -329,7 +379,7 @@ export function App() {
       if (canonEl) {
         canonEl.setAttribute(
           "href",
-          pathname === "/" ? "https://plumboblineage.com/" : `https://plumboblineage.com${pathname}`,
+          pathname === "/" ? `${SITE_ORIGIN}/` : `${SITE_ORIGIN}${pathname}`,
         );
       }
     }
@@ -340,9 +390,12 @@ export function App() {
     [activeWorkspace?.collapsedSimIds],
   );
 
+  const activeSave = activeWorkspace?.save ?? null;
+  const activeEdges = activeWorkspace?.edges ?? null;
+
   const layout = useMemo(() => {
-    if (!activeWorkspace) return null;
-    return computeTreeLayout(activeWorkspace.save, activeWorkspace.edges, {
+    if (!activeSave || !activeEdges) return null;
+    return computeTreeLayout(activeSave, activeEdges, {
       familyGroupIndex: filters.familyGroupIndex,
       householdId: filters.householdId,
       hideMcccAutonomous: filters.hideMcccAutonomous,
@@ -354,7 +407,7 @@ export function App() {
       focusSimId,
       collapsedSimIds: collapsedSet,
     });
-  }, [activeWorkspace, filters, focusSimId, collapsedSet, isReadOnlyShare]);
+  }, [activeSave, activeEdges, filters, focusSimId, collapsedSet, isReadOnlyShare]);
 
   if (!activeWorkspace || !layout) {
     const handleOpenDemo = () => {
@@ -384,6 +437,8 @@ export function App() {
           savedProfiles={savedProfiles}
           parsingState={parsingState}
           error={error}
+          importDepth={importDepth}
+          onChangeImportDepth={handleChangeImportDepth}
           onSelectSaveFile={(file) => void handleParseSaveFile(file)}
           onImportJsonFile={(file) => void handleImportJsonFile(file)}
           onLoadDemo={handleOpenDemo}
@@ -425,7 +480,7 @@ export function App() {
         onNavigate={handleNavigate}
         onLoadDemo={handleOpenDemo}
       >
-        {pageContent}
+        <Suspense fallback={<RouteLoadingFallback />}>{pageContent}</Suspense>
       </SiteShell>
     );
   }
@@ -474,6 +529,21 @@ export function App() {
     showToast(`Crowned ${sim.name} as Legacy Heir!`);
   };
 
+  const handleExportTreePoster = async () => {
+    setExportingPoster(true);
+    try {
+      const { renderFullTreePosterPng } = await import("@/companion/treePosterExport");
+      const blob = await renderFullTreePosterPng(activeWorkspace, layout);
+      const slug = activeWorkspace.profile.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "plumbob";
+      triggerBlobDownload(blob, `${slug}-family-tree.png`);
+      showToast("Downloaded Full Family Tree Poster PNG!");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Could not export tree PNG.");
+    } finally {
+      setExportingPoster(false);
+    }
+  };
+
   const handleExportRecapCard = async () => {
     setExportingRecap(true);
     try {
@@ -517,17 +587,27 @@ export function App() {
         visibleCount={layout.totalVisibleSims}
         generationCount={layout.generationCount}
         storagePersisted={storagePersisted}
+        persistenceError={persistenceError}
+        onDismissPersistenceError={clearPersistenceError}
         parsing={parsingState.active}
         folderWatchSupported={folderWatchSupported}
         watchingFileName={watchingFileName}
         companionOpen={companionOpen}
         unreadChronicleCount={unreadChronicleCount}
         exportingRecap={exportingRecap}
+        exportingPoster={exportingPoster}
+        canUndo={canUndo}
+        canRedo={canRedo}
+        importDepth={importDepth}
         readOnlyShare={isReadOnlyShare}
         onBack={handleCloseActive}
+        onUndo={undo}
+        onRedo={redo}
+        onChangeImportDepth={handleChangeImportDepth}
         onRenameWorkspace={isReadOnlyShare ? undefined : renameWorkspace}
         onToggleFolderWatch={() => void handleToggleFolderWatch()}
         onReimportSave={(file) => void handleParseSaveFile(file)}
+        onExportTreePoster={() => void handleExportTreePoster()}
         onExportRecapCard={() => void handleExportRecapCard()}
         onExportJson={handleExportJson}
         onExportGedcom={handleExportGedcom}
@@ -595,41 +675,49 @@ export function App() {
         </div>
 
         <main className="relative min-w-0 flex-1">
-          <TreeCanvas
-            layout={layout}
-            allEdges={activeWorkspace.edges}
-            portraits={activeWorkspace.portraits ?? {}}
-            totalSimCount={Object.keys(activeWorkspace.save.sims).length}
-            readOnly={isReadOnlyShare}
-            selectedSimId={selectedSimId}
-            jumpToSimId={jumpTarget}
-            onSelectSim={selectSim}
-            onToggleCollapse={isReadOnlyShare ? () => {} : toggleCollapseSim}
-            onFocusSim={setFocusSim}
-            onAddFounder={
-              isReadOnlyShare
-                ? undefined
-                : (input) => {
-                    const id = addSim(input);
-                    if (id) handleJumpToSim(id);
-                  }
+          <Suspense
+            fallback={
+              <div className="flex h-full items-center justify-center bg-velvet-950 text-xs text-parchment-400">
+                Preparing lineage canvas…
+              </div>
             }
-            onAddChildToHub={
-              isReadOnlyShare
-                ? undefined
-                : (parentIds, name) => {
-                    const anchor = parentIds[0];
-                    if (!anchor) return;
-                    const id = addRelativeSim({
-                      anchorSimId: anchor,
-                      relation: "child",
-                      name,
-                      parentSimIds: parentIds,
-                    });
-                    if (id) handleJumpToSim(id);
-                  }
-            }
-          />
+          >
+            <TreeCanvas
+              layout={layout}
+              allEdges={activeWorkspace.edges}
+              portraits={activeWorkspace.portraits ?? {}}
+              totalSimCount={Object.keys(activeWorkspace.save.sims).length}
+              readOnly={isReadOnlyShare}
+              selectedSimId={selectedSimId}
+              jumpToSimId={jumpTarget}
+              onSelectSim={selectSim}
+              onToggleCollapse={isReadOnlyShare ? () => {} : toggleCollapseSim}
+              onFocusSim={setFocusSim}
+              onAddFounder={
+                isReadOnlyShare
+                  ? undefined
+                  : (input) => {
+                      const id = addSim(input);
+                      if (id) handleJumpToSim(id);
+                    }
+              }
+              onAddChildToHub={
+                isReadOnlyShare
+                  ? undefined
+                  : (parentIds, name) => {
+                      const anchor = parentIds[0];
+                      if (!anchor) return;
+                      const id = addRelativeSim({
+                        anchorSimId: anchor,
+                        relation: "child",
+                        name,
+                        parentSimIds: parentIds,
+                      });
+                      if (id) handleJumpToSim(id);
+                    }
+              }
+            />
+          </Suspense>
 
           {toast && (
             <div className="animate-toast-in pointer-events-none absolute top-3.5 left-1/2 z-30 -translate-x-1/2 rounded-full border border-brass-400/35 bg-velvet-900/95 px-4 py-2 text-xs font-medium text-plumbob-200 shadow-xl shadow-black/50 backdrop-blur-md">
@@ -661,39 +749,41 @@ export function App() {
               className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px] lg:hidden"
             />
             <div className="fixed inset-y-0 right-0 z-40 flex lg:static lg:z-auto">
-              <SimDrawer
-                workspace={activeWorkspace}
-                sim={selectedSim}
-                isFocused={focusSimId === selectedSim.simId}
-                readOnly={isReadOnlyShare}
-                onClose={() => selectSim(null)}
-                onFocus={setFocusSim}
-                onJumpToSim={handleJumpToSim}
-                onUpdateSim={isReadOnlyShare ? () => {} : updateSim}
-                onUpdateNote={isReadOnlyShare ? () => {} : updateSimNote}
-                onSetPortrait={isReadOnlyShare ? () => {} : setSimPortrait}
-                onSetRebirthNext={isReadOnlyShare ? () => {} : setRebirthNext}
-                onAddRelative={
-                  isReadOnlyShare
-                    ? undefined
-                    : (input) => {
-                        const id = addRelativeSim(input);
-                        if (id) handleJumpToSim(id);
-                      }
-                }
-                onDeleteSim={
-                  isReadOnlyShare
-                    ? undefined
-                    : (simId) => {
-                        const name = activeWorkspace.save.sims[simId]?.name ?? "Sim";
-                        deleteSim(simId);
-                        showToast(`Removed ${name} from tree.`);
-                      }
-                }
-                onAddEdge={isReadOnlyShare ? () => {} : addEdge}
-                onUpdateEdge={isReadOnlyShare ? () => {} : updateEdge}
-                onDeleteEdge={isReadOnlyShare ? () => {} : deleteEdge}
-              />
+              <Suspense fallback={null}>
+                <SimDrawer
+                  workspace={activeWorkspace}
+                  sim={selectedSim}
+                  isFocused={focusSimId === selectedSim.simId}
+                  readOnly={isReadOnlyShare}
+                  onClose={() => selectSim(null)}
+                  onFocus={setFocusSim}
+                  onJumpToSim={handleJumpToSim}
+                  onUpdateSim={isReadOnlyShare ? () => {} : updateSim}
+                  onUpdateNote={isReadOnlyShare ? () => {} : updateSimNote}
+                  onSetPortrait={isReadOnlyShare ? () => {} : setSimPortrait}
+                  onSetRebirthNext={isReadOnlyShare ? () => {} : setRebirthNext}
+                  onAddRelative={
+                    isReadOnlyShare
+                      ? undefined
+                      : (input) => {
+                          const id = addRelativeSim(input);
+                          if (id) handleJumpToSim(id);
+                        }
+                  }
+                  onDeleteSim={
+                    isReadOnlyShare
+                      ? undefined
+                      : (simId) => {
+                          const name = activeWorkspace.save.sims[simId]?.name ?? "Sim";
+                          deleteSim(simId);
+                          showToast(`Removed ${name} from tree.`);
+                        }
+                  }
+                  onAddEdge={isReadOnlyShare ? () => {} : addEdge}
+                  onUpdateEdge={isReadOnlyShare ? () => {} : updateEdge}
+                  onDeleteEdge={isReadOnlyShare ? () => {} : deleteEdge}
+                />
+              </Suspense>
             </div>
           </>
         )}
@@ -705,33 +795,38 @@ export function App() {
               className="fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px] lg:hidden"
             />
             <div className="fixed inset-y-0 right-0 z-40 flex lg:static lg:z-auto">
-              <CompanionPanel
-                workspace={activeWorkspace}
-                lastDiffSummary={lastDiffSummary}
-                selectedHouseholdId={filters.householdId}
-                onClose={() => setCompanionOpen(false)}
-                onJumpToSim={handleJumpToSim}
-                onCrownHeir={handleCrownHeir}
-                onAddEvent={isReadOnlyShare ? () => {} : addTimelineEvent}
-                onDeleteEvent={isReadOnlyShare ? () => {} : deleteTimelineEvent}
-                onSetChallengeRuleset={isReadOnlyShare ? () => {} : setChallengeRuleset}
-                onToggleChallengeGoal={isReadOnlyShare ? () => {} : toggleChallengeGoal}
-                onAddCustomGoal={isReadOnlyShare ? () => {} : addCustomChallengeGoal}
-                onToggleCustomGoal={isReadOnlyShare ? () => {} : toggleCustomChallengeGoal}
-                onDeleteCustomGoal={isReadOnlyShare ? () => {} : deleteCustomChallengeGoal}
-              />
+              <Suspense fallback={null}>
+                <CompanionPanel
+                  workspace={activeWorkspace}
+                  lastDiffSummary={lastDiffSummary}
+                  selectedHouseholdId={filters.householdId}
+                  readOnly={isReadOnlyShare}
+                  onClose={() => setCompanionOpen(false)}
+                  onJumpToSim={handleJumpToSim}
+                  onCrownHeir={handleCrownHeir}
+                  onAddEvent={isReadOnlyShare ? () => {} : addTimelineEvent}
+                  onDeleteEvent={isReadOnlyShare ? () => {} : deleteTimelineEvent}
+                  onSetChallengeRuleset={isReadOnlyShare ? () => {} : setChallengeRuleset}
+                  onToggleChallengeGoal={isReadOnlyShare ? () => {} : toggleChallengeGoal}
+                  onAddCustomGoal={isReadOnlyShare ? () => {} : addCustomChallengeGoal}
+                  onToggleCustomGoal={isReadOnlyShare ? () => {} : toggleCustomChallengeGoal}
+                  onDeleteCustomGoal={isReadOnlyShare ? () => {} : deleteCustomChallengeGoal}
+                />
+              </Suspense>
             </div>
           </>
         )}
       </div>
 
       {cloudShareOpen && !isReadOnlyShare && (
-        <CloudShareModal
-          workspace={activeWorkspace}
-          onClose={() => setCloudShareOpen(false)}
-          onImportCloudWorkspace={importWorkspace}
-          onToast={showToast}
-        />
+        <Suspense fallback={null}>
+          <CloudShareModal
+            workspace={activeWorkspace}
+            onClose={() => setCloudShareOpen(false)}
+            onImportCloudWorkspace={importWorkspace}
+            onToast={showToast}
+          />
+        </Suspense>
       )}
     </div>
   );

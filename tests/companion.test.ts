@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createDefaultChallengeProgress } from "@/companion/challenges";
-import { extractSlotIdFromFileName } from "@/companion/folderWatch";
+import { extractSlotIdFromFileName, slotIdsMatch } from "@/companion/folderWatch";
+import { extractSaveSlotId } from "@/parser/extract";
 import { pickRandomHeir, rollChaosPrompt, rollRandomTraits } from "@/companion/rng";
 import { createDemoWorkspace } from "@/data/demo-dynasty";
 import { diffSaves } from "@/diff/diffSaves";
@@ -169,8 +170,13 @@ describe("Slice 3: Companion RNG & Folder Watch helpers", () => {
     expect(chaos.length).toBeGreaterThan(10);
   });
 
-  it("parses Slot_*.save filenames cleanly", () => {
-    expect(extractSlotIdFromFileName("Slot_00000015.save")).toBe("21");
+  it("parses Slot_*.save filenames cleanly and matches extractSaveSlotId", () => {
+    expect(extractSlotIdFromFileName("Slot_00000015.save")).toBe("00000015");
+    expect(extractSlotIdFromFileName("Slot_00000015.save")).toBe(
+      extractSaveSlotId("Slot_00000015.save"),
+    );
+    expect(slotIdsMatch("00000015", "21")).toBe(true);
+    expect(slotIdsMatch("00000015", "00000015")).toBe(true);
     expect(extractSlotIdFromFileName("Slot_00000015.save.ver0")).toBeNull();
     expect(extractSlotIdFromFileName("random.txt")).toBeNull();
   });

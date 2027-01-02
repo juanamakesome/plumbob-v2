@@ -2,7 +2,7 @@
 // Server-side strips all hidden_spoiler & secret_in_lore edges before storing.
 
 import { sanitizeWorkspaceForPublicShare } from "../../../src/shared/shareSanitizer";
-import { parseWorkspaceJson } from "../../../src/storage/export";
+import { parseWorkspaceValue } from "../../../src/storage/export";
 import {
   getAuthenticatedUser,
   jsonResponse,
@@ -77,7 +77,7 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
 
   let validated;
   try {
-    validated = parseWorkspaceJson(JSON.stringify(parsedBody.workspace ?? null));
+    validated = parseWorkspaceValue(parsedBody.workspace ?? null);
   } catch (err) {
     return jsonResponse(
       { error: err instanceof Error ? err.message : "Invalid workspace" },

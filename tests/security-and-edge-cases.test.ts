@@ -105,6 +105,11 @@ describe("Spoiler-free public share sanitizer", () => {
     const demo = createDemoWorkspace();
     demo.save.saveFile = "C:\\Users\\Jenn\\Documents\\Electronic Arts\\The Sims 4\\saves\\Slot_00000021.save";
     demo.notes["demo_rowan"] = "Private plot twist note";
+    demo.save.sims["demo_vesper"]!.genealogy.push({
+      relatedSimId: "demo_rowan",
+      relationType: "RELATIONSHIP_FATHER",
+      relationTypeValue: 1,
+    });
     demo.edges.push(
       {
         id: "edge_secret_affair",
@@ -126,17 +131,39 @@ describe("Spoiler-free public share sanitizer", () => {
         visibility: "hidden_spoiler",
         isExtracted: false,
       },
+      {
+        id: "edge_hidden_parent",
+        sourceSimId: "demo_rowan",
+        targetSimId: "demo_vesper",
+        type: "biological_parent",
+        pairingGroupId: null,
+        isLocked: true,
+        visibility: "hidden_spoiler",
+        isExtracted: false,
+      },
     );
-    demo.events.unshift({
-      id: "ev_secret_affair",
-      title: "Secret midnight affair",
-      description: "Should not leak",
-      inGameDate: null,
-      generationNumber: 2,
-      taggedSimIds: ["demo_rowan", "demo_elena"],
-      kind: "affair",
-      createdAt: new Date().toISOString(),
-    });
+    demo.events.unshift(
+      {
+        id: "ev_secret_affair",
+        title: "Secret midnight affair",
+        description: "Should not leak",
+        inGameDate: null,
+        generationNumber: 2,
+        taggedSimIds: ["demo_rowan", "demo_elena"],
+        kind: "affair",
+        createdAt: new Date().toISOString(),
+      },
+      {
+        id: "ev_secret_birth",
+        title: "Vesper was born",
+        description: "Parents: Rowan & Morgyn",
+        inGameDate: null,
+        generationNumber: 3,
+        taggedSimIds: ["demo_vesper", "demo_rowan"],
+        kind: "birth",
+        createdAt: new Date().toISOString(),
+      },
+    );
 
     const sanitized = sanitizeWorkspaceForPublicShare(demo);
 
@@ -148,6 +175,12 @@ describe("Spoiler-free public share sanitizer", () => {
     ).toBe(false);
     expect(sanitized.notes).toEqual({});
     expect(sanitized.events.some((e) => e.id === "ev_secret_affair")).toBe(false);
+    expect(sanitized.events.some((e) => e.id === "ev_secret_birth")).toBe(false);
+    expect(
+      sanitized.save.sims["demo_vesper"]!.genealogy.some(
+        (g) => g.relatedSimId === "demo_rowan",
+      ),
+    ).toBe(false);
     for (const sim of Object.values(sanitized.save.sims)) {
       expect(sim.relationships).toEqual([]);
     }

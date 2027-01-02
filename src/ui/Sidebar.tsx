@@ -106,7 +106,11 @@ export function Sidebar({
         (s.worldName?.toLowerCase().includes(q) ?? false) ||
         (s.householdName?.toLowerCase().includes(q) ?? false) ||
         (s.occult?.toLowerCase().includes(q) ?? false) ||
-        s.traits.some((t) => t.name.toLowerCase().includes(q))
+        (s.career?.careerName?.toLowerCase().includes(q) ?? false) ||
+        (s.aspiration?.name?.toLowerCase().includes(q) ?? false) ||
+        s.traits.some((t) => t.name.toLowerCase().includes(q)) ||
+        s.customTraits.some((ct) => ct.toLowerCase().includes(q)) ||
+        s.skills.some((sk) => sk.name.toLowerCase().includes(q))
       );
     });
     return list.sort((a, b) => a.name.localeCompare(b.name));
@@ -138,20 +142,29 @@ export function Sidebar({
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-parchment-500" />
           <input
+            id="plumbob-sim-search"
             type="text"
             value={searchQuery}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Quick-jump Sim, world, trait..."
+            placeholder="Search Sim, trait, career, skill..."
             className="w-full rounded-lg border border-velvet-700 bg-velvet-950/90 py-1.5 pr-7 pl-8 text-xs text-parchment-100 placeholder-parchment-500 transition focus:border-plumbob-400 focus:outline-none"
           />
-          {searchQuery && (
+          {searchQuery ? (
             <button
               type="button"
+              aria-label="Clear search"
               onClick={() => onSearchChange("")}
               className="absolute top-1/2 right-2 -translate-y-1/2 text-parchment-500 hover:text-parchment-100"
             >
               <X className="h-3.5 w-3.5" />
             </button>
+          ) : (
+            <kbd
+              title="Press / to search"
+              className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 rounded border border-velvet-700 bg-velvet-900 px-1 py-0.5 font-mono text-[9px] text-parchment-500"
+            >
+              /
+            </kbd>
           )}
         </div>
 

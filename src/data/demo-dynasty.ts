@@ -58,6 +58,22 @@ export function createDemoWorkspace(): LineageWorkspace {
         { id: "t2", name: "Creative" },
         { id: "t3", name: "Bookworm" },
       ],
+      skills: [
+        { skillId: "sk_writing", name: "Writing", level: 10, points: 6200 },
+        { skillId: "sk_gardening", name: "Gardening", level: 9, points: 4800 },
+        { skillId: "sk_thanatology", name: "Thanatology", level: 5, points: 1900 },
+      ],
+      career: {
+        careerId: "c_author",
+        careerName: "Author",
+        careerLevel: 9,
+        currentLevel: 9,
+        trackUid: null,
+        attendedWork: true,
+        companyNameHash: "0",
+        pendingPromotion: false,
+        joinTime: "0",
+      },
       aspiration: { aspirationId: "a1", aspirationIdRaw: "a1", name: "Spellcraft & Sorcery" },
       death: { deathType: 1, deathTime: "Gen 1 Finale" },
     }),
@@ -75,6 +91,22 @@ export function createDemoWorkspace(): LineageWorkspace {
         { id: "t5", name: "Ambitious" },
         { id: "t6", name: "Materialistic" },
       ],
+      skills: [
+        { skillId: "sk_vamp", name: "Vampire Lore", level: 10, points: 5900 },
+        { skillId: "sk_gourmet", name: "Gourmet Cooking", level: 9, points: 4700 },
+        { skillId: "sk_organ", name: "Pipe Organ", level: 8, points: 3800 },
+      ],
+      career: {
+        careerId: "c_culinary",
+        careerName: "Culinary",
+        careerLevel: 8,
+        currentLevel: 8,
+        trackUid: null,
+        attendedWork: true,
+        companyNameHash: "0",
+        pendingPromotion: false,
+        joinTime: "0",
+      },
       aspiration: { aspirationId: "a2", aspirationIdRaw: "a2", name: "Good Vampire" },
     }),
     demoSim({
@@ -88,6 +120,8 @@ export function createDemoWorkspace(): LineageWorkspace {
       householdName: "Archived",
       worldName: "Glimmerbrook",
       traits: [{ id: "t7", name: "Loner" }],
+      skills: [{ skillId: "sk_handiness", name: "Handiness", level: 7, points: 2900 }],
+      aspiration: { aspirationId: "a_cur", aspirationIdRaw: "a_cur", name: "The Curator" },
     }),
 
     // Gen 1 — Heir with TWO distinct partner branches + rotational sibling
@@ -104,6 +138,12 @@ export function createDemoWorkspace(): LineageWorkspace {
         { id: "t9", name: "Genius" },
         { id: "t10", name: "Skeptical" },
       ],
+      skills: [
+        { skillId: "sk_logic", name: "Logic", level: 9, points: 4650 },
+        { skillId: "sk_charisma", name: "Charisma", level: 8, points: 3600 },
+        { skillId: "sk_thanatology", name: "Thanatology", level: 5, points: 1850 },
+        { skillId: "sk_research", name: "Research & Debate", level: 6, points: 2100 },
+      ],
       career: {
         careerId: "c1",
         careerName: "Reaper",
@@ -115,6 +155,7 @@ export function createDemoWorkspace(): LineageWorkspace {
         pendingPromotion: false,
         joinTime: "0",
       },
+      aspiration: { aspirationId: "a_ghost", aspirationIdRaw: "a_ghost", name: "Ghost Historian" },
     }),
     demoSim({
       simId: "demo_nalani",
@@ -130,6 +171,23 @@ export function createDemoWorkspace(): LineageWorkspace {
         { id: "t12", name: "Cheerful" },
         { id: "t13", name: "Good" },
       ],
+      skills: [
+        { skillId: "sk_fitness", name: "Fitness", level: 9, points: 4600 },
+        { skillId: "sk_singing", name: "Singing", level: 7, points: 2700 },
+        { skillId: "sk_fishing", name: "Fishing", level: 8, points: 3550 },
+      ],
+      career: {
+        careerId: "c_cons",
+        careerName: "Conservationist",
+        careerLevel: 8,
+        currentLevel: 8,
+        trackUid: null,
+        attendedWork: true,
+        companyNameHash: "0",
+        pendingPromotion: false,
+        joinTime: "0",
+      },
+      aspiration: { aspirationId: "a_beach", aspirationIdRaw: "a_beach", name: "Beach Life" },
     }),
     demoSim({
       simId: "demo_morgyn",
@@ -147,6 +205,23 @@ export function createDemoWorkspace(): LineageWorkspace {
         { id: "t14", name: "Self-Assured" },
         { id: "t15", name: "Ambitious" },
       ],
+      skills: [
+        { skillId: "sk_mischief", name: "Mischief", level: 9, points: 4550 },
+        { skillId: "sk_logic", name: "Logic", level: 10, points: 5700 },
+        { skillId: "sk_charisma", name: "Charisma", level: 7, points: 2800 },
+      ],
+      career: {
+        careerId: "c_sage",
+        careerName: "Untamed Sage",
+        careerLevel: 10,
+        currentLevel: 10,
+        trackUid: null,
+        attendedWork: true,
+        companyNameHash: "0",
+        pendingPromotion: false,
+        joinTime: "0",
+      },
+      aspiration: { aspirationId: "a_magic", aspirationIdRaw: "a_magic", name: "Purveyor of Potions" },
     }),
     demoSim({
       simId: "demo_silas",
@@ -164,6 +239,22 @@ export function createDemoWorkspace(): LineageWorkspace {
         { id: "t16", name: "Music Lover" },
         { id: "t17", name: "Outgoing" },
       ],
+      skills: [
+        { skillId: "sk_guitar", name: "Guitar", level: 8, points: 3600 },
+        { skillId: "sk_mixology", name: "Mixology", level: 6, points: 2050 },
+      ],
+      career: {
+        careerId: "c_ent",
+        careerName: "Entertainer",
+        careerLevel: 6,
+        currentLevel: 6,
+        trackUid: null,
+        attendedWork: true,
+        companyNameHash: "0",
+        pendingPromotion: false,
+        joinTime: "0",
+      },
+      aspiration: { aspirationId: "a_mus", aspirationIdRaw: "a_mus", name: "Musical Genius" },
     }),
 
     // Gen 2 — Children separated by explicit pairing hubs!
@@ -180,6 +271,11 @@ export function createDemoWorkspace(): LineageWorkspace {
         { id: "t18", name: "Active" },
         { id: "t19", name: "Loves Outdoors" },
       ],
+      skills: [
+        { skillId: "sk_fitness", name: "Fitness", level: 5, points: 1400 },
+        { skillId: "sk_photo", name: "Photography", level: 4, points: 850 },
+      ],
+      aspiration: { aspirationId: "a_ath", aspirationIdRaw: "a_ath", name: "Outdoor Enthusiast" },
     }),
     demoSim({
       simId: "demo_lyra",
@@ -191,6 +287,8 @@ export function createDemoWorkspace(): LineageWorkspace {
       lineageBadges: ["spellcaster_bloodline"],
       rebirthPrevSimId: "demo_elara",
       traits: [{ id: "t20", name: "Macabre" }],
+      skills: [{ skillId: "sk_creativity", name: "Creativity", level: 6, points: 1950 }],
+      aspiration: { aspirationId: "a_whiz", aspirationIdRaw: "a_whiz", name: "Artistic Prodigy" },
       customTraits: ["Reborn Soul (Elara)"],
     }),
     // Child with Morgyn (Affair branch — visually separate pairing hub!)
@@ -211,6 +309,11 @@ export function createDemoWorkspace(): LineageWorkspace {
         { id: "t21", name: "Mean" },
         { id: "t22", name: "Genius" },
       ],
+      skills: [
+        { skillId: "sk_logic", name: "Logic", level: 7, points: 2750 },
+        { skillId: "sk_mischief", name: "Mischief", level: 5, points: 1350 },
+      ],
+      aspiration: { aspirationId: "a_chief", aspirationIdRaw: "a_chief", name: "Chief of Mischief" },
     }),
     // MCCC autonomous cousin (hidden when "Hide MCCC" is toggled)
     demoSim({
@@ -225,6 +328,7 @@ export function createDemoWorkspace(): LineageWorkspace {
       branchSource: "mccc_autonomous",
       worldName: "San Myshuno",
       traits: [{ id: "t23", name: "Goofball" }],
+      skills: [{ skillId: "sk_social", name: "Social", level: 4, points: 820 }],
     }),
   ];
 

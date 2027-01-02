@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { onRequestPost } from "../functions/api/contact";
+import { onRequestPost, resetContactRateLimitForTests } from "../functions/api/contact";
 import type { Env, PagesContext } from "../functions/_lib/types";
 
 function makeContext(
@@ -23,6 +23,7 @@ function makeContext(
 describe("POST /api/contact", () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    resetContactRateLimitForTests();
   });
 
   it("rejects cross-origin requests", async () => {
@@ -111,5 +112,38 @@ describe("POST /api/contact", () => {
       }),
     );
     expect(res.status).toBe(502);
+  });
+
+  it("rate-limits excessive submissions from the same IP with 429", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ id: "em_ok" }), { status: 200 }),
+    );
+
+    const sendFromIp = (ip: string) =>
+      onRequestPost({
+        request: new Request("https://plumboblineage.com/api/contact", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Origin: "https://plumboblineage.com",
+            "CF-Connecting-IP": ip,
+          },
+          body: JSON.stringify({
+            name: "Spammer",
+            email: "spam@example.com",
+            topic: "other",
+            message: "Testing contact endpoint rate limit enforcement.",
+          }),
+        }),
+        env: { APP_ORIGIN: "https://plumboblineage.com", RESEND_API_KEY: "re_test_123" },
+        params: {},
+      });
+
+    for (let i = 0; i < 5; i++) {
+      expect((await sendFromIp("203.0.113.42")).status).toBe(200);
+    }
+    const sixth = await sendFromIp("203.0.113.42");
+    expect(sixth.status).toBe(429);
+    expect(sixth.headers.get("retry-after")).toBeTruthy();
   });
 });

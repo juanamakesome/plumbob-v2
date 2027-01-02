@@ -1,6 +1,7 @@
 // Main client-side Sims 4 .save extraction pipeline.
 // Produces canonical ExtractedSave with parity against the Python extractor.
 
+import { computeFamilyGroups } from "@/canvas/graph";
 import type {
   BranchSource,
   ExtractedCareer,
@@ -20,6 +21,7 @@ import {
   META_TRAIT_NAME_PREFIXES,
   META_TRAIT_PATTERNS,
   META_TRAIT_PREFIXES,
+  OCCULT_TRAIT_MAP,
   PET_SPECIES_MAP,
   RELATIONSHIP_INDEX_NAMES,
   SKILL_XP_THRESHOLDS,
@@ -43,8 +45,22 @@ function formatHex8(id: bigint | number): string {
 
 export function extractSaveSlotId(fileName: string): string {
   const base = fileName.replace(/^.*[/\\]/, "");
+  const slotMatch = /^Slot_([0-9a-fA-F]+)/i.exec(base);
+  if (slotMatch?.[1]) {
+    return slotMatch[1].toLowerCase().padStart(8, "0");
+  }
   const stem = base.replace(/\.[^.]+$/, "");
   return stem.startsWith("Slot_") ? stem.slice(5) : stem;
+}
+
+export function formatCanonicalSlotId(
+  slotId: bigint | null | undefined,
+  fileName: string,
+): string {
+  if (slotId !== null && slotId !== undefined && slotId > 0n) {
+    return slotId.toString(16).toLowerCase().padStart(8, "0");
+  }
+  return extractSaveSlotId(fileName);
 }
 
 function cleanTraitName(name: string | null): string | null {
@@ -128,8 +144,12 @@ function decodeExtendedSpecies(val: number | null): string | null {
   }
 }
 
-function extractSims(sgd: RawSaveGameData, lookups: SimsLookups): Map<string, ExtractedSim> {
+function extractSims(
+  sgd: RawSaveGameData,
+  lookups: SimsLookups,
+): { sims: Map<string, ExtractedSim>; explicitGhostIds: Set<string> } {
   const sims = new Map<string, ExtractedSim>();
+  const explicitGhostIds = new Set<string>();
 
   for (const raw of sgd.sims) {
     const simId = raw.simId.toString();
@@ -187,6 +207,24 @@ function extractSims(sgd: RawSaveGameData, lookups: SimsLookups): Map<string, Ex
         name: resolveId(tid, lookups.traits),
         category: lookups.traits.get(tid)?.category,
       }));
+
+      let hasExplicitGhostTrait = false;
+      for (const t of resolvedTraits) {
+        if (t.name === "Trait_Ghost") {
+          hasExplicitGhostTrait = true;
+        }
+        if (!occult && t.name) {
+          if (t.name in OCCULT_TRAIT_MAP) {
+            occult = OCCULT_TRAIT_MAP[t.name]!;
+          } else if (t.name.startsWith("Humanoid Robot ")) {
+            occult = "servo";
+          }
+        }
+      }
+      if (hasExplicitGhostTrait) {
+        explicitGhostIds.add(simId);
+        if (!occult) occult = "ghost";
+      }
 
       if (!species) {
         for (const t of resolvedTraits) {
@@ -273,7 +311,9 @@ function extractSims(sgd: RawSaveGameData, lookups: SimsLookups): Map<string, Ex
       ? isGhost
         ? "ghost_playable"
         : "deceased_archived"
-      : "active";
+      : isGhost
+        ? "ghost_playable"
+        : "active";
 
     const sim: ExtractedSim = {
       simId,
@@ -307,7 +347,7 @@ function extractSims(sgd: RawSaveGameData, lookups: SimsLookups): Map<string, Ex
     sims.set(simId, sim);
   }
 
-  return sims;
+  return { sims, explicitGhostIds };
 }
 
 function extractWorlds(sgd: RawSaveGameData, lookups: SimsLookups): Record<string, ExtractedWorld> {
@@ -385,6 +425,7 @@ function enrichWithWorlds(
   sims: Map<string, ExtractedSim>,
   households: Map<string, ExtractedHousehold>,
   lookups: SimsLookups,
+  explicitGhostIds: ReadonlySet<string>,
 ): void {
   const zoneToWorld = new Map<string, number>();
   for (const z of sgd.zones) {
@@ -436,6 +477,23 @@ function enrichWithWorlds(
       sim.householdClassification = "npc";
       sim.worldName =
         sim.worldId !== null ? (resolveId(BigInt(sim.worldId), lookups.worlds) ?? `World ${sim.worldId}`) : null;
+    }
+
+    // Refine playable-ghost vs deceased_archived status once household membership is known
+    if (sim.death !== null) {
+      const inPlayedVisibleHh = Boolean(
+        hh && !hh.hidden && (hh.classification === "active" || hh.classification === "player"),
+      );
+      const standaloneExplicitGhost =
+        explicitGhostIds.has(sim.simId) && (!hh || (!hh.hidden && hh.classification !== "npc"));
+      if (inPlayedVisibleHh || standaloneExplicitGhost) {
+        sim.status = "ghost_playable";
+        if (!sim.occult) sim.occult = "ghost";
+      } else {
+        sim.status = "deceased_archived";
+      }
+    } else if (sim.occult === "ghost") {
+      sim.status = "ghost_playable";
     }
   }
 }
@@ -490,17 +548,21 @@ function filterByImportDepth(
         }
       }
 
-      if (playedSimIds.has(sid)) {
-        for (const otherSid of reverseGen.get(sid) ?? []) {
-          if (!expanded.has(otherSid)) {
-            expanded.add(otherSid);
-            changed = true;
-          }
+      for (const otherSid of reverseGen.get(sid) ?? []) {
+        if (!expanded.has(otherSid)) {
+          expanded.add(otherSid);
+          changed = true;
         }
       }
 
       for (const r of sim.relationships) {
-        if (r.decodedBits.some((b) => FAMILY_REL_BITS.has(b))) {
+        const isFamilyBit = r.decodedBits.some((b) => FAMILY_REL_BITS.has(b));
+        const isExtendedRomance =
+          importDepth >= 3 &&
+          r.decodedBits.some(
+            (b) => b.includes("Romantic") || b.includes("Broken Up") || b.includes("Divorced"),
+          );
+        if (isFamilyBit || isExtendedRomance) {
           if (!expanded.has(r.targetId)) {
             expanded.add(r.targetId);
             changed = true;
@@ -577,83 +639,8 @@ function addMissingReferenceStubs(sims: Map<string, ExtractedSim>): void {
   }
 }
 
-function buildFamilyGroups(
-  sims: Map<string, ExtractedSim>,
-  _households: Map<string, ExtractedHousehold>,
-): string[][] {
-  const parent = new Map<string, string>();
-  const rank = new Map<string, number>();
-
-  const ensure = (x: string) => {
-    if (!parent.has(x)) {
-      parent.set(x, x);
-      rank.set(x, 0);
-    }
-  };
-  const find = (x: string): string => {
-    let cur = x;
-    while (parent.get(cur) !== cur) {
-      const p = parent.get(cur)!;
-      parent.set(cur, parent.get(p)!);
-      cur = p;
-    }
-    return cur;
-  };
-  const union = (a: string, b: string) => {
-    const ra = find(a);
-    const rb = find(b);
-    if (ra === rb) return;
-    const rankA = rank.get(ra) ?? 0;
-    const rankB = rank.get(rb) ?? 0;
-    if (rankA < rankB) parent.set(ra, rb);
-    else if (rankA > rankB) parent.set(rb, ra);
-    else {
-      parent.set(rb, ra);
-      rank.set(ra, rankA + 1);
-    }
-  };
-
-  for (const [sid, sim] of sims.entries()) {
-    if (sim.species !== null) continue; // Keep pets out of genealogy family groups
-    ensure(sid);
-  }
-
-  for (const [sid, sim] of sims.entries()) {
-    if (sim.species !== null) continue;
-    for (const g of sim.genealogy) {
-      if (!DIRECT_GENEALOGY_TYPES.has(g.relationType)) continue;
-      const other = sims.get(g.relatedSimId);
-      if (!other || other.species !== null) continue;
-      ensure(g.relatedSimId);
-      union(sid, g.relatedSimId);
-    }
-    for (const r of sim.relationships) {
-      if (!r.decodedBits.some((b) => FAMILY_REL_BITS.has(b))) continue;
-      const other = sims.get(r.targetId);
-      if (!other || other.species !== null) continue;
-      ensure(r.targetId);
-      union(sid, r.targetId);
-    }
-  }
-
-  const groupsByRoot = new Map<string, string[]>();
-  for (const sid of parent.keys()) {
-    const root = find(sid);
-    const list = groupsByRoot.get(root) ?? [];
-    list.push(sid);
-    groupsByRoot.set(root, list);
-  }
-
-  const groups: string[][] = [];
-  for (const members of groupsByRoot.values()) {
-    if (members.length > 1) {
-      members.sort();
-      groups.push(members);
-    }
-  }
-  // Sort largest dynasties first so familyGroups[0] is always the main tree
-  groups.sort((a, b) => b.length - a.length);
-  return groups;
+function buildFamilyGroups(sims: Map<string, ExtractedSim>): string[][] {
+  return computeFamilyGroups(sims.values());
 }
 
 export function parseSaveFile(bytes: Uint8Array, options: ParseOptions = {}): ExtractedSave {
@@ -677,7 +664,7 @@ export function parseSaveFile(bytes: Uint8Array, options: ParseOptions = {}): Ex
   const lookups = getSimsLookups();
 
   progress?.("Extracting sims and households...", 65);
-  const allSims = extractSims(sgd, lookups);
+  const { sims: allSims, explicitGhostIds } = extractSims(sgd, lookups);
   const households = extractHouseholds(sgd);
 
   // Backfill household_id for sims (especially pets) listed as household members
@@ -693,7 +680,7 @@ export function parseSaveFile(bytes: Uint8Array, options: ParseOptions = {}): Ex
   }
 
   const worlds = extractWorlds(sgd, lookups);
-  enrichWithWorlds(sgd, allSims, households, lookups);
+  enrichWithWorlds(sgd, allSims, households, lookups, explicitGhostIds);
 
   const totalSimCount = allSims.size;
   const playedHouseholdCount = Array.from(households.values()).filter(
@@ -705,7 +692,7 @@ export function parseSaveFile(bytes: Uint8Array, options: ParseOptions = {}): Ex
   const { sims, filtered } = filterByImportDepth(allSims, households, importDepth, playedSimIds);
   addMissingReferenceStubs(sims);
 
-  const familyGroups = buildFamilyGroups(sims, households);
+  const familyGroups = buildFamilyGroups(sims);
   let simsWithGenealogy = 0;
   let totalRelations = 0;
   for (const sim of sims.values()) {
@@ -721,7 +708,7 @@ export function parseSaveFile(bytes: Uint8Array, options: ParseOptions = {}): Ex
   progress?.("Complete", 100);
   return {
     saveFile: fileName,
-    saveSlotId: extractSaveSlotId(fileName),
+    saveSlotId: formatCanonicalSlotId(sgd.saveSlot?.slotId, fileName),
     slotName: sgd.saveSlot?.slotName ?? null,
     timestamp: sgd.saveSlot?.timestamp !== null && sgd.saveSlot?.timestamp !== undefined ? sgd.saveSlot.timestamp.toString() : null,
     simCount: sims.size,

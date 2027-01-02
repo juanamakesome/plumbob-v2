@@ -1,9 +1,9 @@
 // Interactive pan/zoom lineage canvas with Pairing-Group Hubs,
 // smooth camera glide on jumps/fits, animated edge highlights, and Heirloom Velvet atmosphere.
 
-import { Maximize2, Minus, MousePointerClick, Plus, RotateCcw, Sparkles, UserPlus, X } from "lucide-react";
+import { Map as MapIcon, Maximize2, Minus, MousePointerClick, Plus, RotateCcw, Sparkles, UserPlus, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CARD_HEIGHT, type LayoutHub, type LayoutResult } from "@/canvas/layout";
+import { CARD_HEIGHT, CARD_WIDTH, type LayoutHub, type LayoutResult } from "@/canvas/layout";
 import { SimCard } from "@/canvas/SimCard";
 import {
   AGE_STAGE_OPTIONS,
@@ -77,6 +77,23 @@ export function TreeCanvas({
   const [founderAge, setFounderAge] = useState<number>(16);
   const [founderOccult, setFounderOccult] = useState<string>("");
   const [hintDismissed, setHintDismissed] = useState(false);
+  const [minimapOpen, setMinimapOpen] = useState(true);
+  const [viewportSize, setViewportSize] = useState({ width: 1920, height: 1080 });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const update = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setViewportSize({ width: rect.width, height: rect.height });
+      }
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const simsWithChildren = useMemo(() => {
     const set = new Set<string>();
@@ -333,16 +350,75 @@ export function TreeCanvas({
     return Array.from(map.entries()).sort((a, b) => a[0] - b[0]);
   }, [layout.nodes]);
 
+  // Viewport-cull SimCards on large trees (>200 Sims) for smooth pan/zoom
+  const visibleNodes = useMemo(() => {
+    if (layout.nodes.length <= 200) return layout.nodes;
+    const margin = 400;
+    const minX = -transform.x / transform.scale - margin;
+    const maxX = (-transform.x + viewportSize.width) / transform.scale + margin;
+    const minY = -transform.y / transform.scale - margin;
+    const maxY = (-transform.y + viewportSize.height) / transform.scale + margin;
+    return layout.nodes.filter(
+      (n) =>
+        n.simId === selectedSimId ||
+        n.isFocused ||
+        (n.x + CARD_WIDTH >= minX &&
+          n.x <= maxX &&
+          n.y + CARD_HEIGHT >= minY &&
+          n.y <= maxY),
+    );
+  }, [layout.nodes, selectedSimId, transform.scale, transform.x, transform.y, viewportSize.height, viewportSize.width]);
+
+  const handleCanvasKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement | null;
+    if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT")) {
+      return;
+    }
+    const step = 80;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      setSmoothCamera(false);
+      setTransform((p) => ({ ...p, x: p.x + step }));
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      setSmoothCamera(false);
+      setTransform((p) => ({ ...p, x: p.x - step }));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setSmoothCamera(false);
+      setTransform((p) => ({ ...p, y: p.y + step }));
+    } else if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setSmoothCamera(false);
+      setTransform((p) => ({ ...p, y: p.y - step }));
+    } else if (e.key === "+" || e.key === "=") {
+      e.preventDefault();
+      zoomBy(1.18);
+    } else if (e.key === "-") {
+      e.preventDefault();
+      zoomBy(0.85);
+    } else if (e.key === "0") {
+      e.preventDefault();
+      fitToView(true);
+    } else if (e.key === "Escape") {
+      setActiveHub(null);
+      onSelectSim(null);
+    }
+  };
+
   return (
     <div
       ref={containerRef}
+      tabIndex={0}
+      aria-label="Interactive family tree canvas"
+      onKeyDown={handleCanvasKeyDown}
       onWheel={handleWheel}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
       onClick={handleCanvasClick}
-      className={`relative h-full w-full touch-none overflow-hidden bg-velvet-950 ${
+      className={`relative h-full w-full touch-none overflow-hidden bg-velvet-950 focus:outline-none ${
         isDragging ? "cursor-grabbing" : "cursor-grab"
       }`}
       style={{
@@ -711,7 +787,7 @@ export function TreeCanvas({
           )}
 
           {/* Interactive Sim cards */}
-          {layout.nodes.map((node) => (
+          {visibleNodes.map((node) => (
             <SimCard
               key={node.simId}
               node={node}
@@ -753,6 +829,113 @@ export function TreeCanvas({
           >
             <X className="h-3 w-3" />
           </button>
+        </div>
+      )}
+
+      {/* Collapsible Corner Minimap (desktop, >=5 Sims) */}
+      {layout.nodes.length >= 5 && (
+        <div
+          data-canvas-interactive="true"
+          onClick={(e) => e.stopPropagation()}
+          className="absolute top-3.5 right-4 z-20 hidden flex-col items-end gap-1.5 sm:flex"
+        >
+          <button
+            type="button"
+            onClick={() => setMinimapOpen((v) => !v)}
+            title={minimapOpen ? "Hide minimap" : "Show minimap"}
+            className="inline-flex items-center gap-1 rounded-lg border border-brass-400/22 bg-velvet-900/88 px-2 py-1 text-[10px] font-medium text-parchment-300 shadow-md backdrop-blur-md transition hover:border-brass-400/45 hover:text-parchment-50"
+          >
+            <MapIcon className="h-3 w-3 text-brass-300" />
+            {minimapOpen ? "Hide Map" : "Map"}
+          </button>
+
+          {minimapOpen && (() => {
+            const mapW = 160;
+            const mapH = 104;
+            const scaleM = Math.min(mapW / Math.max(1, layout.width), mapH / Math.max(1, layout.height));
+            const offX = (mapW - layout.width * scaleM) / 2;
+            const offY = (mapH - layout.height * scaleM) / 2;
+
+            const viewWorldX = -transform.x / transform.scale;
+            const viewWorldY = -transform.y / transform.scale;
+            const viewWorldW = viewportSize.width / transform.scale;
+            const viewWorldH = viewportSize.height / transform.scale;
+
+            const jumpFromPointer = (clientX: number, clientY: number, rect: DOMRect) => {
+              const mx = clientX - rect.left - offX;
+              const my = clientY - rect.top - offY;
+              const worldX = mx / scaleM;
+              const worldY = my / scaleM;
+              setSmoothCamera(false);
+              setTransform((prev) => ({
+                ...prev,
+                x: viewportSize.width / 2 - worldX * prev.scale,
+                y: viewportSize.height / 2 - worldY * prev.scale,
+              }));
+            };
+
+            return (
+              <div
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  jumpFromPointer(e.clientX, e.clientY, rect);
+                }}
+                onPointerMove={(e) => {
+                  if (e.buttons !== 1) return;
+                  e.stopPropagation();
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  jumpFromPointer(e.clientX, e.clientY, rect);
+                }}
+                title="Click or drag to pan the tree"
+                className="relative cursor-crosshair overflow-hidden rounded-xl border border-brass-400/24 bg-velvet-900/88 shadow-xl shadow-black/50 backdrop-blur-md"
+                style={{ width: mapW, height: mapH }}
+              >
+                <svg width={mapW} height={mapH} className="block">
+                  <g transform={`translate(${offX}, ${offY}) scale(${scaleM})`}>
+                    {layout.edges.map((item) => (
+                      <path
+                        key={item.id}
+                        d={item.path}
+                        fill="none"
+                        stroke="rgba(204, 168, 104, 0.32)"
+                        strokeWidth={Math.max(4, 1 / scaleM)}
+                      />
+                    ))}
+                    {layout.nodes.map((n) => {
+                      const fill =
+                        n.simId === selectedSimId
+                          ? "#33d88e"
+                          : n.isFocused || n.sim.lineageBadges.includes("legacy_heir")
+                            ? "#e2c58e"
+                            : "rgba(214, 207, 192, 0.55)";
+                      return (
+                        <rect
+                          key={n.simId}
+                          x={n.x}
+                          y={n.y}
+                          width={CARD_WIDTH}
+                          height={CARD_HEIGHT}
+                          rx={18}
+                          fill={fill}
+                        />
+                      );
+                    })}
+                    <rect
+                      x={viewWorldX}
+                      y={viewWorldY}
+                      width={viewWorldW}
+                      height={viewWorldH}
+                      fill="rgba(51, 216, 142, 0.08)"
+                      stroke="#33d88e"
+                      strokeWidth={Math.max(10, 1.5 / scaleM)}
+                      rx={12}
+                    />
+                  </g>
+                </svg>
+              </div>
+            );
+          })()}
         </div>
       )}
 

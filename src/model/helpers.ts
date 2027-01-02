@@ -174,6 +174,11 @@ export const OCCULT_STYLE: Record<string, { label: string; ring: string; badge: 
     ring: "border-green-500/60",
     badge: "bg-green-500/20 text-green-200",
   },
+  fairy: {
+    label: "Fairy",
+    ring: "border-pink-400/60",
+    badge: "bg-pink-500/20 text-pink-200",
+  },
 };
 
 export const EDGE_TYPE_META: Record<
@@ -318,4 +323,13 @@ export function makePairingGroupId(parentIds: string[]): string {
   if (unique.length === 0) return "orphan";
   if (unique.length === 1) return `solo:${unique[0]}`;
   return `pair:${unique.join("+")}`;
+}
+
+export function isCulledPlaceholderStub(sim: ExtractedSim): boolean {
+  return (
+    sim.status === "purged_from_save" &&
+    sim.name === "Culled Ancestor" &&
+    sim.genealogy.length === 0 &&
+    sim.traits.length === 0
+  );
 }

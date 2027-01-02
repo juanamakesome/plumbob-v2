@@ -1,8 +1,10 @@
 // Public read-only fetch & owner revocation for spoiler-free share links.
-// Runs sanitizeWorkspaceForPublicShare as defense-in-depth on read.
+// Runs lightweight JSON hygiene + sanitizeWorkspaceForPublicShare on read as defense-in-depth,
+// and emits ETag + edge caching headers to avoid unnecessary Worker CPU on popular share links.
 
+import type { LineageWorkspace } from "../../../src/model/helpers";
 import { sanitizeWorkspaceForPublicShare } from "../../../src/shared/shareSanitizer";
-import { parseWorkspaceJson } from "../../../src/storage/export";
+import { sanitizeJsonObject } from "../../../src/storage/export";
 import {
   getAuthenticatedUser,
   isValidSlug,
@@ -27,19 +29,46 @@ export async function onRequestGet(
 
   if (!row) return jsonResponse({ error: "Shared tree not found" }, 404);
 
+  const etag = `W/"${slug}-${row.updated_at}"`;
+  const ifNoneMatch = ctx.request.headers.get("if-none-match");
+  if (ifNoneMatch && ifNoneMatch === etag) {
+    return new Response(null, {
+      status: 304,
+      headers: {
+        ETag: etag,
+        "Cache-Control": "public, max-age=60, s-maxage=300",
+        "X-Content-Type-Options": "nosniff",
+      },
+    });
+  }
+
   try {
-    // Defense-in-depth: validate & re-sanitize on read so spoiler/secret edges can never leak
-    const parsed = parseWorkspaceJson(row.payload_json);
-    const safe = sanitizeWorkspaceForPublicShare(parsed, {
-      includeNotes: Object.keys(parsed.notes).length > 0,
-      includeEvents: parsed.events.length > 0,
+    // Defense-in-depth: strip dangerous keys & re-sanitize on read without full Zod overhead
+    const rawParsed = sanitizeJsonObject(JSON.parse(row.payload_json), 0) as LineageWorkspace;
+    if (!rawParsed || rawParsed.version !== 2 || !rawParsed.save?.sims || !Array.isArray(rawParsed.edges)) {
+      return jsonResponse({ error: "Shared tree data is corrupted" }, 500);
+    }
+    const safe = sanitizeWorkspaceForPublicShare(rawParsed, {
+      includeNotes: Object.keys(rawParsed.notes ?? {}).length > 0,
+      includeEvents: (rawParsed.events ?? []).length > 0,
     });
-    return jsonResponse({
-      slug,
-      title: row.title,
-      updatedAt: row.updated_at,
-      workspace: safe,
-    });
+    return new Response(
+      JSON.stringify({
+        slug,
+        title: row.title,
+        updatedAt: row.updated_at,
+        workspace: safe,
+      }),
+      {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=60, s-maxage=300",
+          ETag: etag,
+          "X-Content-Type-Options": "nosniff",
+        },
+      },
+    );
   } catch {
     return jsonResponse({ error: "Shared tree data is corrupted" }, 500);
   }

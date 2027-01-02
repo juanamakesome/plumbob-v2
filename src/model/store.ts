@@ -3,13 +3,13 @@
 // save-to-save Chronicle diffs, and Legacy Challenge progress.
 
 import { create } from "zustand";
-import { deriveEdgesFromSave } from "@/canvas/graph";
+import { computeFamilyGroups, deriveEdgesFromSave } from "@/canvas/graph";
 import { createDefaultChallengeProgress } from "@/companion/challenges";
-import { createDemoWorkspace } from "@/data/demo-dynasty";
 import { diffSaves, type SaveDiffSummary } from "@/diff/diffSaves";
 import {
   createBlankWorkspaceData,
   createManualSim,
+  isCulledPlaceholderStub,
   isParentEdgeType,
   isPartnerEdgeType,
   makePairingGroupId,
@@ -57,6 +57,9 @@ interface LineageStore {
   workspace: LineageWorkspace | null;
   savedProfiles: SaveProfile[];
   storagePersisted: boolean;
+  persistenceError: string | null;
+  canUndo: boolean;
+  canRedo: boolean;
   selectedSimId: string | null;
   focusSimId: string | null;
   searchQuery: string;
@@ -65,6 +68,9 @@ interface LineageStore {
   unreadChronicleCount: number;
 
   init: () => Promise<void>;
+  clearPersistenceError: () => void;
+  undo: () => void;
+  redo: () => void;
   loadExtractedSave: (save: ExtractedSave) => Promise<SaveDiffSummary | null>;
   loadDemo: () => Promise<void>;
   createBlankWorkspace: (name?: string) => Promise<void>;
@@ -123,22 +129,113 @@ const DEFAULT_FILTERS: TreeFiltersState = {
   showSecretLore: true,
 };
 
-function persistQuietly(workspace: LineageWorkspace, onDone?: () => void) {
-  const updated: LineageWorkspace = {
-    ...workspace,
-    profile: { ...workspace.profile, updatedAt: new Date().toISOString() },
+const PERSIST_DEBOUNCE_MS = 350;
+
+let pendingPersist: {
+  workspace: LineageWorkspace;
+  portraitsDirty: boolean;
+  callbacks: Array<() => void>;
+} | null = null;
+let persistTimer: ReturnType<typeof setTimeout> | null = null;
+let persistInFlight: Promise<void> | null = null;
+
+async function drainPersistQueue(): Promise<void> {
+  if (persistInFlight) return persistInFlight;
+  persistInFlight = (async () => {
+    while (pendingPersist) {
+      const batch = pendingPersist;
+      pendingPersist = null;
+      const updated: LineageWorkspace = {
+        ...batch.workspace,
+        profile: { ...batch.workspace.profile, updatedAt: new Date().toISOString() },
+      };
+      try {
+        await saveWorkspaceToDb(updated, { portraitsDirty: batch.portraitsDirty });
+        if (useLineageStore.getState().persistenceError !== null) {
+          useLineageStore.setState({ persistenceError: null });
+        }
+        for (const cb of batch.callbacks) cb();
+      } catch (err) {
+        if (typeof indexedDB !== "undefined") {
+          const msg =
+            err instanceof Error
+              ? err.message
+              : "Could not save changes to local browser storage.";
+          useLineageStore.setState({ persistenceError: msg });
+        }
+      }
+    }
+  })().finally(() => {
+    persistInFlight = null;
+    if (pendingPersist) {
+      void drainPersistQueue();
+    }
+  });
+  return persistInFlight;
+}
+
+export async function flushPendingPersistence(): Promise<void> {
+  if (persistTimer !== null) {
+    clearTimeout(persistTimer);
+    persistTimer = null;
+  }
+  await drainPersistQueue();
+}
+
+function persistQuietly(
+  workspace: LineageWorkspace,
+  options?: { portraitsDirty?: boolean; onDone?: () => void } | (() => void),
+) {
+  const opts = typeof options === "function" ? { onDone: options } : (options ?? {});
+  const callbacks = pendingPersist ? [...pendingPersist.callbacks] : [];
+  if (opts.onDone) callbacks.push(opts.onDone);
+  pendingPersist = {
+    workspace,
+    portraitsDirty: Boolean(pendingPersist?.portraitsDirty || opts.portraitsDirty),
+    callbacks,
   };
-  void saveWorkspaceToDb(updated)
-    .then(() => onDone?.())
-    .catch(() => {
-      // Ignore IndexedDB unavailability (e.g. restricted private browsing / test envs)
-    });
+  if (persistTimer !== null) {
+    clearTimeout(persistTimer);
+  }
+  persistTimer = setTimeout(() => {
+    persistTimer = null;
+    void drainPersistQueue();
+  }, PERSIST_DEBOUNCE_MS);
+  (persistTimer as { unref?: () => void }).unref?.();
+}
+
+const MAX_HISTORY_STEPS = 25;
+let undoStack: LineageWorkspace[] = [];
+let redoStack: LineageWorkspace[] = [];
+let lastHistoryEntry: { tag: string; ts: number } | null = null;
+
+function clearHistory() {
+  undoStack = [];
+  redoStack = [];
+  lastHistoryEntry = null;
+}
+
+function recordUndoSnapshot(ws: LineageWorkspace, tag?: string) {
+  const now = Date.now();
+  if (tag && lastHistoryEntry && lastHistoryEntry.tag === tag && now - lastHistoryEntry.ts < 1200) {
+    lastHistoryEntry.ts = now;
+    return;
+  }
+  undoStack.push(ws);
+  if (undoStack.length > MAX_HISTORY_STEPS) {
+    undoStack.shift();
+  }
+  redoStack = [];
+  lastHistoryEntry = tag ? { tag, ts: now } : null;
 }
 
 export const useLineageStore = create<LineageStore>((set, get) => ({
   workspace: null,
   savedProfiles: [],
   storagePersisted: false,
+  persistenceError: null,
+  canUndo: false,
+  canRedo: false,
   selectedSimId: null,
   focusSimId: null,
   searchQuery: "",
@@ -154,32 +251,73 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
     set({ storagePersisted: persisted, savedProfiles: profiles });
   },
 
+  clearPersistenceError: () => set({ persistenceError: null }),
+
+  undo: () => {
+    const current = get().workspace;
+    if (!current || undoStack.length === 0) return;
+    const prev = undoStack.pop()!;
+    redoStack.push(current);
+    lastHistoryEntry = null;
+    const { selectedSimId, focusSimId } = get();
+    set({
+      workspace: prev,
+      canUndo: undoStack.length > 0,
+      canRedo: redoStack.length > 0,
+      selectedSimId: selectedSimId && prev.save.sims[selectedSimId] ? selectedSimId : null,
+      focusSimId: focusSimId && prev.save.sims[focusSimId] ? focusSimId : null,
+    });
+    persistQuietly(prev, { portraitsDirty: true });
+  },
+
+  redo: () => {
+    const current = get().workspace;
+    if (!current || redoStack.length === 0) return;
+    const next = redoStack.pop()!;
+    undoStack.push(current);
+    lastHistoryEntry = null;
+    const { selectedSimId, focusSimId } = get();
+    set({
+      workspace: next,
+      canUndo: undoStack.length > 0,
+      canRedo: redoStack.length > 0,
+      selectedSimId: selectedSimId && next.save.sims[selectedSimId] ? selectedSimId : null,
+      focusSimId: focusSimId && next.save.sims[focusSimId] ? focusSimId : null,
+    });
+    persistQuietly(next, { portraitsDirty: true });
+  },
+
   loadExtractedSave: async (save) => {
     const now = new Date().toISOString();
     const id = `slot-${save.saveSlotId}`;
     const existing = await loadWorkspaceFromDb(id);
-    const edges = deriveEdgesFromSave(save, existing?.edges ?? []);
 
-    // Run save-to-save diff BEFORE merging archived sims so EA culling is detected accurately
+    // Run save-to-save diff BEFORE merging archived sims so EA culling (including placeholder stubs) is detected accurately
     let diffEvents: TimelineEvent[] = [];
     let diffSummary: SaveDiffSummary | null = null;
     if (existing) {
-      const diff = diffSaves(existing.save, existing.edges, save, edges, now);
+      const rawNextEdges = deriveEdgesFromSave(save, existing.edges);
+      const diff = diffSaves(existing.save, existing.edges, save, rawNextEdges, now);
       diffEvents = diff.events;
       diffSummary = diff.summary;
     }
 
-    // Preserve user archival overrides (e.g. purged_from_save sims) if re-importing same slot
+    // Preserve user archival overrides & real ancestor records (never let "Culled Ancestor" stubs overwrite archived Sims)
     const mergedSims: Record<string, ExtractedSim> = { ...save.sims };
     if (existing) {
       for (const [simId, prevSim] of Object.entries(existing.save.sims)) {
-        if (!mergedSims[simId]) {
-          // Sim vanished from save (likely EA culling!) -> archive as purged_from_save
-          mergedSims[simId] = { ...prevSim, status: "purged_from_save" };
+        const incoming = mergedSims[simId];
+        if (!incoming || (isCulledPlaceholderStub(incoming) && !isCulledPlaceholderStub(prevSim))) {
+          // Sim vanished from save (or became a missing-ref stub due to EA culling) -> preserve full ancestor record
+          const archivedStatus =
+            prevSim.status === "offscreen_ancestor" || simId.startsWith("manual:")
+              ? prevSim.status
+              : "purged_from_save";
+          mergedSims[simId] = { ...prevSim, status: archivedStatus };
         } else {
-          // Preserve user-authored metadata
+          // Preserve user-authored metadata on active/present Sims
           mergedSims[simId] = {
-            ...mergedSims[simId]!,
+            ...incoming,
             lineageBadges: prevSim.lineageBadges,
             rebirthPrevSimId: prevSim.rebirthPrevSimId,
             rebirthNextSimId: prevSim.rebirthNextSimId,
@@ -189,6 +327,17 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
         }
       }
     }
+
+    const mergedFamilyGroups = computeFamilyGroups(mergedSims);
+    const mergedSimCount = Object.keys(mergedSims).length;
+    const mergedSave: ExtractedSave = {
+      ...save,
+      sims: mergedSims,
+      simCount: mergedSimCount,
+      familyGroups: mergedFamilyGroups,
+      familyGroupCount: mergedFamilyGroups.length,
+    };
+    const edges = deriveEdgesFromSave(mergedSave, existing?.edges ?? []);
 
     const mergedEvents = [...diffEvents, ...(existing?.events ?? [])].slice(0, 500);
 
@@ -203,7 +352,7 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
         createdAt: existing?.profile.createdAt ?? now,
         updatedAt: now,
       },
-      save: { ...save, sims: mergedSims },
+      save: mergedSave,
       edges,
       events: mergedEvents,
       collapsedSimIds: existing?.collapsedSimIds ?? [],
@@ -213,13 +362,26 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
         existing?.challengeProgress ?? createDefaultChallengeProgress("legacy-10-gen"),
     };
 
-    await saveWorkspaceToDb(workspace);
+    try {
+      await saveWorkspaceToDb(workspace, { portraitsDirty: true });
+      set({ persistenceError: null });
+    } catch (err) {
+      if (typeof indexedDB !== "undefined") {
+        set({
+          persistenceError:
+            err instanceof Error ? err.message : "Could not save workspace to browser storage.",
+        });
+      }
+    }
     const profiles = await listWorkspaceProfiles();
     const isReimportOfCurrent = get().workspace?.profile.id === id;
+    clearHistory();
 
     set((state) => ({
       workspace,
       savedProfiles: profiles,
+      canUndo: false,
+      canRedo: false,
       selectedSimId: isReimportOfCurrent ? state.selectedSimId : null,
       focusSimId: isReimportOfCurrent ? state.focusSimId : null,
       searchQuery: isReimportOfCurrent ? state.searchQuery : "",
@@ -233,7 +395,9 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
         : {
             ...DEFAULT_FILTERS,
             familyGroupIndex:
-              save.familyGroups.length === 0 || save.familyGroups.length >= 4 ? "all" : 0,
+              mergedSave.familyGroups.length === 0 || mergedSave.familyGroups.length >= 4
+                ? "all"
+                : 0,
           },
     }));
 
@@ -241,12 +405,16 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
   },
 
   loadDemo: async () => {
+    const { createDemoWorkspace } = await import("@/data/demo-dynasty");
     const demo = createDemoWorkspace();
-    await saveWorkspaceToDb(demo);
+    await saveWorkspaceToDb(demo, { portraitsDirty: true });
     const profiles = await listWorkspaceProfiles();
+    clearHistory();
     set({
       workspace: demo,
       savedProfiles: profiles,
+      canUndo: false,
+      canRedo: false,
       selectedSimId: "demo_rowan",
       focusSimId: null,
       searchQuery: "",
@@ -260,9 +428,12 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
     const blank = createBlankWorkspaceData(name);
     await saveWorkspaceToDb(blank);
     const profiles = await listWorkspaceProfiles();
+    clearHistory();
     set({
       workspace: blank,
       savedProfiles: profiles,
+      canUndo: false,
+      canRedo: false,
       selectedSimId: null,
       focusSimId: null,
       searchQuery: "",
@@ -276,12 +447,13 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
     const ws = get().workspace;
     const trimmed = name.trim();
     if (!ws || !trimmed || trimmed === ws.profile.name) return;
+    recordUndoSnapshot(ws, "rename");
     const nextWs: LineageWorkspace = {
       ...ws,
       profile: { ...ws.profile, name: trimmed, updatedAt: new Date().toISOString() },
       save: { ...ws.save, slotName: trimmed },
     };
-    set({ workspace: nextWs });
+    set({ workspace: nextWs, canUndo: undoStack.length > 0, canRedo: false });
     persistQuietly(nextWs, () => {
       void listWorkspaceProfiles().then((profiles) => set({ savedProfiles: profiles }));
     });
@@ -295,8 +467,11 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
       Object.entries(ws.portraits ?? {}).filter(([, url]) => !url.startsWith("/demo-portraits/")),
     );
     const cleanedWs: LineageWorkspace = { ...ws, portraits: cleanedPortraits };
+    clearHistory();
     set({
       workspace: cleanedWs,
+      canUndo: false,
+      canRedo: false,
       selectedSimId: null,
       focusSimId: null,
       searchQuery: "",
@@ -319,9 +494,12 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
     };
     await saveWorkspaceToDb(updated);
     const profiles = await listWorkspaceProfiles();
+    clearHistory();
     set({
       workspace: updated,
       savedProfiles: profiles,
+      canUndo: false,
+      canRedo: false,
       selectedSimId: null,
       focusSimId: null,
       searchQuery: "",
@@ -348,8 +526,11 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
   },
 
   closeWorkspace: () => {
+    clearHistory();
     set({
       workspace: null,
+      canUndo: false,
+      canRedo: false,
       selectedSimId: null,
       focusSimId: null,
       searchQuery: "",
@@ -403,6 +584,7 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
     }
 
     const total = Object.keys(nextSims).length;
+    recordUndoSnapshot(ws);
     const nextWs: LineageWorkspace = {
       ...ws,
       save: {
@@ -414,7 +596,7 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
         households: nextHouseholds,
       },
     };
-    set({ workspace: nextWs, selectedSimId: newSim.simId });
+    set({ workspace: nextWs, selectedSimId: newSim.simId, canUndo: undoStack.length > 0, canRedo: false });
     persistQuietly(nextWs);
     return newSim.simId;
   },
@@ -552,6 +734,7 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
     }
 
     const total = Object.keys(nextSims).length;
+    recordUndoSnapshot(ws);
     const nextWs: LineageWorkspace = {
       ...ws,
       save: {
@@ -565,7 +748,7 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
       },
       edges: nextEdges,
     };
-    set({ workspace: nextWs, selectedSimId: newSim.simId });
+    set({ workspace: nextWs, selectedSimId: newSim.simId, canUndo: undoStack.length > 0, canRedo: false });
     persistQuietly(nextWs);
     return newSim.simId;
   },
@@ -606,6 +789,7 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
     }
 
     const total = Object.keys(nextSims).length;
+    recordUndoSnapshot(ws);
     const nextWs: LineageWorkspace = {
       ...ws,
       save: {
@@ -626,15 +810,18 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
     const { selectedSimId, focusSimId } = get();
     set({
       workspace: nextWs,
+      canUndo: undoStack.length > 0,
+      canRedo: false,
       selectedSimId: selectedSimId === simId ? null : selectedSimId,
       focusSimId: focusSimId === simId ? null : focusSimId,
     });
-    persistQuietly(nextWs);
+    persistQuietly(nextWs, { portraitsDirty: true });
   },
 
   updateSim: (simId, patch) => {
     const ws = get().workspace;
     if (!ws || !ws.save.sims[simId]) return;
+    recordUndoSnapshot(ws, `sim:${simId}`);
     const nextSim: ExtractedSim = { ...ws.save.sims[simId]!, ...patch };
     const nextWs: LineageWorkspace = {
       ...ws,
@@ -643,24 +830,26 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
         sims: { ...ws.save.sims, [simId]: nextSim },
       },
     };
-    set({ workspace: nextWs });
+    set({ workspace: nextWs, canUndo: undoStack.length > 0, canRedo: false });
     persistQuietly(nextWs);
   },
 
   updateSimNote: (simId, note) => {
     const ws = get().workspace;
     if (!ws) return;
+    recordUndoSnapshot(ws, `note:${simId}`);
     const nextWs: LineageWorkspace = {
       ...ws,
       notes: { ...ws.notes, [simId]: note },
     };
-    set({ workspace: nextWs });
+    set({ workspace: nextWs, canUndo: undoStack.length > 0, canRedo: false });
     persistQuietly(nextWs);
   },
 
   setSimPortrait: (simId, dataUrl) => {
     const ws = get().workspace;
     if (!ws) return;
+    recordUndoSnapshot(ws);
     const nextPortraits = { ...(ws.portraits ?? {}) };
     if (dataUrl) nextPortraits[simId] = dataUrl;
     else delete nextPortraits[simId];
@@ -668,13 +857,14 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
       ...ws,
       portraits: nextPortraits,
     };
-    set({ workspace: nextWs });
-    persistQuietly(nextWs);
+    set({ workspace: nextWs, canUndo: undoStack.length > 0, canRedo: false });
+    persistQuietly(nextWs, { portraitsDirty: true });
   },
 
   setRebirthNext: (simId, nextSimId) => {
     const ws = get().workspace;
     if (!ws || !ws.save.sims[simId] || simId === nextSimId) return;
+    recordUndoSnapshot(ws);
     const sims = { ...ws.save.sims };
     const prevNext = sims[simId]!.rebirthNextSimId;
     if (prevNext && sims[prevNext]) {
@@ -685,13 +875,14 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
       sims[nextSimId] = { ...sims[nextSimId]!, rebirthPrevSimId: simId };
     }
     const nextWs: LineageWorkspace = { ...ws, save: { ...ws.save, sims } };
-    set({ workspace: nextWs });
+    set({ workspace: nextWs, canUndo: undoStack.length > 0, canRedo: false });
     persistQuietly(nextWs);
   },
 
   addEdge: ({ sourceSimId, targetSimId, type, pairingGroupId }) => {
     const ws = get().workspace;
     if (!ws || sourceSimId === targetSimId) return;
+    recordUndoSnapshot(ws);
     const newEdge: RelationshipEdge = {
       id: `manual:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
       sourceSimId,
@@ -706,25 +897,27 @@ export const useLineageStore = create<LineageStore>((set, get) => ({
       isExtracted: false,
     };
     const nextWs: LineageWorkspace = { ...ws, edges: [...ws.edges, newEdge] };
-    set({ workspace: nextWs });
+    set({ workspace: nextWs, canUndo: undoStack.length > 0, canRedo: false });
     persistQuietly(nextWs);
   },
 
   updateEdge: (edgeId, patch) => {
     const ws = get().workspace;
     if (!ws) return;
+    recordUndoSnapshot(ws);
     const nextEdges = ws.edges.map((e) => (e.id === edgeId ? { ...e, ...patch } : e));
     const nextWs: LineageWorkspace = { ...ws, edges: nextEdges };
-    set({ workspace: nextWs });
+    set({ workspace: nextWs, canUndo: undoStack.length > 0, canRedo: false });
     persistQuietly(nextWs);
   },
 
   deleteEdge: (edgeId) => {
     const ws = get().workspace;
     if (!ws) return;
+    recordUndoSnapshot(ws);
     const nextEdges = ws.edges.filter((e) => e.id !== edgeId);
     const nextWs: LineageWorkspace = { ...ws, edges: nextEdges };
-    set({ workspace: nextWs });
+    set({ workspace: nextWs, canUndo: undoStack.length > 0, canRedo: false });
     persistQuietly(nextWs);
   },
 

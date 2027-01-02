@@ -258,7 +258,7 @@ const WorkspaceSchema = z.object({
 
 const DANGEROUS_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
-function sanitizeJsonObject(value: unknown, depth = 0): unknown {
+export function sanitizeJsonObject(value: unknown, depth = 0): unknown {
   if (depth > MAX_JSON_DEPTH) {
     throw new Error("JSON nesting depth exceeds security limit.");
   }
@@ -280,6 +280,17 @@ export function serializeWorkspaceJson(workspace: LineageWorkspace): string {
   return JSON.stringify(workspace, null, 2);
 }
 
+export function parseWorkspaceValue(rawValue: unknown): LineageWorkspace {
+  const safe = sanitizeJsonObject(rawValue, 0);
+  const result = WorkspaceSchema.safeParse(safe);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    const path = issue?.path?.length ? `${issue.path.join(".")}: ` : "";
+    throw new Error(`Invalid Plumbob v2 backup: ${path}${issue?.message ?? "schema mismatch"}`);
+  }
+  return result.data as LineageWorkspace;
+}
+
 export function parseWorkspaceJson(rawText: string): LineageWorkspace {
   if (rawText.length > MAX_IMPORT_JSON_BYTES) {
     throw new Error("Backup file exceeds the 50 MB size limit.");
@@ -290,14 +301,7 @@ export function parseWorkspaceJson(rawText: string): LineageWorkspace {
   } catch (err) {
     throw new Error(`Invalid JSON file: ${err instanceof Error ? err.message : String(err)}`);
   }
-  const safe = sanitizeJsonObject(parsed, 0);
-  const result = WorkspaceSchema.safeParse(safe);
-  if (!result.success) {
-    const issue = result.error.issues[0];
-    const path = issue?.path?.length ? `${issue.path.join(".")}: ` : "";
-    throw new Error(`Invalid Plumbob v2 backup: ${path}${issue?.message ?? "schema mismatch"}`);
-  }
-  return result.data as LineageWorkspace;
+  return parseWorkspaceValue(parsed);
 }
 
 function gedcomClean(text: string): string {
@@ -308,7 +312,13 @@ function gedcomClean(text: string): string {
     .trim();
 }
 
-export function exportWorkspaceGedcom(workspace: LineageWorkspace): string {
+export function exportWorkspaceGedcom(
+  workspace: LineageWorkspace,
+  options: { includeSecretLore?: boolean } = {},
+): string {
+  const includeSecretLore = options.includeSecretLore === true;
+  const shouldSkipEdge = (visibility: string) =>
+    visibility === "hidden_spoiler" || (!includeSecretLore && visibility === "secret_in_lore");
   const lines: string[] = [
     "0 HEAD",
     "1 SOUR PLUMBOB_LINEAGE_V2",
@@ -344,7 +354,7 @@ export function exportWorkspaceGedcom(workspace: LineageWorkspace): string {
   };
 
   for (const edge of workspace.edges) {
-    if (edge.visibility === "hidden_spoiler") continue;
+    if (shouldSkipEdge(edge.visibility)) continue;
     if (isPartnerEdgeType(edge.type)) {
       const key = makePairingGroupId([edge.sourceSimId, edge.targetSimId]);
       const fam = ensureFam(key, [edge.sourceSimId, edge.targetSimId]);
@@ -355,7 +365,7 @@ export function exportWorkspaceGedcom(workspace: LineageWorkspace): string {
   // Gather parents per child
   const childParents = new Map<string, { parents: string[]; groupId: string }>();
   for (const edge of workspace.edges) {
-    if (edge.visibility === "hidden_spoiler") continue;
+    if (shouldSkipEdge(edge.visibility)) continue;
     if (!isParentEdgeType(edge.type)) continue;
     const entry = childParents.get(edge.targetSimId) ?? { parents: [], groupId: "" };
     if (!entry.parents.includes(edge.sourceSimId)) entry.parents.push(edge.sourceSimId);

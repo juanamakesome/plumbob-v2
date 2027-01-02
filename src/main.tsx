@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import "@fontsource-variable/fraunces";
 import "@fontsource-variable/plus-jakarta-sans";
 import { StrictMode } from "react";
@@ -19,11 +20,7 @@ createRoot(rootEl).render(
   </StrictMode>,
 );
 
-const isViteDevServer =
-  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") &&
-  window.location.port === "5173";
-
-if (!isViteDevServer && "serviceWorker" in navigator) {
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(() => {
       // Offline cache registration is progressive enhancement; ignore if blocked.

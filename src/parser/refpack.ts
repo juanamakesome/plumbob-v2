@@ -1,7 +1,7 @@
 // Hardened EA RefPack (0xFB) and raw-deflate (0x5A42) decompressor with
 // per-entry and cumulative decompression bomb protection.
 
-import { inflateSync } from "fflate";
+import { Decompress } from "fflate";
 import {
   COMP_TYPE_UNCOMPRESSED,
   COMP_TYPE_ZLIB,
@@ -20,39 +20,62 @@ export class DecompressionError extends Error {
 }
 
 export class DecompressionBudget {
-  private remaining: number;
+  private remainingBytes: number;
   readonly maxTotal: number;
 
   constructor(maxTotal = REFPACK_CUMULATIVE_BUDGET) {
-    this.remaining = maxTotal;
+    this.remainingBytes = maxTotal;
     this.maxTotal = maxTotal;
   }
 
+  get remaining(): number {
+    return this.remainingBytes;
+  }
+
   consume(bytes: number): void {
-    if (bytes < 0 || bytes > this.remaining) {
+    if (bytes < 0 || bytes > this.remainingBytes) {
       throw new DecompressionError(
         `Cumulative decompressed size exceeds budget (${Math.round(this.maxTotal / (1024 * 1024))} MB)`,
       );
     }
-    this.remaining -= bytes;
+    this.remainingBytes -= bytes;
   }
 }
 
-function safeRawDeflate(chunk: Uint8Array, limit: number): Uint8Array {
-  // fflate inflateSync accepts an optional output buffer or size cap.
-  // Passing a pre-allocated buffer of size limit + 1 isn't ideal for small chunks,
-  // so we inflate and immediately verify size; we also pass `out` only when needed.
-  // Note: Sims 4 SaveGameData entries use standard zlib/raw deflate.
-  let out: Uint8Array;
+const STREAM_SLICE_BYTES = 16 * 1024;
+
+export function safeInflateBounded(chunk: Uint8Array, limit: number): Uint8Array {
+  const parts: Uint8Array[] = [];
+  let total = 0;
   try {
-    // DBPF COMP_TYPE_ZLIB uses raw deflate (-15 in Python zlib) or occasionally zlib-wrapped.
-    // Match Python's zlib.decompressobj(-15) first; if that fails with header error, try inflateSync.
-    out = inflateSync(chunk);
+    const decomp = new Decompress((piece) => {
+      total += piece.byteLength;
+      if (total > limit) {
+        throw new DecompressionError(
+          `Deflate output (${total} bytes) exceeds limit (${limit} bytes)`,
+        );
+      }
+      if (piece.byteLength > 0) {
+        parts.push(piece.slice());
+      }
+    });
+    for (let offset = 0; offset < chunk.byteLength; offset += STREAM_SLICE_BYTES) {
+      const end = Math.min(offset + STREAM_SLICE_BYTES, chunk.byteLength);
+      decomp.push(chunk.subarray(offset, end), end === chunk.byteLength);
+    }
   } catch (err) {
-    throw new DecompressionError(`Deflate decompression failed: ${err instanceof Error ? err.message : String(err)}`);
+    if (err instanceof DecompressionError) throw err;
+    throw new DecompressionError(
+      `Deflate decompression failed: ${err instanceof Error ? err.message : String(err)}`,
+    );
   }
-  if (out.byteLength > limit) {
-    throw new DecompressionError(`Deflate output (${out.byteLength} bytes) exceeds limit (${limit} bytes)`);
+  if (parts.length === 0) return new Uint8Array(0);
+  if (parts.length === 1) return parts[0]!;
+  const out = new Uint8Array(total);
+  let pos = 0;
+  for (const p of parts) {
+    out.set(p, pos);
+    pos += p.byteLength;
   }
   return out;
 }
@@ -176,37 +199,43 @@ export function decompressEntry(
   }
 
   const chunk = raw.subarray(offset, offset + sizeCompressed);
-  const limit = sizeReal > 0 ? Math.min(sizeReal, REFPACK_MAX_DECOMP_SIZE) : REFPACK_MAX_DECOMP_SIZE;
-  budget.consume(limit);
+  const maxAllowed = Math.min(REFPACK_MAX_DECOMP_SIZE, budget.remaining);
+  if (maxAllowed <= 0) {
+    budget.consume(1); // Throws standardized budget exceeded DecompressionError
+  }
+  const entryLimit = sizeReal > 0 ? Math.min(sizeReal, maxAllowed) : maxAllowed;
 
   if (compType === COMP_TYPE_ZLIB) {
-    // DBPF COMP_TYPE_ZLIB entries in Sims 4 saves are zlib-wrapped (78 9C) or raw deflate;
-    // Python's zlib.decompressobj(-15) expects raw deflate, while fflate's inflateSync handles
-    // raw deflate directly (and if chunk starts with 0x78 zlib header, strip 2-byte header).
-    if (chunk.byteLength >= 2 && chunk[0] === 0x78 && (chunk[1] === 0x01 || chunk[1] === 0x5e || chunk[1] === 0x9c || chunk[1] === 0xda)) {
-      return safeRawDeflate(chunk.subarray(2), limit);
-    }
-    return safeRawDeflate(chunk, limit);
+    const out = safeInflateBounded(chunk, entryLimit);
+    budget.consume(out.byteLength);
+    return out;
   }
 
   if (compType === COMP_TYPE_UNCOMPRESSED) {
     if (chunk.byteLength >= 2 && chunk[1] === REFPACK_MAGIC) {
-      const res = decompressRefpack(chunk, REFPACK_MAX_DECOMP_SIZE);
-      if (res.byteLength > limit) budget.consume(res.byteLength - limit);
-      return res;
+      const out = decompressRefpack(chunk, maxAllowed);
+      budget.consume(out.byteLength);
+      return out;
     }
+    budget.consume(chunk.byteLength);
     return chunk;
   }
 
-  // Fallback for unknown compType: try RefPack, then raw deflate, then raw bytes
+  // Fallback for unknown compType: try RefPack, then streaming inflate/zlib, then raw bytes
   if (chunk.byteLength >= 2 && chunk[1] === REFPACK_MAGIC) {
-    const res = decompressRefpack(chunk, REFPACK_MAX_DECOMP_SIZE);
-    if (res.byteLength > limit) budget.consume(res.byteLength - limit);
-    return res;
+    const out = decompressRefpack(chunk, maxAllowed);
+    budget.consume(out.byteLength);
+    return out;
   }
   try {
-    return safeRawDeflate(chunk, limit);
-  } catch {
+    const out = safeInflateBounded(chunk, entryLimit);
+    budget.consume(out.byteLength);
+    return out;
+  } catch (err) {
+    if (err instanceof DecompressionError && err.message.includes("exceeds limit")) {
+      throw err;
+    }
+    budget.consume(chunk.byteLength);
     return chunk;
   }
 }

@@ -45,30 +45,20 @@ export class ProtoReader {
   readUint32Varint(): number {
     let val = 0;
     let shift = 0;
+    let bytesRead = 0;
     while (this.pos < this.end) {
       const b = this.buf[this.pos++]!;
-      val |= (b & 0x7f) << shift;
+      bytesRead++;
+      if (shift < 32) {
+        val |= (b & 0x7f) << shift;
+        shift += 7;
+      }
       if ((b & 0x80) === 0) return val >>> 0;
-      shift += 7;
-      if (shift > 35) {
-        // Consume remaining bytes of 64-bit varint if negative int32 was sign-extended
-        return Number(this.readRestOfVarint(BigInt(val >>> 0), BigInt(shift))) >>> 0;
+      if (bytesRead >= 10) {
+        throw new ProtoError("Malformed varint (>10 bytes)");
       }
     }
     throw new ProtoError("Unexpected EOF reading uint32 varint");
-  }
-
-  private readRestOfVarint(acc: bigint, shift: bigint): bigint {
-    let val = acc;
-    let s = shift;
-    while (this.pos < this.end) {
-      const b = this.buf[this.pos++]!;
-      val |= BigInt(b & 0x7f) << s;
-      if ((b & 0x80) === 0) return val;
-      s += 7n;
-      if (s > 70n) throw new ProtoError("Malformed varint (>10 bytes)");
-    }
-    throw new ProtoError("Unexpected EOF reading varint");
   }
 
   readUint64Varint(): bigint {

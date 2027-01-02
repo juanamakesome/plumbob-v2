@@ -2,11 +2,27 @@
 // Supports archival status, bloodline badges, Life & Death rebirth linking,
 // MCCC branch tagging, edge locking, custom edges, custom traits, portraits, and lore notes.
 
-import { Baby, Camera, Focus, Heart, Lock, Plus, RefreshCw, Trash2, Unlock, Users, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import {
+  Baby,
+  BookOpen,
+  Camera,
+  Focus,
+  Heart,
+  Lock,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Trash2,
+  Unlock,
+  User,
+  Users,
+  X,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SIMS4_TRAIT_POOL } from "@/companion/rng";
 import aspirationsData from "@/data/aspirations.json";
 import careersData from "@/data/careers.json";
+import skillsData from "@/data/skills.json";
 import worldsData from "@/data/worlds.json";
 import {
   AGE_STAGE_OPTIONS,
@@ -58,6 +74,16 @@ const ASPIRATION_NAMES: string[] = Array.from(
       .map(([, v]) => (v as { name: string }).name),
   ),
 ).sort();
+
+const SKILL_NAMES: string[] = Array.from(
+  new Set(
+    Object.entries(skillsData)
+      .filter(([k, v]) => !k.startsWith("_") && typeof v === "object" && v !== null && "name" in v)
+      .map(([, v]) => (v as { name: string }).name),
+  ),
+).sort();
+
+type DrawerTab = "profile" | "family" | "skills";
 
 const TRAIT_SUGGESTIONS: string[] = SIMS4_TRAIT_POOL.map((t) => t.name).sort();
 const OCCULT_KEYS = Object.keys(OCCULT_STYLE);
@@ -117,7 +143,11 @@ export function SimDrawer({
   onUpdateEdge,
   onDeleteEdge,
 }: SimDrawerProps) {
+  const [activeTab, setActiveTab] = useState<DrawerTab>("profile");
+  const [editingBadges, setEditingBadges] = useState(false);
   const [newTrait, setNewTrait] = useState("");
+  const [newSkillName, setNewSkillName] = useState("");
+  const [newSkillLevel, setNewSkillLevel] = useState<number>(5);
   const [addingEdge, setAddingEdge] = useState(false);
   const [edgeTargetId, setEdgeTargetId] = useState("");
   const [edgeType, setEdgeType] = useState<RelationshipEdgeType>("partner");
@@ -132,19 +162,77 @@ export function SimDrawer({
   const [relLinkSpouses, setRelLinkSpouses] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
-  // Reset inline forms when switching selected Sim
+  // Local debounced drafts for high-frequency text fields so typing stays 60fps
+  // without triggering full graph layout recomputation on every keystroke.
+  const [nameDraft, setNameDraft] = useState(sim.name);
+  const [noteDraft, setNoteDraft] = useState(workspace.notes[sim.simId] ?? "");
+  const nameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const noteTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingNameRef = useRef<{ simId: string; value: string } | null>(null);
+  const pendingNoteRef = useRef<{ simId: string; value: string } | null>(null);
+
+  const commitName = useCallback(
+    (simId: string, name: string) => {
+      const parts = name.trim().split(/\s+/);
+      const firstName = parts[0] ?? "";
+      const lastName = parts.slice(1).join(" ");
+      onUpdateSim(simId, { name, firstName, lastName });
+    },
+    [onUpdateSim],
+  );
+
+  const flushDrafts = useCallback(() => {
+    if (nameTimerRef.current !== null) {
+      clearTimeout(nameTimerRef.current);
+      nameTimerRef.current = null;
+    }
+    if (pendingNameRef.current) {
+      const { simId, value } = pendingNameRef.current;
+      pendingNameRef.current = null;
+      commitName(simId, value);
+    }
+    if (noteTimerRef.current !== null) {
+      clearTimeout(noteTimerRef.current);
+      noteTimerRef.current = null;
+    }
+    if (pendingNoteRef.current) {
+      const { simId, value } = pendingNoteRef.current;
+      pendingNoteRef.current = null;
+      onUpdateNote(simId, value);
+    }
+  }, [commitName, onUpdateNote]);
+
+  // Flush pending drafts on unmount
   useEffect(() => {
+    return () => flushDrafts();
+  }, [flushDrafts]);
+
+  // Flush previous Sim's drafts and reset inline forms when switching selected Sim
+  useEffect(() => {
+    flushDrafts();
+    setNameDraft(sim.name);
+    setNoteDraft(workspace.notes[sim.simId] ?? "");
     setQuickRel(null);
     setRelName("");
     setConfirmDelete(false);
     setAddingEdge(false);
-  }, [sim.simId]);
+  }, [sim.simId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep drafts in sync if updated externally (e.g. re-import) when not mid-edit
+  useEffect(() => {
+    if (!pendingNameRef.current) setNameDraft(sim.name);
+  }, [sim.name]);
+
+  useEffect(() => {
+    if (!pendingNoteRef.current) setNoteDraft(workspace.notes[sim.simId] ?? "");
+  }, [sim.simId, workspace.notes]);
 
   const portraitUrl = workspace.portraits?.[sim.simId] ?? null;
   const initials = `${sim.firstName.slice(0, 1)}${sim.lastName.slice(0, 1)}`.toUpperCase() || "?";
 
   // Allow Ctrl+V image paste while a Sim is selected to open the Face Cropper immediately
   useEffect(() => {
+    if (readOnly) return;
     const onPaste = (e: ClipboardEvent) => {
       if (cropperOpen) return;
       const target = e.target as HTMLElement | null;
@@ -165,7 +253,7 @@ export function SimDrawer({
     };
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
-  }, [cropperOpen]);
+  }, [cropperOpen, readOnly]);
 
   const otherSims = useMemo(
     () =>
@@ -182,6 +270,50 @@ export function SimDrawer({
       ),
     [sim.simId, workspace.edges],
   );
+
+  const groupedEdges = useMemo(() => {
+    const parents: RelationshipEdge[] = [];
+    const partners: RelationshipEdge[] = [];
+    const children: RelationshipEdge[] = [];
+    const other: RelationshipEdge[] = [];
+    for (const edge of simEdges) {
+      if (isParentEdgeType(edge.type)) {
+        if (edge.targetSimId === sim.simId) parents.push(edge);
+        else children.push(edge);
+      } else if (isPartnerEdgeType(edge.type)) {
+        partners.push(edge);
+      } else {
+        other.push(edge);
+      }
+    }
+    return [
+      { key: "parents", label: "Parents", edges: parents },
+      { key: "partners", label: "Partners", edges: partners },
+      { key: "children", label: "Children", edges: children },
+      { key: "other", label: "Other Connections", edges: other },
+    ].filter((g) => g.edges.length > 0);
+  }, [sim.simId, simEdges]);
+
+  const sortedSkills = useMemo(
+    () =>
+      [...sim.skills].sort((a, b) =>
+        b.level !== a.level ? b.level - a.level : b.points - a.points,
+      ),
+    [sim.skills],
+  );
+
+  const simEvents = useMemo(
+    () => workspace.events.filter((ev) => ev.taggedSimIds.includes(sim.simId)),
+    [sim.simId, workspace.events],
+  );
+
+  const household = sim.householdId ? workspace.save.households[sim.householdId] : undefined;
+  const formattedFunds = useMemo(() => {
+    if (!household?.funds) return null;
+    const num = Number(household.funds);
+    if (!Number.isFinite(num)) return null;
+    return `§${num.toLocaleString()}`;
+  }, [household?.funds]);
 
   const partnerSims = useMemo(() => {
     const ids = new Set<string>();
@@ -258,6 +390,29 @@ export function SimDrawer({
     setNewTrait("");
   };
 
+  const addOrUpdateSkill = () => {
+    const trimmed = newSkillName.trim();
+    if (!trimmed) return;
+    const level = Math.max(1, Math.min(10, newSkillLevel));
+    const existingIdx = sim.skills.findIndex(
+      (s) => s.name.toLowerCase() === trimmed.toLowerCase(),
+    );
+    const nextSkills =
+      existingIdx >= 0
+        ? sim.skills.map((s, idx) => (idx === existingIdx ? { ...s, level } : s))
+        : [
+            ...sim.skills,
+            {
+              skillId: `manual:${trimmed.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`,
+              name: trimmed,
+              level,
+              points: level * 500,
+            },
+          ];
+    onUpdateSim(sim.simId, { skills: nextSkills });
+    setNewSkillName("");
+  };
+
   const handleCreateEdge = () => {
     if (!edgeTargetId) return;
     onAddEdge({ sourceSimId: sim.simId, targetSimId: edgeTargetId, type: edgeType });
@@ -272,36 +427,55 @@ export function SimDrawer({
         <div className="flex min-w-0 flex-1 items-start gap-3 pr-2">
           <button
             type="button"
-            title="Set or crop Sim portrait (or press Ctrl+V to paste a screenshot)"
+            disabled={readOnly}
+            title={
+              readOnly
+                ? sim.name
+                : "Set or crop Sim portrait (or press Ctrl+V to paste a screenshot)"
+            }
             onClick={() => {
+              if (readOnly) return;
               setPastedBlob(null);
               setCropperOpen(true);
             }}
-            className="group relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-brass-400/35 bg-velvet-850 text-sm font-bold text-parchment-200 shadow-inner transition hover:border-plumbob-400"
+            className={`group relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-brass-400/35 bg-velvet-850 text-sm font-bold text-parchment-200 shadow-inner transition ${
+              readOnly ? "cursor-default" : "hover:border-plumbob-400"
+            }`}
           >
             {portraitUrl ? (
               <img src={portraitUrl} alt={sim.name} className="h-full w-full object-cover" />
             ) : (
               <span className="font-display text-base">{initials}</span>
             )}
-            <span className="absolute inset-0 flex items-center justify-center bg-velvet-950/65 opacity-0 transition group-hover:opacity-100">
-              <Camera className="h-4 w-4 text-plumbob-300" />
-            </span>
+            {!readOnly && (
+              <span className="absolute inset-0 flex items-center justify-center bg-velvet-950/65 opacity-0 transition group-hover:opacity-100">
+                <Camera className="h-4 w-4 text-plumbob-300" />
+              </span>
+            )}
           </button>
 
           <div className="min-w-0 flex-1">
             <input
               type="text"
-              value={sim.name}
+              disabled={readOnly}
+              value={nameDraft}
               onChange={(e) => {
-                const name = e.target.value;
-                const parts = name.trim().split(/\s+/);
-                const firstName = parts[0] ?? "";
-                const lastName = parts.slice(1).join(" ");
-                onUpdateSim(sim.simId, { name, firstName, lastName });
+                const value = e.target.value;
+                setNameDraft(value);
+                pendingNameRef.current = { simId: sim.simId, value };
+                if (nameTimerRef.current !== null) clearTimeout(nameTimerRef.current);
+                nameTimerRef.current = setTimeout(() => {
+                  nameTimerRef.current = null;
+                  const pending = pendingNameRef.current;
+                  if (pending) {
+                    pendingNameRef.current = null;
+                    commitName(pending.simId, pending.value);
+                  }
+                }, 200);
               }}
+              onBlur={flushDrafts}
               aria-label="Sim name"
-              className="font-display -ml-1 w-full rounded-md border border-transparent bg-transparent px-1 text-lg font-semibold tracking-tight text-parchment-50 transition hover:border-brass-400/30 focus:border-plumbob-400 focus:bg-velvet-950 focus:outline-none"
+              className="font-display -ml-1 w-full rounded-md border border-transparent bg-transparent px-1 text-lg font-semibold tracking-tight text-parchment-50 transition hover:border-brass-400/30 focus:border-plumbob-400 focus:bg-velvet-950 focus:outline-none disabled:cursor-default disabled:hover:border-transparent"
             />
             <p className="mt-0.5 text-xs text-parchment-300">
               {formatAgeLabel(sim.age)} · {formatGenderLabel(sim.gender)}
@@ -309,6 +483,16 @@ export function SimDrawer({
             </p>
             <p className="mt-0.5 text-[11px] text-parchment-400">
               {sim.householdName ?? "No household"}
+              {household?.classification === "active" && (
+                <span className="ml-1 text-brass-300" title="Active Played Household">
+                  ★
+                </span>
+              )}
+              {formattedFunds && (
+                <span className="ml-1.5 font-mono text-[10.5px] font-medium text-plumbob-300">
+                  {formattedFunds}
+                </span>
+              )}
               {sim.worldName ? ` · ${sim.worldName}` : ""}
             </p>
           </div>
@@ -490,8 +674,50 @@ export function SimDrawer({
         </div>
       )}
 
+      {/* 3-Tab Segmented Switcher */}
+      <div className="grid grid-cols-3 gap-1 border-b border-brass-400/14 bg-velvet-950/70 p-1.5 text-[11px]">
+        <button
+          type="button"
+          onClick={() => setActiveTab("profile")}
+          className={`flex items-center justify-center gap-1 rounded-lg py-1.5 font-medium transition ${
+            activeTab === "profile"
+              ? "border border-brass-400/30 bg-velvet-800 text-plumbob-300 shadow-sm"
+              : "border border-transparent text-parchment-400 hover:text-parchment-100"
+          }`}
+        >
+          <User className="h-3 w-3" />
+          Profile
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("family")}
+          className={`flex items-center justify-center gap-1 rounded-lg py-1.5 font-medium transition ${
+            activeTab === "family"
+              ? "border border-brass-400/30 bg-velvet-800 text-plumbob-300 shadow-sm"
+              : "border border-transparent text-parchment-400 hover:text-parchment-100"
+          }`}
+        >
+          <Users className="h-3 w-3" />
+          Family ({simEdges.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("skills")}
+          className={`flex items-center justify-center gap-1 rounded-lg py-1.5 font-medium transition ${
+            activeTab === "skills"
+              ? "border border-brass-400/30 bg-velvet-800 text-plumbob-300 shadow-sm"
+              : "border border-transparent text-parchment-400 hover:text-parchment-100"
+          }`}
+        >
+          <BookOpen className="h-3 w-3" />
+          Skills ({sim.skills.length})
+        </button>
+      </div>
+
       {/* Scrollable Body */}
       <div className="flex-1 space-y-5 overflow-y-auto p-4 text-xs">
+        {activeTab === "profile" && (
+          <>
         {/* Core Sim Details (Life Stage, Gender, Occult, World, Household) */}
         <div className="space-y-2.5">
           <div className="grid grid-cols-3 gap-2">
@@ -704,26 +930,129 @@ export function SimDrawer({
               />
             </div>
           </div>
+
+          {sim.careersExtra && sim.careersExtra.length > 0 && (
+            <div className="border-t border-brass-400/12 pt-2">
+              <p className="text-[10px] font-semibold tracking-wider text-parchment-400 uppercase">
+                Additional Careers
+              </p>
+              <div className="mt-1 flex flex-wrap gap-1">
+                {sim.careersExtra.map((c, idx) => (
+                  <span
+                    key={`${c.careerId ?? "extra"}-${idx}`}
+                    className="rounded-md border border-velvet-700 bg-velvet-900/90 px-2 py-0.5 text-[11px] text-parchment-300"
+                  >
+                    {c.careerName ?? "Career"} · Lv {c.currentLevel || c.careerLevel}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Lineage Badges */}
+        {/* Traits + Custom Modded Traits */}
         <div>
           <p className="text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
-            Lineage &amp; Bloodline Badges
+            Traits &amp; Modded Tags
           </p>
+          <div className="mt-2 flex flex-wrap gap-1">
+            {sim.traits.length === 0 && sim.customTraits.length === 0 && (
+              <span className="text-[11px] text-parchment-500">No traits recorded yet.</span>
+            )}
+            {sim.traits.map((t) => (
+              <span
+                key={t.id}
+                className="rounded-md border border-velvet-700 bg-velvet-950/90 px-2 py-0.5 text-[11px] text-parchment-200"
+              >
+                {t.name}
+              </span>
+            ))}
+            {sim.customTraits.map((ct) => (
+              <span
+                key={ct}
+                className="inline-flex items-center gap-1 rounded-md border border-violet-400/35 bg-violet-500/15 px-2 py-0.5 text-[11px] text-violet-200"
+              >
+                {ct}
+                {!readOnly && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onUpdateSim(sim.simId, {
+                        customTraits: sim.customTraits.filter((x) => x !== ct),
+                      })
+                    }
+                    className="hover:text-white"
+                  >
+                    <X className="h-2.5 w-2.5" />
+                  </button>
+                )}
+              </span>
+            ))}
+          </div>
+          {!readOnly && (
+            <div className="mt-2 flex gap-1.5">
+              <input
+                type="text"
+                list="plumbob-trait-list"
+                value={newTrait}
+                onChange={(e) => setNewTrait(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") addCustomTrait();
+                }}
+                placeholder="Search Sims 4 or modded trait..."
+                className="flex-1 rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
+              />
+              <datalist id="plumbob-trait-list">
+                {TRAIT_SUGGESTIONS.map((t) => (
+                  <option key={t} value={t} />
+                ))}
+              </datalist>
+              <button
+                type="button"
+                onClick={addCustomTrait}
+                className="rounded-lg border border-brass-400/25 bg-velvet-850 px-2.5 py-1 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60"
+              >
+                Add
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Lineage & Bloodline Badges (compact active view + toggle to edit all) */}
+        <div>
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
+              Lineage &amp; Bloodline Badges
+            </p>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={() => setEditingBadges((v) => !v)}
+                className="text-[11px] font-medium text-plumbob-300 hover:text-plumbob-200"
+              >
+                {editingBadges ? "Done" : "Edit badges"}
+              </button>
+            )}
+          </div>
           <div className="mt-2 flex flex-wrap gap-1.5">
-            {ALL_BADGES.map((b) => {
+            {!editingBadges && sim.lineageBadges.length === 0 && (
+              <span className="text-[11px] text-parchment-500">
+                No bloodline badges assigned.
+              </span>
+            )}
+            {(editingBadges ? ALL_BADGES : sim.lineageBadges).map((b) => {
               const meta = LINEAGE_BADGE_META[b];
               const active = sim.lineageBadges.includes(b);
               return (
                 <button
                   key={b}
                   type="button"
+                  disabled={readOnly}
                   onClick={() => toggleBadge(b)}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition ${
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-medium transition disabled:cursor-default ${
                     active
                       ? meta.className
-                      : "border-velvet-700 bg-velvet-950/80 text-parchment-500 hover:border-brass-400/35 hover:text-parchment-200"
+                      : "border-velvet-700 bg-velvet-950/80 text-parchment-500 hover:border-brass-400/35 hover:text-parchment-200 disabled:hover:border-velvet-700 disabled:hover:text-parchment-500"
                   }`}
                 >
                   <span>{meta.emoji}</span>
@@ -734,58 +1063,67 @@ export function SimDrawer({
           </div>
         </div>
 
-        {/* Life & Death Rebirth Link */}
-        <div>
-          <p className="flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.14em] text-brass-300 uppercase">
-            <RefreshCw className="h-3 w-3" />
-            Life &amp; Death Rebirth Link
-          </p>
-          {sim.rebirthPrevSimId && workspace.save.sims[sim.rebirthPrevSimId] && (
-            <p className="mt-1 text-[11px] text-parchment-400">
-              Previous life:{" "}
+        {/* Delete Sim (2-step confirmation) */}
+        {!readOnly && onDeleteSim && (
+          <div className="border-t border-brass-400/14 pt-4">
+            {confirmDelete ? (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2">
+                <span className="text-[11px] font-medium text-rose-200">
+                  Remove {sim.name}?
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(false)}
+                    className="rounded-md px-2 py-1 text-[11px] text-parchment-300 hover:text-parchment-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onDeleteSim(sim.simId)}
+                    className="rounded-md bg-rose-500 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-rose-400"
+                  >
+                    Confirm
+                  </button>
+                </div>
+              </div>
+            ) : (
               <button
                 type="button"
-                onClick={() => onJumpToSim(sim.rebirthPrevSimId!)}
-                className="font-medium text-brass-300 underline-offset-2 hover:underline"
+                onClick={() => setConfirmDelete(true)}
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-500/25 bg-rose-950/20 px-3 py-2 text-[11px] font-medium text-rose-300 transition hover:border-rose-500/50 hover:bg-rose-950/40"
               >
-                {workspace.save.sims[sim.rebirthPrevSimId]!.name}
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete Sim from Tree
               </button>
-            </p>
-          )}
-          <div className="mt-1.5">
-            <label className="block text-[11px] text-parchment-400">Reborn as:</label>
-            <select
-              value={sim.rebirthNextSimId ?? ""}
-              onChange={(e) => onSetRebirthNext(sim.simId, e.target.value || null)}
-              className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none"
-            >
-              <option value="">None</option>
-              {otherSims.map((o) => (
-                <option key={o.simId} value={o.simId}>
-                  {o.name}
-                </option>
-              ))}
-            </select>
+            )}
           </div>
-        </div>
+        )}
+          </>
+        )}
 
-        {/* Relationships & Edge Locking */}
+        {activeTab === "family" && (
+          <>
+        {/* Relationships & Edge Locking (Grouped by Parents / Partners / Children / Other) */}
         <div>
           <div className="flex items-center justify-between">
             <p className="text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
-              Relationships ({simEdges.length})
+              Family &amp; Relationships ({simEdges.length})
             </p>
-            <button
-              type="button"
-              onClick={() => setAddingEdge((v) => !v)}
-              className="inline-flex items-center gap-1 rounded-md border border-brass-400/25 bg-velvet-850 px-2 py-0.5 text-[11px] text-parchment-200 transition hover:border-plumbob-400/60 hover:text-parchment-50"
-            >
-              <Plus className="h-3 w-3" />
-              Add Edge
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={() => setAddingEdge((v) => !v)}
+                className="inline-flex items-center gap-1 rounded-md border border-brass-400/25 bg-velvet-850 px-2 py-0.5 text-[11px] text-parchment-200 transition hover:border-plumbob-400/60 hover:text-parchment-50"
+              >
+                <Plus className="h-3 w-3" />
+                Add Edge
+              </button>
+            )}
           </div>
 
-          {addingEdge && (
+          {addingEdge && !readOnly && (
             <div className="mt-2 space-y-2 rounded-xl border border-plumbob-400/35 bg-velvet-950 p-2.5">
               <select
                 value={edgeType}
@@ -830,214 +1168,318 @@ export function SimDrawer({
             </div>
           )}
 
-          <div className="mt-2 space-y-1.5">
-            {simEdges.map((edge) => {
-              const isSource = edge.sourceSimId === sim.simId;
-              const otherId = isSource ? edge.targetSimId : edge.sourceSimId;
-              const otherSim = workspace.save.sims[otherId];
-              if (!otherSim) return null;
-              return (
-                <div
-                  key={edge.id}
-                  className="rounded-lg border border-velvet-700/80 bg-velvet-950/70 p-2"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onJumpToSim(otherId)}
-                      className="truncate font-medium text-parchment-100 hover:text-plumbob-300"
-                    >
-                      {otherSim.name}
-                    </button>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        title={
-                          edge.isLocked
-                            ? "Locked (protected from re-import overwrite)"
-                            : "Unlocked (click to lock)"
-                        }
-                        onClick={() => onUpdateEdge(edge.id, { isLocked: !edge.isLocked })}
-                        className={`rounded p-1 ${
-                          edge.isLocked
-                            ? "text-brass-300 hover:bg-velvet-800"
-                            : "text-parchment-500 hover:bg-velvet-800 hover:text-parchment-200"
-                        }`}
-                      >
-                        {edge.isLocked ? (
-                          <Lock className="h-3 w-3" />
-                        ) : (
-                          <Unlock className="h-3 w-3" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        title="Remove edge"
-                        onClick={() => onDeleteEdge(edge.id)}
-                        className="rounded p-1 text-parchment-500 hover:bg-rose-950/60 hover:text-rose-300"
-                      >
-                        <Trash2 className="h-3 w-3" />
-                      </button>
-                    </div>
-                  </div>
-                  <div className="mt-1.5 flex items-center gap-1.5">
-                    <select
-                      value={edge.type}
-                      onChange={(e) =>
-                        onUpdateEdge(edge.id, {
-                          type: e.target.value as RelationshipEdgeType,
-                          isLocked: true,
-                        })
-                      }
-                      className="flex-1 rounded border border-velvet-700 bg-velvet-900 px-1.5 py-0.5 text-[11px] text-parchment-200"
-                    >
-                      {ALL_EDGE_TYPES.map((t) => (
-                        <option key={t} value={t}>
-                          {EDGE_TYPE_META[t].label}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={edge.visibility}
-                      onChange={(e) =>
-                        onUpdateEdge(edge.id, {
-                          visibility: e.target.value as EdgeVisibility,
-                          isLocked: true,
-                        })
-                      }
-                      className="rounded border border-velvet-700 bg-velvet-900 px-1.5 py-0.5 text-[11px] text-parchment-400"
-                    >
-                      {ALL_VISIBILITIES.map((v) => (
-                        <option key={v} value={v}>
-                          {EDGE_VISIBILITY_LABELS[v]}
-                        </option>
-                      ))}
-                    </select>
+          {groupedEdges.length === 0 ? (
+            <p className="mt-3 rounded-xl border border-dashed border-brass-400/20 bg-velvet-950/40 p-4 text-center text-[11px] text-parchment-400">
+              No family connections yet. Use <strong>+ Partner</strong>, <strong>+ Child</strong>, or{" "}
+              <strong>+ Parent</strong> above to build this branch.
+            </p>
+          ) : (
+            <div className="mt-3 space-y-4">
+              {groupedEdges.map((group) => (
+                <div key={group.key}>
+                  <p className="mb-1.5 text-[10px] font-semibold tracking-wider text-parchment-400 uppercase">
+                    {group.label} ({group.edges.length})
+                  </p>
+                  <div className="space-y-1.5">
+                    {group.edges.map((edge) => {
+                      const isSource = edge.sourceSimId === sim.simId;
+                      const otherId = isSource ? edge.targetSimId : edge.sourceSimId;
+                      const otherSim = workspace.save.sims[otherId];
+                      if (!otherSim) return null;
+                      return (
+                        <div
+                          key={edge.id}
+                          className="rounded-lg border border-velvet-700/80 bg-velvet-950/70 p-2"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <button
+                              type="button"
+                              onClick={() => onJumpToSim(otherId)}
+                              className="truncate font-medium text-parchment-100 hover:text-plumbob-300"
+                            >
+                              {otherSim.name}
+                            </button>
+                            {!readOnly && (
+                              <div className="flex items-center gap-1">
+                                <button
+                                  type="button"
+                                  title={
+                                    edge.isLocked
+                                      ? "Locked (protected from re-import overwrite)"
+                                      : "Unlocked (click to lock)"
+                                  }
+                                  onClick={() => onUpdateEdge(edge.id, { isLocked: !edge.isLocked })}
+                                  className={`rounded p-1 ${
+                                    edge.isLocked
+                                      ? "text-brass-300 hover:bg-velvet-800"
+                                      : "text-parchment-500 hover:bg-velvet-800 hover:text-parchment-200"
+                                  }`}
+                                >
+                                  {edge.isLocked ? (
+                                    <Lock className="h-3 w-3" />
+                                  ) : (
+                                    <Unlock className="h-3 w-3" />
+                                  )}
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Remove edge"
+                                  onClick={() => onDeleteEdge(edge.id)}
+                                  className="rounded p-1 text-parchment-500 hover:bg-rose-950/60 hover:text-rose-300"
+                                >
+                                  <Trash2 className="h-3 w-3" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                          <div className="mt-1.5 flex items-center gap-1.5">
+                            <select
+                              value={edge.type}
+                              disabled={readOnly}
+                              onChange={(e) =>
+                                onUpdateEdge(edge.id, {
+                                  type: e.target.value as RelationshipEdgeType,
+                                  isLocked: true,
+                                })
+                              }
+                              className="flex-1 rounded border border-velvet-700 bg-velvet-900 px-1.5 py-0.5 text-[11px] text-parchment-200 disabled:opacity-70"
+                            >
+                              {ALL_EDGE_TYPES.map((t) => (
+                                <option key={t} value={t}>
+                                  {EDGE_TYPE_META[t].label}
+                                </option>
+                              ))}
+                            </select>
+                            <select
+                              value={edge.visibility}
+                              disabled={readOnly}
+                              onChange={(e) =>
+                                onUpdateEdge(edge.id, {
+                                  visibility: e.target.value as EdgeVisibility,
+                                  isLocked: true,
+                                })
+                              }
+                              className="rounded border border-velvet-700 bg-velvet-900 px-1.5 py-0.5 text-[11px] text-parchment-400 disabled:opacity-70"
+                            >
+                              {ALL_VISIBILITIES.map((v) => (
+                                <option key={v} value={v}>
+                                  {EDGE_VISIBILITY_LABELS[v]}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
 
-        {/* Traits + Custom Modded Traits */}
-        <div>
-          <p className="text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
-            Traits &amp; Modded Tags
+        {/* Life & Death Rebirth Link */}
+        <div className="border-t border-brass-400/14 pt-4">
+          <p className="flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.14em] text-brass-300 uppercase">
+            <RefreshCw className="h-3 w-3" />
+            Life &amp; Death Rebirth Link
           </p>
-          <div className="mt-2 flex flex-wrap gap-1">
-            {sim.traits.map((t) => (
-              <span
-                key={t.id}
-                className="rounded-md border border-velvet-700 bg-velvet-950/90 px-2 py-0.5 text-[11px] text-parchment-200"
+          {sim.rebirthPrevSimId && workspace.save.sims[sim.rebirthPrevSimId] && (
+            <p className="mt-1 text-[11px] text-parchment-400">
+              Previous life:{" "}
+              <button
+                type="button"
+                onClick={() => onJumpToSim(sim.rebirthPrevSimId!)}
+                className="font-medium text-brass-300 underline-offset-2 hover:underline"
               >
-                {t.name}
-              </span>
-            ))}
-            {sim.customTraits.map((ct) => (
-              <span
-                key={ct}
-                className="inline-flex items-center gap-1 rounded-md border border-violet-400/35 bg-violet-500/15 px-2 py-0.5 text-[11px] text-violet-200"
-              >
-                {ct}
-                <button
-                  type="button"
-                  onClick={() =>
-                    onUpdateSim(sim.simId, {
-                      customTraits: sim.customTraits.filter((x) => x !== ct),
-                    })
-                  }
-                  className="hover:text-white"
-                >
-                  <X className="h-2.5 w-2.5" />
-                </button>
-              </span>
-            ))}
-          </div>
-          <div className="mt-2 flex gap-1.5">
-            <input
-              type="text"
-              list="plumbob-trait-list"
+                {workspace.save.sims[sim.rebirthPrevSimId]!.name}
+              </button>
+            </p>
+          )}
+          <div className="mt-1.5">
+            <label className="block text-[11px] text-parchment-400">Reborn as:</label>
+            <select
+              value={sim.rebirthNextSimId ?? ""}
               disabled={readOnly}
-              value={newTrait}
-              onChange={(e) => setNewTrait(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") addCustomTrait();
-              }}
-              placeholder="Search Sims 4 or modded trait..."
-              className="flex-1 rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none disabled:opacity-60"
-            />
-            <datalist id="plumbob-trait-list">
-              {TRAIT_SUGGESTIONS.map((t) => (
-                <option key={t} value={t} />
-              ))}
-            </datalist>
-            <button
-              type="button"
-              disabled={readOnly}
-              onClick={addCustomTrait}
-              className="rounded-lg border border-brass-400/25 bg-velvet-850 px-2.5 py-1 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60 disabled:opacity-50"
+              onChange={(e) => onSetRebirthNext(sim.simId, e.target.value || null)}
+              className="mt-1 w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none disabled:opacity-70"
             >
-              Add
-            </button>
+              <option value="">None</option>
+              {otherSims.map((o) => (
+                <option key={o.simId} value={o.simId}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
           </div>
+        </div>
+          </>
+        )}
+
+        {activeTab === "skills" && (
+          <>
+        {/* Extracted & Manual Skills (Lv 1-10) */}
+        <div>
+          <p className="flex items-center gap-1.5 text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
+            <Sparkles className="h-3 w-3" />
+            Skills ({sortedSkills.length})
+          </p>
+
+          {sortedSkills.length === 0 ? (
+            <p className="mt-2 rounded-xl border border-dashed border-brass-400/20 bg-velvet-950/40 p-3 text-center text-[11px] text-parchment-400">
+              No skills recorded for this Sim yet.
+            </p>
+          ) : (
+            <div className="mt-2.5 space-y-2">
+              {sortedSkills.map((sk) => {
+                const isMax = sk.level >= 10;
+                return (
+                  <div
+                    key={sk.skillId}
+                    className="group rounded-lg border border-velvet-700/75 bg-velvet-950/65 px-2.5 py-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-medium text-parchment-100">{sk.name}</span>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <span
+                          className={`font-mono text-[11px] font-semibold ${
+                            isMax ? "text-brass-300" : "text-plumbob-300"
+                          }`}
+                        >
+                          Lv {sk.level}
+                          {isMax ? " · MAX" : ""}
+                        </span>
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            title="Remove skill"
+                            onClick={() =>
+                              onUpdateSim(sim.simId, {
+                                skills: sim.skills.filter((s) => s.skillId !== sk.skillId),
+                              })
+                            }
+                            className="rounded p-0.5 text-parchment-500 opacity-0 transition group-hover:opacity-100 hover:text-rose-300"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-velvet-800">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          isMax
+                            ? "bg-gradient-to-r from-brass-500 to-brass-300"
+                            : "bg-gradient-to-r from-plumbob-600 to-plumbob-400"
+                        }`}
+                        style={{ width: `${Math.min(100, Math.max(10, sk.level * 10))}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {!readOnly && (
+            <div className="mt-2.5 flex gap-1.5">
+              <input
+                type="text"
+                list="plumbob-skill-list"
+                value={newSkillName}
+                onChange={(e) => setNewSkillName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") addOrUpdateSkill();
+                }}
+                placeholder="Add or update skill..."
+                className="min-w-0 flex-1 rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
+              />
+              <datalist id="plumbob-skill-list">
+                {SKILL_NAMES.map((s) => (
+                  <option key={s} value={s} />
+                ))}
+              </datalist>
+              <select
+                aria-label="Skill level"
+                value={newSkillLevel}
+                onChange={(e) => setNewSkillLevel(Number(e.target.value))}
+                className="w-16 rounded-lg border border-velvet-700 bg-velvet-950/90 px-1.5 py-1 text-xs text-parchment-200 focus:border-plumbob-400 focus:outline-none"
+              >
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((lv) => (
+                  <option key={lv} value={lv}>
+                    Lv {lv}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={addOrUpdateSkill}
+                disabled={!newSkillName.trim()}
+                className="rounded-lg border border-brass-400/25 bg-velvet-850 px-2.5 py-1 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60 disabled:opacity-40"
+              >
+                Save
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Lore Notes */}
-        <div>
+        <div className="border-t border-brass-400/14 pt-4">
           <label className="block text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
             Lore &amp; Notes
           </label>
           <textarea
-            rows={4}
+            rows={5}
             disabled={readOnly}
-            value={workspace.notes[sim.simId] ?? ""}
-            onChange={(e) => onUpdateNote(sim.simId, e.target.value)}
+            value={noteDraft}
+            onChange={(e) => {
+              const value = e.target.value;
+              setNoteDraft(value);
+              pendingNoteRef.current = { simId: sim.simId, value };
+              if (noteTimerRef.current !== null) clearTimeout(noteTimerRef.current);
+              noteTimerRef.current = setTimeout(() => {
+                noteTimerRef.current = null;
+                const pending = pendingNoteRef.current;
+                if (pending) {
+                  pendingNoteRef.current = null;
+                  onUpdateNote(pending.simId, pending.value);
+                }
+              }, 200);
+            }}
+            onBlur={flushDrafts}
             placeholder="Write backstory, drama, or legacy rules notes..."
             className="mt-1.5 w-full rounded-xl border border-velvet-700 bg-velvet-950/90 p-2.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none disabled:opacity-70"
           />
         </div>
 
-        {/* Delete Sim (2-step confirmation) */}
-        {!readOnly && onDeleteSim && (
+        {/* Sim Chronicle Mentions */}
+        {simEvents.length > 0 && (
           <div className="border-t border-brass-400/14 pt-4">
-            {confirmDelete ? (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-rose-500/40 bg-rose-950/40 px-3 py-2">
-                <span className="text-[11px] font-medium text-rose-200">
-                  Remove {sim.name}?
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDelete(false)}
-                    className="rounded-md px-2 py-1 text-[11px] text-parchment-300 hover:text-parchment-50"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteSim(sim.simId)}
-                    className="rounded-md bg-rose-500 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-rose-400"
-                  >
-                    Confirm
-                  </button>
+            <p className="text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
+              Chronicle Mentions ({simEvents.length})
+            </p>
+            <div className="mt-2 space-y-1.5">
+              {simEvents.slice(0, 8).map((ev) => (
+                <div
+                  key={ev.id}
+                  className="rounded-lg border border-velvet-700/75 bg-velvet-950/60 p-2.5"
+                >
+                  <p className="font-medium text-parchment-100">{ev.title}</p>
+                  {ev.description && (
+                    <p className="mt-0.5 text-[11px] leading-relaxed text-parchment-400">
+                      {ev.description}
+                    </p>
+                  )}
                 </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-rose-500/25 bg-rose-950/20 px-3 py-2 text-[11px] font-medium text-rose-300 transition hover:border-rose-500/50 hover:bg-rose-950/40"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                Delete Sim from Tree
-              </button>
-            )}
+              ))}
+            </div>
           </div>
+        )}
+          </>
         )}
       </div>
 
-      {cropperOpen && (
+      {cropperOpen && !readOnly && (
         <PortraitCropperModal
           simName={sim.name}
           existingPortraitUrl={portraitUrl}

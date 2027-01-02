@@ -29,6 +29,8 @@ interface LandingViewProps {
   savedProfiles: SaveProfile[];
   parsingState: { active: boolean; step: string; percent: number };
   error: string | null;
+  importDepth: 1 | 2 | 3 | 4;
+  onChangeImportDepth: (depth: 1 | 2 | 3 | 4) => void;
   onSelectSaveFile: (file: File) => void;
   onImportJsonFile: (file: File) => void;
   onLoadDemo: () => void;
@@ -141,6 +143,8 @@ export function LandingView({
   savedProfiles,
   parsingState,
   error,
+  importDepth,
+  onChangeImportDepth,
   onSelectSaveFile,
   onImportJsonFile,
   onLoadDemo,
@@ -270,6 +274,30 @@ export function LandingView({
                     }}
                   />
                 </label>
+              </div>
+            )}
+
+            {!parsingState.active && !dragOver && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-brass-400/12 pt-3 text-[11px]">
+                <label
+                  htmlFor="landing-import-depth"
+                  className="font-medium text-parchment-400"
+                >
+                  Save import scope
+                </label>
+                <select
+                  id="landing-import-depth"
+                  value={importDepth}
+                  onChange={(e) =>
+                    onChangeImportDepth(Number(e.target.value) as 1 | 2 | 3 | 4)
+                  }
+                  className="rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1 text-[11px] font-medium text-parchment-200 transition focus:border-plumbob-400 focus:outline-none"
+                >
+                  <option value={1}>Active Household Only (fastest)</option>
+                  <option value={2}>Played Households + Ancestors (recommended)</option>
+                  <option value={3}>Played + Townie Romances &amp; Exes</option>
+                  <option value={4}>Entire Save World (all townies)</option>
+                </select>
               </div>
             )}
 

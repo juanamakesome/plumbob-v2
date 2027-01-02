@@ -36,6 +36,7 @@ interface CompanionPanelProps {
   workspace: LineageWorkspace;
   lastDiffSummary: SaveDiffSummary | null;
   selectedHouseholdId: string | null;
+  readOnly?: boolean;
   onClose: () => void;
   onJumpToSim: (simId: string) => void;
   onCrownHeir: (simId: string) => void;
@@ -68,6 +69,7 @@ export function CompanionPanel({
   workspace,
   lastDiffSummary,
   selectedHouseholdId,
+  readOnly = false,
   onClose,
   onJumpToSim,
   onCrownHeir,
@@ -248,17 +250,19 @@ export function CompanionPanel({
                 <option value="custom">Custom Story</option>
               </select>
 
-              <button
-                type="button"
-                onClick={() => setShowAddForm((v) => !v)}
-                className="inline-flex items-center gap-1 rounded-lg border border-brass-400/25 bg-velvet-850 px-2.5 py-1 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60 hover:text-parchment-50"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Log Beat
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  onClick={() => setShowAddForm((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-brass-400/25 bg-velvet-850 px-2.5 py-1 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60 hover:text-parchment-50"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Log Beat
+                </button>
+              )}
             </div>
 
-            {showAddForm && (
+            {showAddForm && !readOnly && (
               <form
                 onSubmit={handleSubmitEvent}
                 className="space-y-2 rounded-xl border border-brass-400/20 bg-velvet-950/90 p-3"
@@ -327,14 +331,16 @@ export function CompanionPanel({
                         >
                           {meta.label}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => onDeleteEvent(ev.id)}
-                          title="Delete entry"
-                          className="text-parchment-500 opacity-0 transition group-hover:opacity-100 hover:text-rose-300"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteEvent(ev.id)}
+                            title="Delete entry"
+                            className="text-parchment-500 opacity-0 transition group-hover:opacity-100 hover:text-rose-300"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                       </div>
                       <div className="mt-1.5 font-semibold text-parchment-100">{ev.title}</div>
                       {ev.description && (
@@ -374,8 +380,9 @@ export function CompanionPanel({
               </label>
               <select
                 value={ruleset.id}
+                disabled={readOnly}
                 onChange={(e) => onSetChallengeRuleset(e.target.value)}
-                className="w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none"
+                className="w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none disabled:opacity-70"
               >
                 {CHALLENGE_RULESETS.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -419,6 +426,7 @@ export function CompanionPanel({
                       <input
                         type="checkbox"
                         checked={checked}
+                        disabled={readOnly}
                         onChange={() => onToggleChallengeGoal(goal.id)}
                         className="mt-0.5 accent-plumbob-400"
                       />
@@ -430,64 +438,71 @@ export function CompanionPanel({
             )}
 
             {/* Custom goals */}
-            <div className="space-y-2 pt-1">
-              <div className="text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
-                Custom Goals
-              </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!customGoalInput.trim()) return;
-                  onAddCustomGoal(customGoalInput);
-                  setCustomGoalInput("");
-                }}
-                className="flex gap-1.5"
-              >
-                <input
-                  type="text"
-                  value={customGoalInput}
-                  onChange={(e) => setCustomGoalInput(e.target.value)}
-                  placeholder="Add a custom dynasty rule..."
-                  className="min-w-0 flex-1 rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  className="rounded-lg border border-brass-400/25 bg-velvet-850 px-2.5 py-1.5 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60 hover:bg-velvet-800"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                </button>
-              </form>
-
-              {progress.customGoals.map((cg) => (
-                <div
-                  key={cg.id}
-                  className="group flex items-start justify-between gap-2 rounded-lg border border-velvet-700/80 bg-velvet-950/65 p-2.5 text-xs"
-                >
-                  <label className="flex flex-1 cursor-pointer items-start gap-2">
-                    <input
-                      type="checkbox"
-                      checked={cg.completed}
-                      onChange={() => onToggleCustomGoal(cg.id)}
-                      className="mt-0.5 accent-plumbob-400"
-                    />
-                    <span
-                      className={
-                        cg.completed ? "text-parchment-500 line-through" : "text-parchment-200"
-                      }
-                    >
-                      {cg.label}
-                    </span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => onDeleteCustomGoal(cg.id)}
-                    className="text-parchment-500 opacity-0 transition group-hover:opacity-100 hover:text-rose-300"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
+            {(progress.customGoals.length > 0 || !readOnly) && (
+              <div className="space-y-2 pt-1">
+                <div className="text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
+                  Custom Goals
                 </div>
-              ))}
-            </div>
+                {!readOnly && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      if (!customGoalInput.trim()) return;
+                      onAddCustomGoal(customGoalInput);
+                      setCustomGoalInput("");
+                    }}
+                    className="flex gap-1.5"
+                  >
+                    <input
+                      type="text"
+                      value={customGoalInput}
+                      onChange={(e) => setCustomGoalInput(e.target.value)}
+                      placeholder="Add a custom dynasty rule..."
+                      className="min-w-0 flex-1 rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="rounded-lg border border-brass-400/25 bg-velvet-850 px-2.5 py-1.5 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60 hover:bg-velvet-800"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </button>
+                  </form>
+                )}
+
+                {progress.customGoals.map((cg) => (
+                  <div
+                    key={cg.id}
+                    className="group flex items-start justify-between gap-2 rounded-lg border border-velvet-700/80 bg-velvet-950/65 p-2.5 text-xs"
+                  >
+                    <label className="flex flex-1 cursor-pointer items-start gap-2">
+                      <input
+                        type="checkbox"
+                        checked={cg.completed}
+                        disabled={readOnly}
+                        onChange={() => onToggleCustomGoal(cg.id)}
+                        className="mt-0.5 accent-plumbob-400"
+                      />
+                      <span
+                        className={
+                          cg.completed ? "text-parchment-500 line-through" : "text-parchment-200"
+                        }
+                      >
+                        {cg.label}
+                      </span>
+                    </label>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteCustomGoal(cg.id)}
+                        className="text-parchment-500 opacity-0 transition group-hover:opacity-100 hover:text-rose-300"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </>
         )}
 
@@ -560,13 +575,15 @@ export function CompanionPanel({
                     >
                       Jump to Sim
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onCrownHeir(pickedHeir.simId)}
-                      className="rounded-md bg-brass-500/25 px-2 py-1 text-[11px] font-medium text-brass-200 hover:bg-brass-500/35"
-                    >
-                      👑 Add Heir Badge
-                    </button>
+                    {!readOnly && (
+                      <button
+                        type="button"
+                        onClick={() => onCrownHeir(pickedHeir.simId)}
+                        className="rounded-md bg-brass-500/25 px-2 py-1 text-[11px] font-medium text-brass-200 hover:bg-brass-500/35"
+                      >
+                        👑 Add Heir Badge
+                      </button>
+                    )}
                   </div>
                 </div>
               ) : (

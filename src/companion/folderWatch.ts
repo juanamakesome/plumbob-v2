@@ -47,10 +47,26 @@ export function isFolderWatchSupported(): boolean {
 export function extractSlotIdFromFileName(fileName: string): string | null {
   const match = SAVE_FILE_RE.exec(fileName);
   if (!match?.[1]) return null;
-  // Normalize hex slot ID to decimal string matching ExtractedSave.saveSlotId if possible
-  const hex = match[1];
-  const parsed = Number.parseInt(hex, 16);
-  return Number.isFinite(parsed) ? String(parsed) : hex;
+  // Normalize to 8-char lowercase hex matching ExtractedSave.saveSlotId
+  return match[1].toLowerCase().padStart(8, "0");
+}
+
+export function slotIdsMatch(
+  a: string | null | undefined,
+  b: string | null | undefined,
+): boolean {
+  if (!a || !b) return false;
+  const normA = a.trim().toLowerCase();
+  const normB = b.trim().toLowerCase();
+  if (normA === normB) return true;
+  if (normA.padStart(8, "0") === normB.padStart(8, "0")) return true;
+  const hexA = Number.parseInt(normA, 16);
+  const hexB = Number.parseInt(normB, 16);
+  const decB = /^\d+$/.test(normB) ? Number.parseInt(normB, 10) : Number.NaN;
+  const decA = /^\d+$/.test(normA) ? Number.parseInt(normA, 10) : Number.NaN;
+  if (Number.isFinite(hexA) && (hexA === hexB || hexA === decB)) return true;
+  if (Number.isFinite(hexB) && hexB === decA) return true;
+  return false;
 }
 
 export async function pickAndWatchSavesFolder(options: {
@@ -111,8 +127,7 @@ export async function pickAndWatchSavesFolder(options: {
     candidates.find(
       (c) =>
         options.preferredSlotId &&
-        c.slotId &&
-        (c.slotId === options.preferredSlotId ||
+        (slotIdsMatch(c.slotId, options.preferredSlotId) ||
           c.handle.name.toLowerCase().includes(options.preferredSlotId.toLowerCase())),
     ) ??
     candidates[0]!;

@@ -256,5 +256,21 @@ describe("Blank canvas & manual tree builder", () => {
     expect(after.save.sims[mortimerId]).toBeUndefined();
     expect(after.notes[mortimerId]).toBeUndefined();
     expect(after.edges.some((e) => e.sourceSimId === mortimerId || e.targetSimId === mortimerId)).toBe(false);
+
+    // Undo restores Mortimer, his note, and his edges; Redo removes him again
+    expect(useLineageStore.getState().canUndo).toBe(true);
+    useLineageStore.getState().undo();
+    expect(useLineageStore.getState().workspace!.save.sims[mortimerId]?.name).toBe("Mortimer Goth");
+    expect(useLineageStore.getState().canRedo).toBe(true);
+
+    useLineageStore.getState().redo();
+    expect(useLineageStore.getState().workspace!.save.sims[mortimerId]).toBeUndefined();
+  });
+
+  it("populates demo dynasty with skills, careers/aspirations, and household funds", () => {
+    const demo = createDemoWorkspace();
+    expect(demo.save.sims["demo_rowan"]?.skills.length).toBeGreaterThanOrEqual(3);
+    expect(demo.save.sims["demo_elara"]?.career?.careerName).toBe("Author");
+    expect(demo.save.households["hh_ravencroft"]?.funds).toBe("84250");
   });
 });

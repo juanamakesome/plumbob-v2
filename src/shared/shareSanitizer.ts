@@ -16,6 +16,10 @@ function sanitizeBaseName(filePath: string): string {
   return base || "shared.save";
 }
 
+function makePairKey(a: string, b: string): string {
+  return a < b ? `${a}|${b}` : `${b}|${a}`;
+}
+
 export function sanitizeWorkspaceForPublicShare(
   workspace: LineageWorkspace,
   options: ShareSanitizeOptions = {},
@@ -27,11 +31,7 @@ export function sanitizeWorkspaceForPublicShare(
   const publicEdges = workspace.edges
     .filter((edge) => {
       if (edge.visibility === "hidden_spoiler" || edge.visibility === "secret_in_lore") {
-        const pairKey =
-          edge.sourceSimId < edge.targetSimId
-            ? `${edge.sourceSimId}|${edge.targetSimId}`
-            : `${edge.targetSimId}|${edge.sourceSimId}`;
-        hiddenEdgePairs.add(pairKey);
+        hiddenEdgePairs.add(makePairKey(edge.sourceSimId, edge.targetSimId));
         return false;
       }
       return true;
@@ -44,7 +44,10 @@ export function sanitizeWorkspaceForPublicShare(
       ...sim,
       // Strip raw relationship bit arrays so secret affairs/romance bits cannot leak via DevTools
       relationships: [],
-      genealogy: sim.genealogy.map((g) => ({ ...g })),
+      // Strip genealogy refs corresponding to hidden/secret edges
+      genealogy: sim.genealogy
+        .filter((g) => !hiddenEdgePairs.has(makePairKey(simId, g.relatedSimId)))
+        .map((g) => ({ ...g })),
       traits: sim.traits.map((t) => ({ ...t })),
       skills: sim.skills.map((s) => ({ ...s })),
       lineageBadges: [...sim.lineageBadges],
@@ -55,14 +58,12 @@ export function sanitizeWorkspaceForPublicShare(
   const sanitizedEvents = includeEvents
     ? workspace.events
         .filter((ev) => {
-          if (ev.kind !== "affair") return true;
-          // Drop affair events involving any pair whose edge was stripped as hidden/secret
+          // Drop any event (affair, birth, marriage, custom, etc.) tagging a pair with a hidden/secret edge
           for (let i = 0; i < ev.taggedSimIds.length; i++) {
             for (let j = i + 1; j < ev.taggedSimIds.length; j++) {
               const a = ev.taggedSimIds[i]!;
               const b = ev.taggedSimIds[j]!;
-              const pairKey = a < b ? `${a}|${b}` : `${b}|${a}`;
-              if (hiddenEdgePairs.has(pairKey)) return false;
+              if (hiddenEdgePairs.has(makePairKey(a, b))) return false;
             }
           }
           return true;

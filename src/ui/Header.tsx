@@ -2,6 +2,7 @@
 // Groups Export actions (Recap PNG, JSON, GEDCOM) into a clean popover menu.
 
 import {
+  AlertTriangle,
   ArrowLeft,
   BookOpen,
   ChevronDown,
@@ -9,11 +10,15 @@ import {
   Download,
   FileCode2,
   FolderSync,
+  Image,
   ImageDown,
   Pencil,
+  Redo2,
   RefreshCw,
   ShieldCheck,
   SlidersHorizontal,
+  Undo2,
+  X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { LineageWorkspace } from "@/model/helpers";
@@ -25,17 +30,27 @@ interface HeaderProps {
   visibleCount: number;
   generationCount: number;
   storagePersisted: boolean;
+  persistenceError?: string | null;
+  onDismissPersistenceError?: () => void;
   parsing: boolean;
   folderWatchSupported: boolean;
   watchingFileName: string | null;
   companionOpen: boolean;
   unreadChronicleCount: number;
   exportingRecap: boolean;
+  exportingPoster?: boolean;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  importDepth?: 1 | 2 | 3 | 4;
   readOnlyShare?: boolean;
   onBack: () => void;
+  onUndo?: () => void;
+  onRedo?: () => void;
+  onChangeImportDepth?: (depth: 1 | 2 | 3 | 4) => void;
   onRenameWorkspace?: (name: string) => void;
   onToggleFolderWatch: () => void;
   onReimportSave: (file: File) => void;
+  onExportTreePoster?: () => void;
   onExportRecapCard: () => void;
   onExportJson: () => void;
   onExportGedcom: () => void;
@@ -49,17 +64,27 @@ export function Header({
   visibleCount,
   generationCount,
   storagePersisted,
+  persistenceError = null,
+  onDismissPersistenceError,
   parsing,
   folderWatchSupported,
   watchingFileName,
   companionOpen,
   unreadChronicleCount,
   exportingRecap,
+  exportingPoster = false,
+  canUndo = false,
+  canRedo = false,
+  importDepth = 2,
   readOnlyShare = false,
   onBack,
+  onUndo,
+  onRedo,
+  onChangeImportDepth,
   onRenameWorkspace,
   onToggleFolderWatch,
   onReimportSave,
+  onExportTreePoster,
   onExportRecapCard,
   onExportJson,
   onExportGedcom,
@@ -178,20 +203,83 @@ export function Header({
 
       {/* Right: Live Sync, Grouped Export, Companion */}
       <div className="flex items-center gap-2">
-        {storagePersisted && (
+        {persistenceError ? (
           <span
-            title="Browser persistent storage granted"
-            className="hidden items-center gap-1 rounded-full border border-plumbob-400/20 bg-plumbob-500/10 px-2.5 py-1 text-[11px] text-plumbob-300 xl:inline-flex"
+            role="alert"
+            title={persistenceError}
+            className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-950/60 px-2.5 py-1 text-[11px] font-medium text-rose-200"
           >
-            <ShieldCheck className="h-3 w-3" />
-            Saved Locally
+            <AlertTriangle className="h-3 w-3 shrink-0" />
+            <span className="hidden xl:inline">Storage Error</span>
+            {onDismissPersistenceError && (
+              <button
+                type="button"
+                aria-label="Dismiss storage warning"
+                onClick={onDismissPersistenceError}
+                className="ml-0.5 rounded p-0.5 hover:bg-rose-900/60"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
           </span>
+        ) : (
+          storagePersisted && (
+            <span
+              title="Browser persistent storage granted"
+              className="hidden items-center gap-1 rounded-full border border-plumbob-400/20 bg-plumbob-500/10 px-2.5 py-1 text-[11px] text-plumbob-300 xl:inline-flex"
+            >
+              <ShieldCheck className="h-3 w-3" />
+              Saved Locally
+            </span>
+          )
         )}
 
         {!readOnlyShare && (
           <>
+            {(onUndo || onRedo) && (
+              <div className="hidden items-center rounded-lg border border-velvet-700 bg-velvet-950/75 p-0.5 sm:inline-flex">
+                <button
+                  type="button"
+                  disabled={!canUndo}
+                  onClick={onUndo}
+                  title="Undo (Ctrl+Z)"
+                  aria-label="Undo"
+                  className="rounded-md p-1 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50 disabled:opacity-30"
+                >
+                  <Undo2 className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  disabled={!canRedo}
+                  onClick={onRedo}
+                  title="Redo (Ctrl+Shift+Z)"
+                  aria-label="Redo"
+                  className="rounded-md p-1 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50 disabled:opacity-30"
+                >
+                  <Redo2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
             {!isManualWorkspace && (
               <>
+                {onChangeImportDepth && (
+                  <select
+                    aria-label="Save import scope"
+                    title="Import scope used when re-importing or watching saves"
+                    value={importDepth}
+                    onChange={(e) =>
+                      onChangeImportDepth(Number(e.target.value) as 1 | 2 | 3 | 4)
+                    }
+                    className="hidden rounded-lg border border-velvet-700 bg-velvet-950/80 px-2 py-1.5 text-[11px] font-medium text-parchment-300 transition hover:border-brass-400/45 focus:border-plumbob-400 focus:outline-none 2xl:inline-block"
+                  >
+                    <option value={1}>Scope: Active</option>
+                    <option value={2}>Scope: Played</option>
+                    <option value={3}>Scope: Extended</option>
+                    <option value={4}>Scope: All Sims</option>
+                  </select>
+                )}
+
                 <button
                   type="button"
                   onClick={onToggleFolderWatch}
@@ -275,6 +363,28 @@ export function Header({
 
           {exportOpen && (
             <div className="animate-popover-in heirloom-surface absolute right-0 mt-2 w-64 rounded-xl border border-brass-400/25 p-1.5 shadow-2xl">
+              {onExportTreePoster && (
+                <button
+                  type="button"
+                  disabled={exportingPoster}
+                  onClick={() => {
+                    setExportOpen(false);
+                    onExportTreePoster();
+                  }}
+                  className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-velvet-800/90 disabled:opacity-50"
+                >
+                  <Image className="mt-0.5 h-4 w-4 shrink-0 text-plumbob-300" />
+                  <div>
+                    <p className="text-xs font-semibold text-parchment-100">
+                      {exportingPoster ? "Rendering Tree PNG…" : "Full Family Tree Poster (PNG)"}
+                    </p>
+                    <p className="text-[11px] text-parchment-400">
+                      High-res export of the entire visible tree
+                    </p>
+                  </div>
+                </button>
+              )}
+
               <button
                 type="button"
                 disabled={exportingRecap}

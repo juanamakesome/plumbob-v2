@@ -4,13 +4,84 @@
 import {
   jsonResponse,
   readBoundedRequestText,
+  sha256Hex,
   verifyCsrfOrigin,
 } from "../_lib/security";
-import type { PagesContext } from "../_lib/types";
+import type { Env, PagesContext } from "../_lib/types";
 
 const MAX_CONTACT_BODY_BYTES = 16 * 1024;
 const DEFAULT_CONTACT_EMAIL = "hello@plumboblineage.com";
 const DEFAULT_FROM_HEADER = "Plumbob Lineage <hello@plumboblineage.com>";
+const RATE_LIMIT_MAX_REQUESTS = 5;
+const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+
+// Per-isolate sliding-window timestamps keyed by SHA-256(clientIp)
+const isolateRateLog = new Map<string, number[]>();
+
+export function resetContactRateLimitForTests(): void {
+  isolateRateLog.clear();
+}
+
+function getClientIp(request: Request): string {
+  const cfIp = request.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
+  const xff = request.headers.get("x-forwarded-for");
+  if (xff) {
+    const first = xff.split(",")[0]?.trim();
+    if (first) return first;
+  }
+  return "local";
+}
+
+async function checkAndConsumeRateLimit(request: Request, env: Env): Promise<boolean> {
+  const nowMs = Date.now();
+  const cutoffMs = nowMs - RATE_LIMIT_WINDOW_MS;
+  const ipHash = await sha256Hex(`contact:${getClientIp(request)}`);
+
+  // 1. Fast per-isolate sliding-window check
+  const existing = (isolateRateLog.get(ipHash) ?? []).filter((ts) => ts > cutoffMs);
+  if (existing.length >= RATE_LIMIT_MAX_REQUESTS) {
+    isolateRateLog.set(ipHash, existing);
+    return false;
+  }
+
+  // 2. Cross-isolate D1 sliding-window check when DB is configured
+  if (env.DB) {
+    const nowIso = new Date(nowMs).toISOString();
+    const cutoffIso = new Date(cutoffMs).toISOString();
+    try {
+      await env.DB.prepare("DELETE FROM contact_rate_limits WHERE created_at <= ?")
+        .bind(cutoffIso)
+        .run();
+      const row = await env.DB.prepare(
+        "SELECT COUNT(*) AS cnt FROM contact_rate_limits WHERE ip_hash = ? AND created_at > ?",
+      )
+        .bind(ipHash, cutoffIso)
+        .first<{ cnt: number }>();
+      if ((row?.cnt ?? 0) >= RATE_LIMIT_MAX_REQUESTS) {
+        return false;
+      }
+      await env.DB.prepare(
+        "INSERT INTO contact_rate_limits (ip_hash, created_at) VALUES (?, ?)",
+      )
+        .bind(ipHash, nowIso)
+        .run();
+    } catch {
+      // If migration 0002 hasn't been applied yet, fall back gracefully to isolate limiter
+    }
+  }
+
+  existing.push(nowMs);
+  isolateRateLog.set(ipHash, existing);
+  if (isolateRateLog.size > 2000) {
+    for (const [k, list] of isolateRateLog.entries()) {
+      const fresh = list.filter((ts) => ts > cutoffMs);
+      if (fresh.length === 0) isolateRateLog.delete(k);
+      else isolateRateLog.set(k, fresh);
+    }
+  }
+  return true;
+}
 
 const TOPIC_LABELS: Record<string, string> = {
   feedback: "Feedback",
@@ -84,6 +155,17 @@ export async function onRequestPost(ctx: PagesContext): Promise<Response> {
         error: `The contact form isn't enabled on this deployment yet. Please email ${toEmail} directly.`,
       },
       503,
+    );
+  }
+
+  const allowed = await checkAndConsumeRateLimit(ctx.request, ctx.env);
+  if (!allowed) {
+    return jsonResponse(
+      {
+        error: `Too many messages sent recently. Please wait a few minutes or email ${toEmail} directly.`,
+      },
+      429,
+      { "Retry-After": String(Math.ceil(RATE_LIMIT_WINDOW_MS / 1000)) },
     );
   }
 

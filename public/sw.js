@@ -4,16 +4,16 @@
 // works 100% offline immediately after first load.
 
 const CACHE_NAME = "__CACHE_NAME__";
-const PRECACHE_URLS = __PRECACHE_URLS__;
+const PRECACHE_URLS_RAW = "__PRECACHE_URLS__";
+const PRECACHE_URLS = Array.isArray(PRECACHE_URLS_RAW)
+  ? PRECACHE_URLS_RAW
+  : ["/", "/index.html", "/favicon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
-  const urls = Array.isArray(PRECACHE_URLS)
-    ? PRECACHE_URLS
-    : ["/", "/index.html", "/favicon.svg", "/manifest.webmanifest"];
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(urls))
+      .then((cache) => cache.addAll(PRECACHE_URLS))
       .then(() => self.skipWaiting()),
   );
 });
@@ -72,7 +72,7 @@ self.addEventListener("fetch", (event) => {
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => cached || Response.error());
 
       return cached || networkFetch;
     }),

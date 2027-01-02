@@ -230,6 +230,13 @@
   color: #9f1239;
 }
 
+:root[data-theme="parchment"] .text-pink-200,
+:root[data-theme="cb-light"] .text-pink-200,
+:root[data-theme="parchment"] .text-pink-300,
+:root[data-theme="cb-light"] .text-pink-300 {
+  color: #9d174d;
+}
+
 :root[data-theme="parchment"] .text-violet-200,
 :root[data-theme="cb-light"] .text-violet-200,
 :root[data-theme="parchment"] .text-violet-300,

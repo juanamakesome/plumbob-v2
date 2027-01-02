@@ -3,7 +3,7 @@
 // a newly imported save to detect births, deaths, marriages, household moves,
 // occult transformations, age-ups, and EA culling archival.
 
-import { formatAgeLabel, isPartnerEdgeType } from "@/model/helpers";
+import { formatAgeLabel, isCulledPlaceholderStub, isPartnerEdgeType } from "@/model/helpers";
 import type {
   ExtractedSave,
   ExtractedSim,
@@ -135,10 +135,18 @@ export function diffSaves(
     });
   }
 
-  // 2. Detect EA culling (Sim existed before, vanished from nextSave)
+  // 2. Detect EA culling (Sim existed before, vanished or became a placeholder stub in nextSave)
   for (const [simId, prevSim] of Object.entries(prevSave.sims)) {
-    if (nextSave.sims[simId]) continue;
-    if (prevSim.status === "purged_from_save") continue; // already archived earlier
+    const nextSim = nextSave.sims[simId];
+    if (nextSim && !isCulledPlaceholderStub(nextSim)) continue;
+    if (
+      prevSim.status === "purged_from_save" ||
+      prevSim.status === "offscreen_ancestor" ||
+      isCulledPlaceholderStub(prevSim) ||
+      simId.startsWith("manual:")
+    ) {
+      continue; // already archived earlier or manually authored
+    }
 
     summary.culledArchived++;
     events.push({
@@ -157,7 +165,7 @@ export function diffSaves(
   // 3. Per-Sim transitions: deaths, age-ups, household moves, occult changes
   for (const [simId, prevSim] of Object.entries(prevSave.sims)) {
     const nextSim = nextSave.sims[simId];
-    if (!nextSim) continue;
+    if (!nextSim || isCulledPlaceholderStub(nextSim)) continue;
 
     // 3a. Death
     if (!isDeceasedLike(prevSim) && isDeceasedLike(nextSim)) {

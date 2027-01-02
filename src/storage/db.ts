@@ -11,10 +11,14 @@ interface PlumbobDbSchema extends DBSchema {
     value: LineageWorkspace;
     indexes: { "by-updated": string };
   };
+  portraits: {
+    key: string;
+    value: Record<string, string>;
+  };
 }
 
 const DB_NAME = "plumbob-lineage-v2";
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 let dbPromise: Promise<IDBPDatabase<PlumbobDbSchema>> | null = null;
 
@@ -25,6 +29,9 @@ function getDb(): Promise<IDBPDatabase<PlumbobDbSchema>> {
         if (!db.objectStoreNames.contains("workspaces")) {
           const store = db.createObjectStore("workspaces", { keyPath: "profile.id" });
           store.createIndex("by-updated", "profile.updatedAt");
+        }
+        if (!db.objectStoreNames.contains("portraits")) {
+          db.createObjectStore("portraits");
         }
       },
     });
@@ -43,16 +50,38 @@ export async function requestPersistentStorage(): Promise<boolean> {
   return false;
 }
 
-export async function saveWorkspaceToDb(workspace: LineageWorkspace): Promise<void> {
+export async function saveWorkspaceToDb(
+  workspace: LineageWorkspace,
+  options: { portraitsDirty?: boolean } = {},
+): Promise<void> {
   if (typeof indexedDB === "undefined") return;
   const db = await getDb();
-  await db.put("workspaces", workspace);
+  const { portraits, ...withoutPortraits } = workspace;
+  const wsRecord: LineageWorkspace = { ...withoutPortraits, portraits: {} };
+  if (options.portraitsDirty === false) {
+    await db.put("workspaces", wsRecord);
+    return;
+  }
+  const tx = db.transaction(["workspaces", "portraits"], "readwrite");
+  await Promise.all([
+    tx.objectStore("workspaces").put(wsRecord),
+    tx.objectStore("portraits").put(portraits ?? {}, workspace.profile.id),
+    tx.done,
+  ]);
 }
 
 export async function loadWorkspaceFromDb(id: string): Promise<LineageWorkspace | null> {
   if (typeof indexedDB === "undefined") return null;
   const db = await getDb();
-  return (await db.get("workspaces", id)) ?? null;
+  const [ws, storedPortraits] = await Promise.all([
+    db.get("workspaces", id),
+    db.get("portraits", id),
+  ]);
+  if (!ws) return null;
+  return {
+    ...ws,
+    portraits: { ...(ws.portraits ?? {}), ...(storedPortraits ?? {}) },
+  };
 }
 
 export async function listWorkspaceProfiles(): Promise<SaveProfile[]> {
@@ -67,5 +96,10 @@ export async function listWorkspaceProfiles(): Promise<SaveProfile[]> {
 export async function deleteWorkspaceFromDb(id: string): Promise<void> {
   if (typeof indexedDB === "undefined") return;
   const db = await getDb();
-  await db.delete("workspaces", id);
+  const tx = db.transaction(["workspaces", "portraits"], "readwrite");
+  await Promise.all([
+    tx.objectStore("workspaces").delete(id),
+    tx.objectStore("portraits").delete(id),
+    tx.done,
+  ]);
 }
