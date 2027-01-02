@@ -41,7 +41,7 @@ export function SaveCompileStage({
       aria-label={`${step} (${clamped}%)`}
     >
       {/* Bespoke Heirloom Chronicle Loom SVG */}
-      <div className="relative mx-auto flex items-center justify-center overflow-hidden rounded-xl border border-brass-400/20 bg-velvet-950/70 px-3 py-2">
+      <div className="relative mx-auto flex items-center justify-center overflow-hidden rounded-[3px] border border-brass-400/22 bg-velvet-950/75 px-3 py-2">
         {/* Subtle radial glow behind the Plumbob */}
         <div
           className="pointer-events-none absolute inset-0 opacity-60"
@@ -289,16 +289,16 @@ export function SaveCompileStage({
       </div>
 
       {/* Shimmering hairline progress ribbon */}
-      <div className="relative mt-2 h-1.5 overflow-hidden rounded-full bg-velvet-800/90">
+      <div className="relative mt-2 h-1.5 overflow-hidden bg-velvet-800/90">
         <div
-          className="relative h-full overflow-hidden rounded-full bg-gradient-to-r from-brass-400 via-plumbob-400 to-plumbob-300 transition-all duration-200 ease-out"
+          className="relative h-full overflow-hidden bg-gradient-to-r from-brass-400 via-plumbob-400 to-plumbob-300 transition-all duration-200 ease-out"
           style={{ width: `${Math.max(8, clamped)}%` }}
         >
           <div className="animate-shimmer-sweep absolute inset-0 bg-gradient-to-r from-transparent via-white/40 to-transparent" />
         </div>
       </div>
 
-      {/* 4-stage archival milestone pills */}
+      {/* 4-stage archival milestone steps */}
       <div className="mt-3 grid grid-cols-4 gap-1.5">
         {MILESTONES.map((m, idx) => {
           const nextThreshold = MILESTONES[idx + 1]?.threshold ?? 100;
@@ -308,12 +308,12 @@ export function SaveCompileStage({
           return (
             <div
               key={m.id}
-              className={`flex items-center justify-center gap-1 rounded-lg border px-1.5 py-1 text-[10px] font-medium transition-colors ${
+              className={`flex items-center justify-center gap-1 rounded-[3px] border px-1.5 py-1 font-mono text-[10px] font-medium transition-colors ${
                 done
                   ? "border-plumbob-400/35 bg-plumbob-500/12 text-plumbob-200"
                   : active
                     ? "border-brass-400/45 bg-velvet-850 text-brass-200"
-                    : "border-brass-400/12 bg-velvet-950/40 text-parchment-500"
+                    : "border-brass-400/14 bg-velvet-950/40 text-parchment-500"
               }`}
             >
               {done ? (

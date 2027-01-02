@@ -40,6 +40,9 @@ const CloudShareModal = lazy(() =>
 const AboutPage = lazy(() =>
   import("@/ui/pages/AboutPage").then((m) => ({ default: m.AboutPage })),
 );
+const ChangelogPage = lazy(() =>
+  import("@/ui/pages/ChangelogPage").then((m) => ({ default: m.ChangelogPage })),
+);
 const ContactPage = lazy(() =>
   import("@/ui/pages/ContactPage").then((m) => ({ default: m.ContactPage })),
 );
@@ -173,15 +176,51 @@ export function App() {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
-  const handleNavigate = (nextPath: PublicRoute) => {
+  const scrollToHash = (hash: string) => {
+    const id = hash.replace(/^#/, "");
+    if (!id) return;
+    let attempts = 0;
+    const tryScroll = () => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+      if (attempts < 10) {
+        attempts += 1;
+        window.setTimeout(tryScroll, 30);
+      }
+    };
+    window.requestAnimationFrame(tryScroll);
+  };
+
+  // Scroll to hash fragment on initial load or popstate when viewing public pages
+  useEffect(() => {
+    if (workspace || sharedWorkspace) return;
+    if (window.location.hash) {
+      scrollToHash(window.location.hash);
+    }
+  }, [pathname, workspace, sharedWorkspace]);
+
+  const handleNavigate = (nextPath: PublicRoute, hash?: string) => {
     const normalized = normalizePathname(nextPath);
+    const cleanHash = hash ? (hash.startsWith("#") ? hash : `#${hash}`) : "";
+    const targetUrl = `${normalized}${cleanHash}`;
     if (sharedWorkspace) setSharedWorkspace(null);
     if (workspace) closeWorkspace();
-    if (normalized !== pathname || window.location.search) {
-      window.history.pushState({}, "", normalized);
+    if (
+      normalized !== pathname ||
+      window.location.search ||
+      window.location.hash !== cleanHash
+    ) {
+      window.history.pushState({}, "", targetUrl);
       setPathname(normalized);
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (cleanHash) {
+      scrollToHash(cleanHash);
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   // Handle ?share=<slug> read-only links and ?auth_error=... OAuth redirects
@@ -456,6 +495,8 @@ export function App() {
       );
     } else if (pathname === "/sims-4-legacy-challenge-tracker") {
       pageContent = <LegacyTrackerPage onNavigate={handleNavigate} onLoadDemo={handleOpenDemo} />;
+    } else if (pathname === "/changelog") {
+      pageContent = <ChangelogPage onNavigate={handleNavigate} onLoadDemo={handleOpenDemo} />;
     } else if (pathname === "/about") {
       pageContent = <AboutPage onNavigate={handleNavigate} onLoadDemo={handleOpenDemo} />;
     } else if (pathname === "/contact") {
@@ -623,14 +664,14 @@ export function App() {
             <button
               type="button"
               onClick={() => void handleSaveSharedCopyLocally()}
-              className="rounded-md border border-plumbob-400/45 bg-plumbob-500/15 px-2.5 py-1 text-[11px] font-semibold text-plumbob-100 transition hover:bg-plumbob-500/25"
+              className="rounded-[3px] border border-plumbob-400/45 bg-plumbob-500/15 px-2.5 py-1 text-[11px] font-semibold text-plumbob-100 transition hover:bg-plumbob-500/25"
             >
               Save local copy
             </button>
             <button
               type="button"
               onClick={handleCloseActive}
-              className="rounded-md bg-plumbob-400 px-2.5 py-1 text-[11px] font-semibold text-velvet-950 transition hover:bg-plumbob-300"
+              className="rounded-[3px] bg-plumbob-400 px-2.5 py-1 text-[11px] font-semibold text-velvet-950 transition hover:bg-plumbob-300"
             >
               Build your own free tree →
             </button>
@@ -720,14 +761,14 @@ export function App() {
           </Suspense>
 
           {toast && (
-            <div className="animate-toast-in pointer-events-none absolute top-3.5 left-1/2 z-30 -translate-x-1/2 rounded-full border border-brass-400/35 bg-velvet-900/95 px-4 py-2 text-xs font-medium text-plumbob-200 shadow-xl shadow-black/50 backdrop-blur-md">
+            <div className="animate-toast-in pointer-events-none absolute top-3.5 left-1/2 z-30 -translate-x-1/2 rounded-[3px] border border-brass-400/35 border-l-2 border-l-plumbob-400 bg-velvet-900/98 px-4 py-2 text-xs font-medium text-plumbob-200 shadow-xl shadow-black/50">
               {toast}
             </div>
           )}
 
           {parsingState.active && (
             <div className="absolute inset-0 z-40 flex items-center justify-center bg-velvet-950/75 p-4 backdrop-blur-sm">
-              <div className="animate-modal-in scrapbook-plate relative w-full max-w-md rounded-2xl border border-brass-400/35 p-5 shadow-2xl shadow-black/60">
+              <div className="animate-modal-in scrapbook-plate relative w-full max-w-md rounded-[4px] border border-brass-400/35 p-5 shadow-2xl shadow-black/60">
                 <BrassPhotoCorners />
                 <p className="font-display mb-2 text-center text-sm font-semibold text-parchment-50">
                   Weaving updated chronicle

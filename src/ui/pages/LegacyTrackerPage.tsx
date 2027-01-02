@@ -1,57 +1,53 @@
-// High-intent SEO landing page: Sims 4 Legacy Challenge Tracker & Second-Monitor Companion.
+// High-intent SEO landing page: Sims 4 Legacy Challenge Tracker (Second-Monitor Playbook).
 
-import {
-  ArrowLeft,
-  BookOpen,
-  CheckSquare,
-  Dices,
-  FolderOpen,
-  FolderSync,
-  ImageDown,
-  Share2,
-  Sparkles,
-} from "lucide-react";
-import { BrassPhotoCorners, type PublicRoute } from "@/ui/SiteShell";
+import { ArrowLeft, FolderOpen, Sparkles } from "lucide-react";
+import type { PublicRoute } from "@/ui/SiteShell";
 
 interface LegacyTrackerPageProps {
   onNavigate: (path: PublicRoute) => void;
   onLoadDemo: () => void;
 }
 
-const COMPANION_FEATURES = [
+const PLAYBOOK_ENTRIES = [
   {
-    icon: FolderSync,
+    num: "01",
+    spec: "File System Access",
     title: "Live Watch Saves/ Auto-Sync",
     description:
       "Keep Plumbob Lineage open on your second monitor. Every time you hit Save in The Sims 4, it automatically diffs your save and logs births, marriages, age-ups, and deaths in your Chronicle.",
   },
   {
-    icon: CheckSquare,
-    title: "Built-In Legacy Challenge Checklists",
+    num: "02",
+    spec: "Built-In Rulesets",
+    title: "Legacy Challenge Checklists",
     description:
       "Track classic 10-Generation Legacy, Not So Berry, 100 Baby, Decades, or custom challenge goals right beside your family tree—no messy spreadsheets required.",
   },
   {
-    icon: Dices,
+    num: "03",
+    spec: "Play-Loop Tools",
     title: "Heir & Trait RNG Rollers",
     description:
       "Need to pick the next Legacy Heir, randomize traits, or roll a plot twist? Use the built-in companion roller and crown your chosen Sim with a brass Legacy Heir badge.",
   },
   {
-    icon: BookOpen,
+    num: "04",
+    spec: "Auto-Diff Feed",
     title: "Since You Last Played Chronicle",
     description:
       "Returning to a rotational save after a month away? Instantly see every milestone and household change that happened between saves.",
   },
   {
-    icon: ImageDown,
-    title: "1200×630 Dynasty Recap PNGs",
+    num: "05",
+    spec: "1200×630 Export",
+    title: "Dynasty Recap PNGs",
     description:
       "Export a formatted heirloom recap card with generation counts, occult stats, featured portraits, and recent highlights—ready to post on Reddit, Tumblr, or Discord.",
   },
   {
-    icon: Share2,
-    title: "Spoiler-Free Share Links for Storytellers",
+    num: "06",
+    spec: "Sanitized Sharing",
+    title: "Spoiler-Free Share Links",
     description:
       "Running a Simblr story or YouTube Let's Play? Mark upcoming twists as 'Hidden Spoiler' or 'Secret in Lore' and share a live tree link that keeps your secrets safe.",
   },
@@ -69,17 +65,18 @@ export function LegacyTrackerPage({ onNavigate, onLoadDemo }: LegacyTrackerPageP
         Back to Home
       </button>
 
-      <header className="mt-6">
-        <p className="font-mono text-[11px] tracking-widest text-brass-300 uppercase">
-          Second-Monitor Companion
+      <header className="mt-6 border-b border-brass-400/22 pb-8">
+        <p className="font-mono text-[11px] tracking-[0.18em] text-brass-300 uppercase">
+          Second-Monitor Playbook
         </p>
         <h1 className="font-display mt-2 text-3xl font-semibold tracking-tight text-parchment-50 sm:text-4xl">
           The free Sims 4{" "}
-          <span className="text-plumbob-300">Legacy Challenge Tracker</span> &amp; Family Tree
+          <em className="font-normal text-brass-200 italic">Legacy Challenge Tracker</em> &amp;
+          Family Tree
         </h1>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-parchment-300">
           Ditch the sprawling spreadsheets. Plumbob Lineage connects directly to your local Sims 4{" "}
-          <code className="rounded bg-velvet-800 px-1.5 py-0.5 font-mono text-xs text-plumbob-200">
+          <code className="rounded-[2px] border border-brass-400/20 bg-velvet-900 px-1.5 py-0.5 font-mono text-xs text-plumbob-200">
             saves/
           </code>{" "}
           folder to track generations, challenge goals, culled ancestors, and portraits while you
@@ -90,7 +87,7 @@ export function LegacyTrackerPage({ onNavigate, onLoadDemo }: LegacyTrackerPageP
           <button
             type="button"
             onClick={() => onNavigate("/")}
-            className="inline-flex items-center gap-2 rounded-xl bg-plumbob-400 px-4 py-2.5 text-xs font-semibold text-velvet-950 shadow-lg shadow-plumbob-500/20 transition hover:bg-plumbob-300"
+            className="inline-flex items-center gap-2 rounded-[3px] bg-plumbob-400 px-4 py-2.5 text-xs font-semibold text-velvet-950 transition hover:bg-plumbob-300"
           >
             <FolderOpen className="h-4 w-4" />
             Import Your Legacy Save
@@ -98,7 +95,7 @@ export function LegacyTrackerPage({ onNavigate, onLoadDemo }: LegacyTrackerPageP
           <button
             type="button"
             onClick={onLoadDemo}
-            className="inline-flex items-center gap-2 rounded-xl border border-brass-400/35 bg-velvet-900/90 px-4 py-2.5 text-xs font-semibold text-brass-200 transition hover:border-brass-300/60 hover:bg-velvet-800"
+            className="inline-flex items-center gap-2 rounded-[3px] border border-brass-400/38 bg-velvet-900 px-4 py-2.5 text-xs font-semibold text-brass-200 transition hover:border-brass-300/65 hover:bg-velvet-850"
           >
             <Sparkles className="h-3.5 w-3.5 text-plumbob-400" />
             Explore Demo Dynasty
@@ -106,28 +103,29 @@ export function LegacyTrackerPage({ onNavigate, onLoadDemo }: LegacyTrackerPageP
         </div>
       </header>
 
-      {/* Feature Grid */}
-      <section className="mt-10 grid gap-4 sm:grid-cols-2">
-        {COMPANION_FEATURES.map((feat) => {
-          const Icon = feat.icon;
-          return (
-            <article
-              key={feat.title}
-              className="scrapbook-plate relative rounded-2xl border border-brass-400/20 p-5"
-            >
-              <BrassPhotoCorners className="opacity-65" />
-              <Icon className="h-4 w-4 text-plumbob-400" />
-              <h2 className="font-display mt-3 text-base font-semibold text-parchment-50">
-                {feat.title}
-              </h2>
-              <p className="mt-2 text-xs leading-relaxed text-parchment-300">{feat.description}</p>
-            </article>
-          );
-        })}
+      {/* Open 2-column numbered playbook ledger */}
+      <section className="grid border-b border-brass-400/22 sm:grid-cols-2">
+        {PLAYBOOK_ENTRIES.map((feat) => (
+          <article
+            key={feat.title}
+            className="border-b border-brass-400/16 py-6 sm:odd:pr-7 sm:even:border-l sm:even:border-brass-400/16 sm:even:pl-7"
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-mono text-[10px] tracking-[0.16em] text-brass-300 uppercase">
+                {feat.num}
+              </span>
+              <span className="font-mono text-[10px] text-parchment-400">{feat.spec}</span>
+            </div>
+            <h2 className="font-display mt-2 text-lg font-semibold text-parchment-50">
+              {feat.title}
+            </h2>
+            <p className="mt-1.5 text-xs leading-relaxed text-parchment-300">{feat.description}</p>
+          </article>
+        ))}
       </section>
 
-      {/* Supported Challenges Callout */}
-      <section className="mt-10 rounded-2xl border border-brass-400/22 bg-velvet-900/75 p-6">
+      {/* Supported Challenges Margin Note */}
+      <section className="mt-10 border-l-[3px] border-brass-400 pl-5">
         <h2 className="font-display text-xl font-semibold text-parchment-50">
           Works with every popular Sims 4 challenge
         </h2>
@@ -141,7 +139,7 @@ export function LegacyTrackerPage({ onNavigate, onLoadDemo }: LegacyTrackerPageP
       </section>
 
       {/* Bottom CTA */}
-      <div className="mt-10 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-plumbob-400/25 bg-velvet-900/80 p-6">
+      <div className="mt-12 flex flex-wrap items-center justify-between gap-4 rounded-[3px] border border-brass-400/24 border-l-[3px] border-l-plumbob-400 bg-velvet-900/60 p-6">
         <div>
           <p className="font-display text-base font-semibold text-parchment-50">
             Start tracking your legacy on your second monitor
@@ -153,7 +151,7 @@ export function LegacyTrackerPage({ onNavigate, onLoadDemo }: LegacyTrackerPageP
         <button
           type="button"
           onClick={onLoadDemo}
-          className="inline-flex items-center gap-2 rounded-xl bg-plumbob-400 px-4 py-2.5 text-xs font-semibold text-velvet-950 transition hover:bg-plumbob-300"
+          className="inline-flex items-center gap-2 rounded-[3px] bg-plumbob-400 px-4 py-2.5 text-xs font-semibold text-velvet-950 transition hover:bg-plumbob-300"
         >
           <Sparkles className="h-3.5 w-3.5" />
           Open Demo Dynasty

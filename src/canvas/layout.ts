@@ -6,8 +6,8 @@
 import { isParentEdgeType, isPartnerEdgeType, makePairingGroupId } from "@/model/helpers";
 import type { ExtractedSave, ExtractedSim, RelationshipEdge } from "@/model/types";
 
-export const CARD_WIDTH = 216;
-export const CARD_HEIGHT = 104;
+export const CARD_WIDTH = 228;
+export const CARD_HEIGHT = 112;
 const SIBLING_GAP = 36;
 const PARTNER_GAP = 44;
 const UNIT_GAP = 84;

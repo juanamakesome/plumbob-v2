@@ -7,7 +7,9 @@ import { CARD_HEIGHT, CARD_WIDTH, type LayoutResult } from "@/canvas/layout";
 import {
   EDGE_TYPE_META,
   formatAgeLabel,
+  LINEAGE_BADGE_META,
   OCCULT_STYLE,
+  SIM_STATUS_META,
   type LineageWorkspace,
 } from "@/model/helpers";
 import type { ExtractedSim } from "@/model/types";
@@ -16,6 +18,7 @@ const HEADER_H = 88;
 const FOOTER_H = 44;
 const DISPLAY_FONT = '"Fraunces Variable", Georgia, serif';
 const SANS_FONT = '"Plus Jakarta Sans Variable", system-ui, -apple-system, sans-serif';
+const MONO_FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 
 const OCCULT_HEX: Record<string, { border: string; bg: string; text: string }> = {
   vampire: { border: "#f43f5e", bg: "rgba(244, 63, 94, 0.2)", text: "#fecdd3" },
@@ -157,18 +160,58 @@ export async function renderFullTreePosterPng(
   ctx.save();
   ctx.translate(0, HEADER_H);
 
-  // Cluster mats
+  // Cluster mats (crisp 4px folio frames with header rule & right-aligned stats)
   for (const cluster of layout.clusters) {
-    drawRoundedRect(ctx, cluster.x, cluster.y, cluster.width, cluster.height, 16);
-    ctx.fillStyle = "rgba(16, 24, 21, 0.45)";
+    drawRoundedRect(ctx, cluster.x, cluster.y, cluster.width, cluster.height, 4);
+    ctx.fillStyle = "rgba(16, 24, 21, 0.42)";
     ctx.fill();
     ctx.strokeStyle = "rgba(204, 168, 104, 0.22)";
     ctx.lineWidth = 1;
     ctx.stroke();
 
+    ctx.strokeStyle = "rgba(204, 168, 104, 0.16)";
+    ctx.beginPath();
+    ctx.moveTo(cluster.x, cluster.y + 34);
+    ctx.lineTo(cluster.x + cluster.width, cluster.y + 34);
+    ctx.stroke();
+
     ctx.fillStyle = "#f2dfb9";
     ctx.font = `600 12px ${DISPLAY_FONT}`;
-    ctx.fillText(truncateText(ctx, cluster.label, cluster.width - 110), cluster.x + 14, cluster.y + 22);
+    ctx.fillText(truncateText(ctx, cluster.label, cluster.width - 130), cluster.x + 14, cluster.y + 22);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#878173";
+    ctx.font = `500 10px ${MONO_FONT}`;
+    const clusterMeta = `${cluster.simCount} Sim${cluster.simCount === 1 ? "" : "s"}${
+      cluster.generationCount > 1 ? ` · ${cluster.generationCount} Gen` : ""
+    }`;
+    ctx.fillText(clusterMeta, cluster.x + cluster.width - 14, cluster.y + 21);
+    ctx.textAlign = "left";
+  }
+
+  // Single-dynasty generation lane stamps
+  if (layout.clusters.length === 0) {
+    const genRows = new Map<number, number>();
+    for (const n of layout.nodes) {
+      if (!genRows.has(n.generation)) genRows.set(n.generation, n.y);
+    }
+    for (const [gen, rowY] of Array.from(genRows.entries()).sort((a, b) => a[0] - b[0])) {
+      const gx = 16;
+      const gy = rowY + CARD_HEIGHT / 2 - 12;
+      drawRoundedRect(ctx, gx, gy, 54, 22, 2);
+      ctx.fillStyle = "rgba(16, 24, 21, 0.95)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(204, 168, 104, 0.28)";
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      ctx.fillStyle = "#cca868";
+      ctx.fillRect(gx, gy, 2, 22);
+
+      ctx.fillStyle = "#e2c58e";
+      ctx.font = `600 10px ${MONO_FONT}`;
+      ctx.fillText(`GEN ${gen + 1}`, gx + 10, gy + 14.5);
+    }
   }
 
   // Edges
@@ -226,114 +269,165 @@ export async function renderFullTreePosterPng(
     }),
   );
 
-  // Sim Cards
+  // Sim Cards (Editorial Folio & Mounted Album style)
   for (const node of layout.nodes) {
     const { sim } = node;
     const isArchived = sim.status === "deceased_archived" || sim.status === "purged_from_save";
     const isHeir = sim.lineageBadges.includes("legacy_heir");
     const occStyle = sim.occult ? OCCULT_HEX[sim.occult] : undefined;
+    const spineColor = isHeir
+      ? "#e2c58e"
+      : occStyle
+        ? occStyle.border
+        : "rgba(204, 168, 104, 0.45)";
 
     ctx.save();
     if (isArchived) ctx.globalAlpha = 0.82;
 
-    drawRoundedRect(ctx, node.x, node.y, CARD_WIDTH, CARD_HEIGHT, 12);
+    drawRoundedRect(ctx, node.x, node.y, CARD_WIDTH, CARD_HEIGHT, 4);
     const cardGrad = ctx.createLinearGradient(node.x, node.y, node.x, node.y + CARD_HEIGHT);
     cardGrad.addColorStop(0, "#1b2924");
     cardGrad.addColorStop(1, "#101815");
     ctx.fillStyle = cardGrad;
     ctx.fill();
 
+    // 3px left bloodline spine clipped to card corners
+    ctx.save();
+    drawRoundedRect(ctx, node.x, node.y, CARD_WIDTH, CARD_HEIGHT, 4);
+    ctx.clip();
+    ctx.fillStyle = spineColor;
+    ctx.fillRect(node.x, node.y, 3, CARD_HEIGHT);
+    ctx.restore();
+
+    drawRoundedRect(ctx, node.x, node.y, CARD_WIDTH, CARD_HEIGHT, 4);
     ctx.strokeStyle = isHeir
-      ? "rgba(204, 168, 104, 0.72)"
-      : occStyle
-        ? occStyle.border
-        : "rgba(204, 168, 104, 0.28)";
-    ctx.lineWidth = isHeir ? 1.6 : 1.1;
+      ? "rgba(204, 168, 104, 0.55)"
+      : "rgba(204, 168, 104, 0.24)";
+    ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Portrait frame (40x40)
+    // 48x48 .portrait-mount frame
     const ax = node.x + 10;
-    const ay = node.y + 10;
-    const aSize = 40;
+    const ay = node.y + 9;
+    const aSize = 48;
+
+    drawRoundedRect(ctx, ax, ay, aSize, aSize, 3);
+    ctx.fillStyle = "#090e0c";
+    ctx.fill();
+    ctx.strokeStyle = isHeir ? "rgba(226, 197, 142, 0.75)" : "rgba(204, 168, 104, 0.38)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
     ctx.save();
-    drawRoundedRect(ctx, ax, ay, aSize, aSize, 8);
+    drawRoundedRect(ctx, ax + 2, ay + 2, aSize - 4, aSize - 4, 2);
     ctx.clip();
     const img = loadedPortraits.get(node.simId);
     if (img) {
-      ctx.drawImage(img, ax, ay, aSize, aSize);
+      ctx.drawImage(img, ax + 2, ay + 2, aSize - 4, aSize - 4);
     } else {
       ctx.fillStyle = occStyle ? occStyle.bg : "#15201c";
-      ctx.fillRect(ax, ay, aSize, aSize);
+      ctx.fillRect(ax + 2, ay + 2, aSize - 4, aSize - 4);
       const initials =
         `${sim.firstName.slice(0, 1)}${sim.lastName.slice(0, 1)}`.toUpperCase() || "?";
       ctx.fillStyle = isHeir ? "#f2dfb9" : occStyle ? occStyle.text : "#d6cfc0";
-      ctx.font = `700 13px ${DISPLAY_FONT}`;
+      ctx.font = `700 13.5px ${DISPLAY_FONT}`;
       ctx.textAlign = "center";
-      ctx.fillText(initials, ax + aSize / 2, ay + aSize / 2 + 4.5);
+      ctx.fillText(initials, ax + aSize / 2, ay + aSize / 2 + 5);
       ctx.textAlign = "left";
     }
     ctx.restore();
 
-    drawRoundedRect(ctx, ax, ay, aSize, aSize, 8);
-    ctx.strokeStyle = isHeir ? "rgba(204, 168, 104, 0.75)" : "rgba(204, 168, 104, 0.3)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // Status dot
-    ctx.beginPath();
-    ctx.arc(ax + aSize - 1, ay + aSize - 1, 4.5, 0, Math.PI * 2);
+    // Square 2px-rounded status indicator
+    drawRoundedRect(ctx, ax + aSize - 7, ay + aSize - 7, 9, 9, 2);
     ctx.fillStyle = STATUS_DOT[sim.status];
     ctx.fill();
     ctx.strokeStyle = "#090e0c";
     ctx.lineWidth = 1.5;
     ctx.stroke();
 
-    // Name, Life Stage · World, Calling
+    // Name, Life Stage · World, Italic Calling
     const tx = ax + aSize + 10;
     const maxTextW = CARD_WIDTH - (tx - node.x) - 10;
 
     ctx.fillStyle = "#f7f4ec";
-    ctx.font = `600 13px ${DISPLAY_FONT}`;
+    ctx.font = `600 13.5px ${DISPLAY_FONT}`;
     ctx.fillText(truncateText(ctx, sim.name, maxTextW), tx, node.y + 23);
 
     ctx.fillStyle = "#878173";
     ctx.font = `500 10.5px ${SANS_FONT}`;
     const ageWorld = `${formatAgeLabel(sim.age)}${sim.worldName ? ` · ${sim.worldName}` : ""}`;
-    ctx.fillText(truncateText(ctx, ageWorld, maxTextW), tx, node.y + 38);
+    ctx.fillText(truncateText(ctx, ageWorld, maxTextW), tx, node.y + 39);
 
     const calling = sim.career?.careerName
       ? `${sim.career.careerName}${sim.career.currentLevel || sim.career.careerLevel ? ` · Lv ${sim.career.currentLevel || sim.career.careerLevel}` : ""}`
-      : sim.aspiration?.name ?? null;
+      : sim.aspiration?.name
+        ? sim.aspiration.name
+        : sim.traits.length > 0
+          ? sim.traits
+              .slice(0, 2)
+              .map((t) => t.name)
+              .join(" · ")
+          : null;
     if (calling) {
-      ctx.fillStyle = "rgba(226, 197, 142, 0.88)";
-      ctx.font = `500 10px ${SANS_FONT}`;
-      ctx.fillText(truncateText(ctx, calling, maxTextW), tx, node.y + 52);
+      ctx.fillStyle = "rgba(226, 197, 142, 0.9)";
+      ctx.font = `italic 500 10.5px ${SANS_FONT}`;
+      ctx.fillText(truncateText(ctx, calling, maxTextW), tx, node.y + 54);
     }
 
-    // Bottom pill strip (Occult / Archived / Top Skill)
-    let pillX = node.x + 10;
-    const pillY = node.y + 72;
-    const drawPill = (label: string, fill: string, color: string) => {
-      ctx.font = `600 9.5px ${SANS_FONT}`;
-      const w = Math.min(110, ctx.measureText(label).width + 12);
-      if (pillX + w > node.x + CARD_WIDTH - 8) return;
-      drawRoundedRect(ctx, pillX, pillY, w, 18, 5);
-      ctx.fillStyle = fill;
-      ctx.fill();
-      ctx.fillStyle = color;
-      ctx.fillText(truncateText(ctx, label, w - 10), pillX + 6, pillY + 12.5);
-      pillX += w + 5;
-    };
+    // Bottom typographic metadata rule (matching SimCard.tsx)
+    const ruleY = node.y + 84;
+    ctx.strokeStyle = "rgba(204, 168, 104, 0.16)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(node.x + 10, ruleY);
+    ctx.lineTo(node.x + CARD_WIDTH - 10, ruleY);
+    ctx.stroke();
 
+    const stamps: string[] = [];
     if (sim.occult && OCCULT_STYLE[sim.occult]) {
-      const st = occStyle ?? { bg: "rgba(51, 216, 142, 0.16)", text: "#a7f6cf" };
-      drawPill(OCCULT_STYLE[sim.occult]!.label, st.bg, st.text);
+      stamps.push(OCCULT_STYLE[sim.occult]!.label.toUpperCase());
     }
     if (sim.status === "purged_from_save") {
-      drawPill("Archived", "rgba(204, 168, 104, 0.2)", "#f2dfb9");
+      stamps.push("ARCHIVED");
     }
-    if (isHeir) {
-      drawPill("Heir", "rgba(245, 158, 11, 0.22)", "#fde68a");
+    if (sim.branchSource === "mccc_autonomous") {
+      stamps.push("MCCC");
+    }
+    if (sim.rebirthPrevSimId || sim.rebirthNextSimId) {
+      stamps.push("↻ REBIRTH");
+    }
+    if (sim.skills.length > 0 && stamps.length < 2) {
+      const topSkill = sim.skills.reduce(
+        (best, s) => (s.level > best.level ? s : best),
+        sim.skills[0]!,
+      );
+      stamps.push(`★ ${topSkill.name.toUpperCase()} ${topSkill.level}`);
+    }
+
+    const badgeStr =
+      sim.lineageBadges.length > 0
+        ? sim.lineageBadges
+            .slice(0, 3)
+            .map((b) => LINEAGE_BADGE_META[b].emoji)
+            .join(" ")
+        : "";
+    const badgeW = badgeStr ? 42 : 0;
+
+    ctx.font = `600 9.5px ${MONO_FONT}`;
+    ctx.fillStyle = stamps.length > 0 ? "#d6cfc0" : "#635f54";
+    const stampText =
+      stamps.length > 0 ? stamps.slice(0, 3).join(" · ") : SIM_STATUS_META[sim.status].label.toUpperCase();
+    ctx.fillText(
+      truncateText(ctx, stampText, CARD_WIDTH - 24 - badgeW),
+      node.x + 10,
+      ruleY + 16,
+    );
+
+    if (badgeStr) {
+      ctx.textAlign = "right";
+      ctx.font = `500 10px ${SANS_FONT}`;
+      ctx.fillText(badgeStr, node.x + CARD_WIDTH - 10, ruleY + 16);
+      ctx.textAlign = "left";
     }
 
     ctx.restore();

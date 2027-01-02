@@ -16,6 +16,9 @@
     <a href="https://plumboblineage.com/guide">
       <img src="https://img.shields.io/badge/User%20Guide-Read%20Docs-cca868?style=for-the-badge&logo=readthedocs&logoColor=090e0c" alt="User Guide" />
     </a>
+    <a href="https://plumboblineage.com/changelog">
+      <img src="https://img.shields.io/badge/Changelog-v2.2-15201c?style=for-the-badge&logoColor=f7f4ec" alt="Changelog" />
+    </a>
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/License-MIT-2d3a35?style=for-the-badge" alt="MIT License" />
     </a>
@@ -73,11 +76,12 @@ Plumbob Lineage is an **offline-first Progressive Web App (PWA)**. Once you open
 
 ### Built for Real Sims 4 Gameplay
 - **Zero-upload binary `.save` parser** — Decodes Sims 4 DBPF v2.1 → RefPack / raw-deflate → zero-`eval` Protobuf inside a local Web Worker.
+- **Read-first Simology Dossiers & Skills/Funds extraction** — Automatically extracts Sim skills (Lv 1–10), careers, aspirations, and household Simoleon funds (`§`) into an editorial character sheet with 1-click Edit mode and `Ctrl+Z` / `Ctrl+Shift+Z` undo/redo.
 - **Multi-partner pairing hubs & *Life & Death* rebirth arcs** — Cleanly separates spouses, exes, and secret affairs into distinct hubs, plus renders soul reincarnation arcs across generations.
 - **EA culling archival** — Re-import newer saves from the same slot and keep culled ghosts, portraits, and lore notes preserved instead of deleted.
 - **`Ctrl+V` Screenshot Face Cropper** — Copy any Sims 4 screenshot, press `Ctrl+V` on a Sim's card, zoom/crop, and save locally as WebP in IndexedDB.
 - **6 Heirloom & Accessible Themes** — *Heirloom Velvet*, *Ravenwood Midnight*, *Sulani Twilight*, *Cottage Parchment*, *Cobalt & Amber* (Okabe-Ito color-blind-safe), and *Blueprint Ivory*.
-- **Exports & Spoiler-Free Sharing** — Export **1200×630 Dynasty Recap PNG** cards, full `.plumbob.json` backups, standard **GEDCOM 5.5.1** `.ged` files, or optional cloud share links that strip `hidden_spoiler` and `secret_in_lore` relationships server-side.
+- **Exports & Spoiler-Free Sharing** — Export **Full Family Tree Poster PNGs**, **1200×630 Dynasty Recap PNG** cards, full `.plumbob.json` backups, standard **GEDCOM 5.5.1** `.ged` files, or optional cloud share links that strip `hidden_spoiler` and `secret_in_lore` relationships server-side.
 
 ---
 

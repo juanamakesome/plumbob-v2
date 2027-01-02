@@ -131,14 +131,14 @@ export function Header({
   }, [exportOpen]);
 
   return (
-    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between border-b border-brass-400/18 bg-velvet-900/92 px-2.5 backdrop-blur-md sm:px-4">
-      {/* Left: Navigation & Dynasty Title */}
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+    <header className="relative z-30 flex h-14 shrink-0 items-center justify-between border-b border-brass-400/20 bg-velvet-900 px-2.5 sm:px-4">
+      {/* Left: Quiet Navigation & Dynasty Title */}
+      <div className="flex min-w-0 items-center gap-1.5 sm:gap-2.5">
         <button
           type="button"
           onClick={onBack}
           title="All saved trees"
-          className="inline-flex items-center gap-1.5 rounded-lg border border-velvet-700 bg-velvet-950/80 px-2 py-1.5 text-xs font-medium text-parchment-300 transition hover:border-brass-400/45 hover:text-parchment-50 sm:px-2.5"
+          className="inline-flex items-center gap-1.5 rounded-[3px] px-2 py-1.5 text-xs font-medium text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Trees</span>
@@ -150,15 +150,15 @@ export function Header({
             onClick={onToggleMobileSidebar}
             title="Search & filters"
             aria-label="Open search and filters"
-            className="inline-flex items-center justify-center rounded-lg border border-velvet-700 bg-velvet-950/80 p-1.5 text-parchment-300 transition hover:border-brass-400/45 hover:text-parchment-50 lg:hidden"
+            className="inline-flex items-center justify-center rounded-[3px] p-1.5 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50 lg:hidden"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
           </button>
         )}
 
-        <div className="hidden h-5 w-px bg-brass-400/18 sm:block" />
+        <div className="hidden h-4 w-px bg-brass-400/20 sm:block" />
 
-        <div className="flex min-w-0 items-center gap-2.5">
+        <div className="flex min-w-0 items-center gap-2">
           <PlumbobMark size="sm" className="shrink-0" />
           {!readOnlyShare && onRenameWorkspace && editingTitle ? (
             <input
@@ -176,14 +176,14 @@ export function Header({
               }}
               maxLength={120}
               aria-label="Tree name"
-              className="font-display w-44 rounded-md border border-plumbob-400 bg-velvet-950 px-2 py-0.5 text-base font-semibold tracking-tight text-parchment-50 focus:outline-none sm:w-64"
+              className="font-display w-44 rounded-[3px] border border-plumbob-400 bg-velvet-950 px-2 py-0.5 text-base font-semibold tracking-tight text-parchment-50 focus:outline-none sm:w-64"
             />
           ) : !readOnlyShare && onRenameWorkspace ? (
             <button
               type="button"
               onClick={() => setEditingTitle(true)}
               title="Click to rename tree"
-              className="group inline-flex min-w-0 items-center gap-1.5 rounded-md px-1 py-0.5 text-left transition hover:bg-velvet-850"
+              className="group inline-flex min-w-0 items-center gap-1.5 rounded-[3px] px-1.5 py-0.5 text-left transition hover:bg-velvet-850"
             >
               <h1 className="font-display truncate text-base font-semibold tracking-tight text-parchment-50">
                 {workspace.profile.name}
@@ -191,23 +191,24 @@ export function Header({
               <Pencil className="h-3 w-3 shrink-0 text-parchment-500 opacity-0 transition group-hover:opacity-100" />
             </button>
           ) : (
-            <h1 className="font-display truncate text-base font-semibold tracking-tight text-parchment-50">
+            <h1 className="font-display truncate px-1 text-base font-semibold tracking-tight text-parchment-50">
               {workspace.profile.name}
             </h1>
           )}
-          <span className="hidden rounded-full border border-brass-400/20 bg-velvet-950/70 px-2.5 py-0.5 text-[11px] font-medium text-parchment-300 md:inline">
-            {visibleCount} / {Object.keys(workspace.save.sims).length} Sims · {generationCount} Gen
+          <span className="hidden h-3.5 w-px bg-brass-400/20 md:inline-block" />
+          <span className="hidden shrink-0 font-mono text-[11px] text-parchment-400 md:inline">
+            {visibleCount}/{Object.keys(workspace.save.sims).length} Sims · {generationCount} Gen
           </span>
         </div>
       </div>
 
-      {/* Right: Live Sync, Grouped Export, Companion */}
-      <div className="flex items-center gap-2">
+      {/* Right: Quiet Ghost Chrome separated by hairlines + Framed Companion Toggle */}
+      <div className="flex items-center gap-1 sm:gap-1.5">
         {persistenceError ? (
           <span
             role="alert"
             title={persistenceError}
-            className="inline-flex items-center gap-1 rounded-full border border-rose-500/40 bg-rose-950/60 px-2.5 py-1 text-[11px] font-medium text-rose-200"
+            className="inline-flex items-center gap-1 rounded-[3px] border border-rose-500/40 bg-rose-950/60 px-2 py-1 text-[11px] font-medium text-rose-200"
           >
             <AlertTriangle className="h-3 w-3 shrink-0" />
             <span className="hidden xl:inline">Storage Error</span>
@@ -216,7 +217,7 @@ export function Header({
                 type="button"
                 aria-label="Dismiss storage warning"
                 onClick={onDismissPersistenceError}
-                className="ml-0.5 rounded p-0.5 hover:bg-rose-900/60"
+                className="ml-0.5 rounded-[2px] p-0.5 hover:bg-rose-900/60"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -226,10 +227,10 @@ export function Header({
           storagePersisted && (
             <span
               title="Browser persistent storage granted"
-              className="hidden items-center gap-1 rounded-full border border-plumbob-400/20 bg-plumbob-500/10 px-2.5 py-1 text-[11px] text-plumbob-300 xl:inline-flex"
+              className="hidden items-center gap-1 px-2 py-1 font-mono text-[10px] tracking-wider text-plumbob-300 uppercase xl:inline-flex"
             >
               <ShieldCheck className="h-3 w-3" />
-              Saved Locally
+              Local
             </span>
           )
         )}
@@ -237,14 +238,14 @@ export function Header({
         {!readOnlyShare && (
           <>
             {(onUndo || onRedo) && (
-              <div className="hidden items-center rounded-lg border border-velvet-700 bg-velvet-950/75 p-0.5 sm:inline-flex">
+              <div className="hidden items-center gap-0.5 sm:inline-flex">
                 <button
                   type="button"
                   disabled={!canUndo}
                   onClick={onUndo}
                   title="Undo (Ctrl+Z)"
                   aria-label="Undo"
-                  className="rounded-md p-1 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50 disabled:opacity-30"
+                  className="rounded-[3px] p-1.5 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50 disabled:opacity-30"
                 >
                   <Undo2 className="h-3.5 w-3.5" />
                 </button>
@@ -254,7 +255,7 @@ export function Header({
                   onClick={onRedo}
                   title="Redo (Ctrl+Shift+Z)"
                   aria-label="Redo"
-                  className="rounded-md p-1 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50 disabled:opacity-30"
+                  className="rounded-[3px] p-1.5 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50 disabled:opacity-30"
                 >
                   <Redo2 className="h-3.5 w-3.5" />
                 </button>
@@ -263,6 +264,8 @@ export function Header({
 
             {!isManualWorkspace && (
               <>
+                <span className="hidden h-4 w-px bg-brass-400/18 sm:inline-block" />
+
                 {onChangeImportDepth && (
                   <select
                     aria-label="Save import scope"
@@ -271,7 +274,7 @@ export function Header({
                     onChange={(e) =>
                       onChangeImportDepth(Number(e.target.value) as 1 | 2 | 3 | 4)
                     }
-                    className="hidden rounded-lg border border-velvet-700 bg-velvet-950/80 px-2 py-1.5 text-[11px] font-medium text-parchment-300 transition hover:border-brass-400/45 focus:border-plumbob-400 focus:outline-none 2xl:inline-block"
+                    className="hidden rounded-[3px] border border-brass-400/18 bg-velvet-950/60 px-2 py-1 text-[11px] font-medium text-parchment-300 transition hover:border-brass-400/45 focus:border-plumbob-400 focus:outline-none 2xl:inline-block"
                   >
                     <option value={1}>Scope: Active</option>
                     <option value={2}>Scope: Played</option>
@@ -291,16 +294,16 @@ export function Header({
                         ? `Watching ${watchingFileName} (click to stop)`
                         : "Watch your Sims 4 saves/ folder (read-only) to auto-update after every in-game save"
                   }
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-[3px] border px-2.5 py-1.5 text-xs font-medium transition ${
                     watchingFileName
-                      ? "border-plumbob-400/60 bg-plumbob-500/15 text-plumbob-200 hover:bg-plumbob-500/25"
+                      ? "border-plumbob-400/55 bg-plumbob-500/12 text-plumbob-200 hover:bg-plumbob-500/20"
                       : folderWatchSupported
-                        ? "border-velvet-700 bg-velvet-850 text-parchment-200 hover:border-plumbob-400/50 hover:text-parchment-50"
-                        : "cursor-not-allowed border-velvet-800 bg-velvet-950/60 text-parchment-500"
+                        ? "border-transparent text-parchment-200 hover:bg-velvet-800 hover:text-parchment-50"
+                        : "cursor-not-allowed border-transparent text-parchment-500"
                   }`}
                 >
                   <span
-                    className={`h-2 w-2 rounded-full ${
+                    className={`h-1.5 w-1.5 rounded-full ${
                       watchingFileName ? "animate-pulse bg-plumbob-400" : "bg-parchment-500"
                     }`}
                   />
@@ -310,7 +313,7 @@ export function Header({
                   </span>
                 </button>
 
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-velvet-700 bg-velvet-850 px-2.5 py-1.5 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/50 hover:text-parchment-50">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-[3px] px-2.5 py-1.5 text-xs font-medium text-parchment-200 transition hover:bg-velvet-800 hover:text-parchment-50">
                   <RefreshCw className={`h-3.5 w-3.5 ${parsing ? "animate-spin text-plumbob-400" : ""}`} />
                   <span className="hidden sm:inline">{parsing ? "Parsing..." : "Re-import"}</span>
                   <input
@@ -328,11 +331,13 @@ export function Header({
               </>
             )}
 
+            <span className="hidden h-4 w-px bg-brass-400/18 md:inline-block" />
+
             <button
               type="button"
               onClick={onOpenCloudShare}
               title="Share spoiler-free link or sync to cloud"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-velvet-700 bg-velvet-850 px-2.5 py-1.5 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/50 hover:text-parchment-50"
+              className="inline-flex items-center gap-1.5 rounded-[3px] px-2.5 py-1.5 text-xs font-medium text-parchment-200 transition hover:bg-velvet-800 hover:text-parchment-50"
             >
               <Cloud className="h-3.5 w-3.5 text-plumbob-400" />
               <span className="hidden md:inline">Share</span>
@@ -346,10 +351,10 @@ export function Header({
             type="button"
             onClick={() => setExportOpen((v) => !v)}
             aria-expanded={exportOpen}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+            className={`inline-flex items-center gap-1.5 rounded-[3px] px-2.5 py-1.5 text-xs font-medium transition ${
               exportOpen
-                ? "border-brass-400/55 bg-velvet-800 text-brass-200"
-                : "border-velvet-700 bg-velvet-850 text-parchment-200 hover:border-brass-400/45 hover:text-parchment-50"
+                ? "bg-velvet-800 text-brass-200"
+                : "text-parchment-200 hover:bg-velvet-800 hover:text-parchment-50"
             }`}
           >
             <Download className="h-3.5 w-3.5 text-brass-300" />
@@ -362,7 +367,7 @@ export function Header({
           </button>
 
           {exportOpen && (
-            <div className="animate-popover-in heirloom-surface absolute right-0 mt-2 w-64 rounded-xl border border-brass-400/25 p-1.5 shadow-2xl">
+            <div className="animate-popover-in heirloom-surface absolute right-0 mt-2 w-64 divide-y divide-brass-400/12 rounded-[4px] border border-brass-400/28 p-1 shadow-2xl">
               {onExportTreePoster && (
                 <button
                   type="button"
@@ -371,7 +376,7 @@ export function Header({
                     setExportOpen(false);
                     onExportTreePoster();
                   }}
-                  className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-velvet-800/90 disabled:opacity-50"
+                  className="flex w-full items-start gap-2.5 rounded-[2px] px-2.5 py-2 text-left transition hover:bg-velvet-800/90 disabled:opacity-50"
                 >
                   <Image className="mt-0.5 h-4 w-4 shrink-0 text-plumbob-300" />
                   <div>
@@ -392,7 +397,7 @@ export function Header({
                   setExportOpen(false);
                   onExportRecapCard();
                 }}
-                className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-velvet-800/90 disabled:opacity-50"
+                className="flex w-full items-start gap-2.5 rounded-[2px] px-2.5 py-2 text-left transition hover:bg-velvet-800/90 disabled:opacity-50"
               >
                 <ImageDown className="mt-0.5 h-4 w-4 shrink-0 text-plumbob-400" />
                 <div>
@@ -411,7 +416,7 @@ export function Header({
                   setExportOpen(false);
                   onExportJson();
                 }}
-                className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-velvet-800/90"
+                className="flex w-full items-start gap-2.5 rounded-[2px] px-2.5 py-2 text-left transition hover:bg-velvet-800/90"
               >
                 <Download className="mt-0.5 h-4 w-4 shrink-0 text-brass-300" />
                 <div>
@@ -430,7 +435,7 @@ export function Header({
                   setExportOpen(false);
                   onExportGedcom();
                 }}
-                className="flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left transition hover:bg-velvet-800/90"
+                className="flex w-full items-start gap-2.5 rounded-[2px] px-2.5 py-2 text-left transition hover:bg-velvet-800/90"
               >
                 <FileCode2 className="mt-0.5 h-4 w-4 shrink-0 text-parchment-300" />
                 <div>
@@ -449,21 +454,23 @@ export function Header({
         {/* Theme Switcher */}
         <ThemeSwitcher compact />
 
-        {/* Companion Toggle */}
+        <span className="hidden h-4 w-px bg-brass-400/20 sm:inline-block" />
+
+        {/* Framed Primary Companion Toggle */}
         <button
           type="button"
           onClick={onToggleCompanion}
           title="Toggle Second-Monitor Companion (Chronicle, Legacy Challenges, RNG)"
-          className={`relative inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+          className={`relative inline-flex items-center gap-1.5 rounded-[3px] border px-3 py-1.5 text-xs font-semibold transition ${
             companionOpen
-              ? "border-brass-400/60 bg-brass-500/18 text-brass-200 shadow-inner"
-              : "border-brass-400/25 bg-velvet-850 text-parchment-100 hover:border-brass-400/55 hover:bg-velvet-800"
+              ? "border-brass-300 bg-brass-500/18 text-brass-200"
+              : "border-brass-400/45 bg-velvet-850 text-parchment-100 hover:border-brass-300/70 hover:bg-velvet-800"
           }`}
         >
           <BookOpen className="h-3.5 w-3.5 text-brass-300" />
           <span className="hidden sm:inline">Companion</span>
           {unreadChronicleCount > 0 && (
-            <span className="ml-0.5 rounded-full bg-plumbob-400 px-1.5 py-0.2 text-[10px] font-bold text-velvet-950">
+            <span className="ml-0.5 rounded-[2px] bg-plumbob-400 px-1.5 py-0.2 font-mono text-[10px] font-bold text-velvet-950">
               {unreadChronicleCount}
             </span>
           )}

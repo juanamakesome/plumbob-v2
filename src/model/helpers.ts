@@ -76,8 +76,8 @@ export const SIM_STATUS_META: Record<
   },
   deceased_archived: {
     label: "Deceased",
-    badgeClass: "bg-stone-500/20 text-stone-300 border-stone-500/40",
-    dotClass: "bg-stone-400",
+    badgeClass: "bg-parchment-500/20 text-parchment-300 border-parchment-400/35",
+    dotClass: "bg-parchment-400",
   },
   purged_from_save: {
     label: "Purged (Archived)",

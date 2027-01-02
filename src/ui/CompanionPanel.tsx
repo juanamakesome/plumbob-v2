@@ -1,7 +1,7 @@
-// Second-Monitor Companion Panel (Heirloom Velvet & Brass):
-// 1. Chronicle ("Since You Last Played" auto-diff feed + manual story beats)
-// 2. Legacy Challenge Checklists (10-Gen, Not So Berry, Rags to Riches, Custom)
-// 3. Play-Loop RNG with tactile roll-pop choreography (Trait Roller, Heir Picker, Chaos Prompts)
+// Second-Monitor Companion Panel (Archival Folio & Chronological Spine):
+// 1. Chronicle ("Since You Last Played" auto-diff feed + manual story beats along a timeline spine)
+// 2. Legacy Challenge Checklists (open ruled ledger)
+// 3. Play-Loop RNG (Trait Roller, Heir Picker, Chaos Prompts)
 
 import { useMemo, useState } from "react";
 import {
@@ -53,16 +53,16 @@ interface CompanionPanelProps {
   onDeleteCustomGoal: (goalId: string) => void;
 }
 
-const KIND_STYLE: Record<TimelineEvent["kind"], { label: string; badge: string }> = {
-  birth: { label: "Birth", badge: "bg-plumbob-500/18 text-plumbob-300 border-plumbob-400/35" },
-  death: { label: "Death", badge: "bg-velvet-700/60 text-parchment-300 border-parchment-500/35" },
-  marriage: { label: "Romance", badge: "bg-pink-500/18 text-pink-200 border-pink-400/35" },
-  affair: { label: "Affair", badge: "bg-brass-500/20 text-brass-200 border-brass-400/40" },
-  move: { label: "Move", badge: "bg-sky-500/18 text-sky-200 border-sky-400/35" },
-  occult: { label: "Occult", badge: "bg-violet-500/20 text-violet-200 border-violet-400/35" },
-  culling: { label: "Archived", badge: "bg-brass-500/20 text-brass-200 border-brass-300/45" },
-  milestone: { label: "Milestone", badge: "bg-teal-500/18 text-teal-200 border-teal-400/35" },
-  custom: { label: "Story", badge: "bg-indigo-500/18 text-indigo-200 border-indigo-400/35" },
+const KIND_STYLE: Record<TimelineEvent["kind"], { label: string; text: string }> = {
+  birth: { label: "Birth", text: "text-plumbob-300" },
+  death: { label: "Death", text: "text-parchment-400" },
+  marriage: { label: "Romance", text: "text-pink-300" },
+  affair: { label: "Affair", text: "text-brass-300" },
+  move: { label: "Move", text: "text-sky-300" },
+  occult: { label: "Occult", text: "text-violet-300" },
+  culling: { label: "Archived", text: "text-brass-200" },
+  milestone: { label: "Milestone", text: "text-teal-300" },
+  custom: { label: "Story", text: "text-indigo-200" },
 };
 
 export function CompanionPanel({
@@ -150,9 +150,9 @@ export function CompanionPanel({
   };
 
   return (
-    <aside className="animate-drawer-in flex h-full w-[min(94vw,24rem)] shrink-0 flex-col border-l border-brass-400/18 bg-velvet-900/98 shadow-2xl shadow-black/40 lg:w-88 lg:bg-velvet-900/95">
+    <aside className="animate-drawer-in flex h-full w-[min(94vw,24rem)] shrink-0 flex-col border-l border-brass-400/20 bg-velvet-900 shadow-2xl shadow-black/40 lg:w-88">
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-brass-400/14 px-3.5 py-2.5">
+      <div className="flex items-center justify-between border-b border-brass-400/18 px-3.5 py-2.5">
         <div className="flex items-center gap-2">
           <PlumbobMark size="sm" />
           <h2 className="font-display text-sm font-semibold tracking-tight text-parchment-50">
@@ -163,21 +163,21 @@ export function CompanionPanel({
           type="button"
           onClick={onClose}
           title="Close companion panel"
-          className="rounded-md p-1 text-parchment-400 transition hover:bg-velvet-800 hover:text-parchment-50"
+          className="rounded-[3px] p-1 text-parchment-400 transition hover:bg-velvet-800 hover:text-parchment-50"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      {/* Tabs */}
-      <div className="grid grid-cols-3 gap-1 border-b border-brass-400/14 bg-velvet-950/70 p-1.5 text-xs">
+      {/* Editorial Underline Tabs */}
+      <div className="grid grid-cols-3 border-b border-brass-400/18 bg-velvet-950/35 text-[11px]">
         <button
           type="button"
           onClick={() => setTab("chronicle")}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 font-medium transition ${
+          className={`flex items-center justify-center gap-1.5 border-b-2 py-2.5 transition ${
             tab === "chronicle"
-              ? "border border-brass-400/30 bg-velvet-800 text-plumbob-300 shadow-sm"
-              : "border border-transparent text-parchment-400 hover:text-parchment-100"
+              ? "border-plumbob-400 font-semibold text-parchment-50"
+              : "border-transparent font-medium text-parchment-400 hover:text-parchment-100"
           }`}
         >
           <BookOpen className="h-3.5 w-3.5" />
@@ -186,10 +186,10 @@ export function CompanionPanel({
         <button
           type="button"
           onClick={() => setTab("challenges")}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 font-medium transition ${
+          className={`flex items-center justify-center gap-1.5 border-b-2 py-2.5 transition ${
             tab === "challenges"
-              ? "border border-brass-400/30 bg-velvet-800 text-plumbob-300 shadow-sm"
-              : "border border-transparent text-parchment-400 hover:text-parchment-100"
+              ? "border-plumbob-400 font-semibold text-parchment-50"
+              : "border-transparent font-medium text-parchment-400 hover:text-parchment-100"
           }`}
         >
           <CheckSquare className="h-3.5 w-3.5" />
@@ -198,10 +198,10 @@ export function CompanionPanel({
         <button
           type="button"
           onClick={() => setTab("rng")}
-          className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 font-medium transition ${
+          className={`flex items-center justify-center gap-1.5 border-b-2 py-2.5 transition ${
             tab === "rng"
-              ? "border border-brass-400/30 bg-velvet-800 text-plumbob-300 shadow-sm"
-              : "border border-transparent text-parchment-400 hover:text-parchment-100"
+              ? "border-plumbob-400 font-semibold text-parchment-50"
+              : "border-transparent font-medium text-parchment-400 hover:text-parchment-100"
           }`}
         >
           <Dices className="h-3.5 w-3.5" />
@@ -210,15 +210,15 @@ export function CompanionPanel({
       </div>
 
       {/* Body */}
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3.5">
+      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3.5">
         {tab === "chronicle" && (
           <>
             {lastDiffSummary && lastDiffSummary.total > 0 && (
-              <div className="rounded-xl border border-plumbob-400/35 bg-plumbob-500/10 p-3 text-xs">
+              <div className="rounded-[3px] border border-plumbob-400/30 border-l-[3px] border-l-plumbob-400 bg-plumbob-500/8 p-3 text-xs">
                 <div className="font-display text-sm font-semibold text-plumbob-200">
                   Since You Last Played ({lastDiffSummary.total})
                 </div>
-                <div className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-plumbob-200/90">
+                <div className="mt-1 flex flex-wrap gap-1.5 font-mono text-[10.5px] text-plumbob-200/90">
                   {lastDiffSummary.births > 0 && <span>+{lastDiffSummary.births} births</span>}
                   {lastDiffSummary.marriages > 0 && (
                     <span>· {lastDiffSummary.marriages} romance</span>
@@ -237,7 +237,7 @@ export function CompanionPanel({
               <select
                 value={kindFilter}
                 onChange={(e) => setKindFilter(e.target.value as TimelineEvent["kind"] | "all")}
-                className="rounded-lg border border-velvet-700 bg-velvet-950/90 px-2 py-1 text-xs text-parchment-200 focus:border-plumbob-400 focus:outline-none"
+                className="folio-field px-2 py-1 text-xs"
               >
                 <option value="all">All events ({workspace.events.length})</option>
                 <option value="birth">Births</option>
@@ -254,7 +254,7 @@ export function CompanionPanel({
                 <button
                   type="button"
                   onClick={() => setShowAddForm((v) => !v)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-brass-400/25 bg-velvet-850 px-2.5 py-1 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60 hover:text-parchment-50"
+                  className="inline-flex items-center gap-1 rounded-[3px] border border-brass-400/28 bg-velvet-850 px-2.5 py-1 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60 hover:text-parchment-50"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Log Beat
@@ -265,14 +265,14 @@ export function CompanionPanel({
             {showAddForm && !readOnly && (
               <form
                 onSubmit={handleSubmitEvent}
-                className="space-y-2 rounded-xl border border-brass-400/20 bg-velvet-950/90 p-3"
+                className="space-y-2 rounded-[3px] border border-brass-400/24 bg-velvet-950 p-3"
               >
                 <input
                   type="text"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="Headline (e.g. Secret wedding in Sulani)"
-                  className="w-full rounded-lg border border-velvet-700 bg-velvet-900 px-2.5 py-1.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
+                  className="folio-field w-full px-2.5 py-1.5 text-xs"
                   required
                 />
                 <textarea
@@ -280,13 +280,13 @@ export function CompanionPanel({
                   onChange={(e) => setNewDesc(e.target.value)}
                   rows={2}
                   placeholder="Optional story details..."
-                  className="w-full rounded-lg border border-velvet-700 bg-velvet-900 px-2.5 py-1.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
+                  className="folio-field w-full px-2.5 py-1.5 text-xs"
                 />
                 <div className="flex items-center justify-between gap-2">
                   <select
                     value={newKind}
                     onChange={(e) => setNewKind(e.target.value as TimelineEvent["kind"])}
-                    className="rounded-lg border border-velvet-700 bg-velvet-900 px-2 py-1 text-xs text-parchment-200"
+                    className="folio-field px-2 py-1 text-xs"
                   >
                     <option value="custom">Story Beat</option>
                     <option value="milestone">Milestone</option>
@@ -297,7 +297,7 @@ export function CompanionPanel({
                   </select>
                   <button
                     type="submit"
-                    className="rounded-lg bg-plumbob-400 px-3 py-1 text-xs font-semibold text-velvet-950 transition hover:bg-plumbob-300"
+                    className="rounded-[3px] bg-plumbob-400 px-3 py-1 text-xs font-semibold text-velvet-950 transition hover:bg-plumbob-300"
                   >
                     Save
                   </button>
@@ -306,7 +306,7 @@ export function CompanionPanel({
             )}
 
             {filteredEvents.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-brass-400/22 bg-velvet-950/40 p-5 text-center text-xs text-parchment-400">
+              <div className="rounded-[3px] border border-dashed border-brass-400/24 bg-velvet-950/40 p-5 text-center text-xs text-parchment-400">
                 <p className="font-display text-sm font-semibold text-parchment-200">
                   No chronicle entries yet
                 </p>
@@ -317,17 +317,19 @@ export function CompanionPanel({
                 </p>
               </div>
             ) : (
-              <div className="space-y-2">
+              /* Chronological Spine */
+              <div className="relative ml-2 space-y-5 border-l border-brass-400/28 py-1 pl-4">
                 {filteredEvents.map((ev) => {
                   const meta = KIND_STYLE[ev.kind];
                   return (
-                    <div
-                      key={ev.id}
-                      className="group rounded-xl border border-velvet-700/80 bg-velvet-950/75 p-3 text-xs transition hover:border-brass-400/25"
-                    >
-                      <div className="flex items-start justify-between gap-2">
+                    <article key={ev.id} className="group relative text-xs">
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1 -left-[20.5px] h-2 w-2 rotate-45 border border-brass-400 bg-velvet-900"
+                      />
+                      <div className="flex items-center justify-between gap-2">
                         <span
-                          className={`inline-block rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase ${meta.badge}`}
+                          className={`font-mono text-[9.5px] font-semibold tracking-[0.16em] uppercase ${meta.text}`}
                         >
                           {meta.label}
                         </span>
@@ -342,12 +344,14 @@ export function CompanionPanel({
                           </button>
                         )}
                       </div>
-                      <div className="mt-1.5 font-semibold text-parchment-100">{ev.title}</div>
+                      <h3 className="font-display mt-0.5 text-sm font-semibold text-parchment-100">
+                        {ev.title}
+                      </h3>
                       {ev.description && (
                         <p className="mt-1 leading-relaxed text-parchment-400">{ev.description}</p>
                       )}
                       {ev.taggedSimIds.length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-1">
+                        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
                           {ev.taggedSimIds.slice(0, 4).map((sid) => {
                             const s = workspace.save.sims[sid];
                             if (!s) return null;
@@ -356,7 +360,7 @@ export function CompanionPanel({
                                 key={sid}
                                 type="button"
                                 onClick={() => onJumpToSim(sid)}
-                                className="rounded-md border border-velvet-700 bg-velvet-900 px-1.5 py-0.5 text-[11px] text-plumbob-300 transition hover:border-plumbob-400/50"
+                                className="border-b border-plumbob-400/35 text-[11px] font-medium text-plumbob-300 transition hover:border-plumbob-300 hover:text-plumbob-200"
                               >
                                 {s.name}
                               </button>
@@ -364,7 +368,7 @@ export function CompanionPanel({
                           })}
                         </div>
                       )}
-                    </div>
+                    </article>
                   );
                 })}
               </div>
@@ -375,14 +379,14 @@ export function CompanionPanel({
         {tab === "challenges" && (
           <>
             <div className="space-y-1.5">
-              <label className="text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
+              <label className="font-mono text-[10px] font-semibold tracking-[0.16em] text-brass-300 uppercase">
                 Ruleset
               </label>
               <select
                 value={ruleset.id}
                 disabled={readOnly}
                 onChange={(e) => onSetChallengeRuleset(e.target.value)}
-                className="w-full rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1.5 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none disabled:opacity-70"
+                className="folio-field w-full px-2.5 py-1.5 text-xs disabled:opacity-70"
               >
                 {CHALLENGE_RULESETS.map((r) => (
                   <option key={r.id} value={r.id}>
@@ -393,34 +397,36 @@ export function CompanionPanel({
               <p className="text-[11px] text-parchment-400">{ruleset.description}</p>
             </div>
 
-            {/* Progress bar */}
-            <div className="rounded-xl border border-brass-400/20 bg-velvet-950/75 p-3">
+            {/* Thin progress rule */}
+            <div className="border-y border-brass-400/18 py-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-parchment-200">Progress</span>
-                <span className="font-semibold text-plumbob-300">
+                <span className="font-mono text-[10px] tracking-wider text-parchment-300 uppercase">
+                  Progress
+                </span>
+                <span className="font-mono text-xs font-semibold text-plumbob-300">
                   {challengeStats.done} / {challengeStats.total} ({challengeStats.pct}%)
                 </span>
               </div>
-              <div className="mt-2 h-2 overflow-hidden rounded-full bg-velvet-800">
+              <div className="mt-2 h-1.5 overflow-hidden bg-velvet-800">
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-plumbob-500 to-brass-300 transition-all duration-300"
+                  className="h-full bg-gradient-to-r from-plumbob-500 to-brass-300 transition-all duration-300"
                   style={{ width: `${challengeStats.pct}%` }}
                 />
               </div>
             </div>
 
-            {/* Built-in goals */}
+            {/* Open ruled checklist */}
             {ruleset.goals.length > 0 && (
-              <div className="space-y-1.5">
+              <div className="divide-y divide-brass-400/14 border-b border-brass-400/18">
                 {ruleset.goals.map((goal) => {
                   const checked = progress.completedGoalIds.includes(goal.id);
                   return (
                     <label
                       key={goal.id}
-                      className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 text-xs transition ${
+                      className={`flex cursor-pointer items-start gap-2.5 py-2.5 text-xs transition ${
                         checked
-                          ? "border-plumbob-400/28 bg-plumbob-500/8 text-parchment-500 line-through"
-                          : "border-velvet-700/80 bg-velvet-950/65 text-parchment-200 hover:border-brass-400/30"
+                          ? "text-parchment-500 line-through"
+                          : "text-parchment-200 hover:text-parchment-50"
                       }`}
                     >
                       <input
@@ -440,7 +446,7 @@ export function CompanionPanel({
             {/* Custom goals */}
             {(progress.customGoals.length > 0 || !readOnly) && (
               <div className="space-y-2 pt-1">
-                <div className="text-[10px] font-semibold tracking-[0.14em] text-brass-300/85 uppercase">
+                <div className="font-mono text-[10px] font-semibold tracking-[0.16em] text-brass-300 uppercase">
                   Custom Goals
                 </div>
                 {!readOnly && (
@@ -458,58 +464,64 @@ export function CompanionPanel({
                       value={customGoalInput}
                       onChange={(e) => setCustomGoalInput(e.target.value)}
                       placeholder="Add a custom dynasty rule..."
-                      className="min-w-0 flex-1 rounded-lg border border-velvet-700 bg-velvet-950/90 px-2.5 py-1.5 text-xs text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
+                      className="folio-field min-w-0 flex-1 px-2.5 py-1.5 text-xs"
                     />
                     <button
                       type="submit"
-                      className="rounded-lg border border-brass-400/25 bg-velvet-850 px-2.5 py-1.5 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60 hover:bg-velvet-800"
+                      className="rounded-[3px] border border-brass-400/28 bg-velvet-850 px-2.5 py-1.5 text-xs font-medium text-parchment-200 transition hover:border-plumbob-400/60 hover:bg-velvet-800"
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
                   </form>
                 )}
 
-                {progress.customGoals.map((cg) => (
-                  <div
-                    key={cg.id}
-                    className="group flex items-start justify-between gap-2 rounded-lg border border-velvet-700/80 bg-velvet-950/65 p-2.5 text-xs"
-                  >
-                    <label className="flex flex-1 cursor-pointer items-start gap-2">
-                      <input
-                        type="checkbox"
-                        checked={cg.completed}
-                        disabled={readOnly}
-                        onChange={() => onToggleCustomGoal(cg.id)}
-                        className="mt-0.5 accent-plumbob-400"
-                      />
-                      <span
-                        className={
-                          cg.completed ? "text-parchment-500 line-through" : "text-parchment-200"
-                        }
+                {progress.customGoals.length > 0 && (
+                  <div className="divide-y divide-brass-400/14 border-y border-brass-400/18">
+                    {progress.customGoals.map((cg) => (
+                      <div
+                        key={cg.id}
+                        className="group flex items-start justify-between gap-2 py-2.5 text-xs"
                       >
-                        {cg.label}
-                      </span>
-                    </label>
-                    {!readOnly && (
-                      <button
-                        type="button"
-                        onClick={() => onDeleteCustomGoal(cg.id)}
-                        className="text-parchment-500 opacity-0 transition group-hover:opacity-100 hover:text-rose-300"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
+                        <label className="flex flex-1 cursor-pointer items-start gap-2">
+                          <input
+                            type="checkbox"
+                            checked={cg.completed}
+                            disabled={readOnly}
+                            onChange={() => onToggleCustomGoal(cg.id)}
+                            className="mt-0.5 accent-plumbob-400"
+                          />
+                          <span
+                            className={
+                              cg.completed
+                                ? "text-parchment-500 line-through"
+                                : "text-parchment-200"
+                            }
+                          >
+                            {cg.label}
+                          </span>
+                        </label>
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteCustomGoal(cg.id)}
+                            className="text-parchment-500 opacity-0 transition group-hover:opacity-100 hover:text-rose-300"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                ))}
+                )}
               </div>
             )}
           </>
         )}
 
         {tab === "rng" && (
-          <div className="space-y-4">
+          <div className="divide-y divide-brass-400/18">
             {/* Trait Roller */}
-            <section className="space-y-2.5 rounded-xl border border-brass-400/18 bg-velvet-950/75 p-3">
+            <section className="space-y-2.5 pb-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-sm font-semibold text-parchment-50">
                   Trait Roller
@@ -517,7 +529,7 @@ export function CompanionPanel({
                 <button
                   type="button"
                   onClick={handleRollTraits}
-                  className="inline-flex items-center gap-1 rounded-lg bg-plumbob-400 px-2.5 py-1 text-xs font-semibold text-velvet-950 transition hover:bg-plumbob-300 active:scale-95"
+                  className="inline-flex items-center gap-1 rounded-[3px] bg-plumbob-400 px-2.5 py-1 text-xs font-semibold text-velvet-950 transition hover:bg-plumbob-300 active:scale-95"
                 >
                   <Dices className="h-3.5 w-3.5" />
                   Roll 3
@@ -531,17 +543,19 @@ export function CompanionPanel({
                   <span
                     key={`${traitRollSeq}-${t.name}`}
                     style={{ animationDelay: `${idx * 55}ms` }}
-                    className="animate-roll-pop rounded-lg border border-plumbob-400/35 bg-plumbob-500/12 px-2.5 py-1 text-xs font-medium text-plumbob-200"
+                    className="animate-roll-pop rounded-[3px] border border-plumbob-400/35 bg-plumbob-500/10 px-2.5 py-1 text-xs font-medium text-plumbob-200"
                   >
                     {t.name}
-                    <span className="ml-1.5 text-[10px] text-plumbob-300/70">{t.category}</span>
+                    <span className="ml-1.5 font-mono text-[9.5px] text-plumbob-300/75 uppercase">
+                      {t.category}
+                    </span>
                   </span>
                 ))}
               </div>
             </section>
 
             {/* Heir Picker */}
-            <section className="space-y-2.5 rounded-xl border border-brass-400/18 bg-velvet-950/75 p-3">
+            <section className="space-y-2.5 py-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-sm font-semibold text-parchment-50">
                   Heir Picker
@@ -549,7 +563,7 @@ export function CompanionPanel({
                 <button
                   type="button"
                   onClick={handleRollHeir}
-                  className="inline-flex items-center gap-1 rounded-lg border border-brass-400/45 bg-brass-500/18 px-2.5 py-1 text-xs font-semibold text-brass-200 transition hover:bg-brass-500/28 active:scale-95"
+                  className="inline-flex items-center gap-1 rounded-[3px] border border-brass-400/45 bg-brass-500/15 px-2.5 py-1 text-xs font-semibold text-brass-200 transition hover:bg-brass-500/25 active:scale-95"
                 >
                   <Crown className="h-3.5 w-3.5" />
                   Pick Heir
@@ -558,7 +572,7 @@ export function CompanionPanel({
               {pickedHeir ? (
                 <div
                   key={heirRollSeq}
-                  className="animate-roll-pop rounded-lg border border-brass-400/35 bg-velvet-900 p-2.5 text-xs"
+                  className="animate-roll-pop rounded-[3px] border border-brass-400/35 border-l-2 border-l-brass-300 bg-velvet-950/75 p-2.5 text-xs"
                 >
                   <div className="font-display text-sm font-semibold text-brass-200">
                     {pickedHeir.name}
@@ -571,7 +585,7 @@ export function CompanionPanel({
                     <button
                       type="button"
                       onClick={() => onJumpToSim(pickedHeir.simId)}
-                      className="rounded-md border border-velvet-700 bg-velvet-850 px-2 py-1 text-[11px] font-medium text-parchment-200 hover:border-brass-400/45"
+                      className="rounded-[3px] border border-brass-400/28 bg-velvet-850 px-2 py-1 text-[11px] font-medium text-parchment-200 hover:border-brass-300/60"
                     >
                       Jump to Sim
                     </button>
@@ -579,7 +593,7 @@ export function CompanionPanel({
                       <button
                         type="button"
                         onClick={() => onCrownHeir(pickedHeir.simId)}
-                        className="rounded-md bg-brass-500/25 px-2 py-1 text-[11px] font-medium text-brass-200 hover:bg-brass-500/35"
+                        className="rounded-[3px] bg-brass-500/25 px-2 py-1 text-[11px] font-medium text-brass-200 hover:bg-brass-500/35"
                       >
                         👑 Add Heir Badge
                       </button>
@@ -595,7 +609,7 @@ export function CompanionPanel({
             </section>
 
             {/* Chaos Prompt */}
-            <section className="space-y-2.5 rounded-xl border border-brass-400/18 bg-velvet-950/75 p-3">
+            <section className="space-y-2.5 pt-4">
               <div className="flex items-center justify-between">
                 <h3 className="font-display text-sm font-semibold text-parchment-50">
                   Story Chaos Prompt
@@ -603,7 +617,7 @@ export function CompanionPanel({
                 <button
                   type="button"
                   onClick={handleRollChaos}
-                  className="inline-flex items-center gap-1 rounded-lg border border-violet-400/40 bg-violet-500/18 px-2.5 py-1 text-xs font-semibold text-violet-200 transition hover:bg-violet-500/28 active:scale-95"
+                  className="inline-flex items-center gap-1 rounded-[3px] border border-violet-400/40 bg-violet-500/15 px-2.5 py-1 text-xs font-semibold text-violet-200 transition hover:bg-violet-500/25 active:scale-95"
                 >
                   <Flame className="h-3.5 w-3.5" />
                   Roll Drama
@@ -612,7 +626,7 @@ export function CompanionPanel({
               {chaosPrompt ? (
                 <p
                   key={chaosRollSeq}
-                  className="animate-roll-pop rounded-lg border border-violet-400/30 bg-violet-500/12 p-2.5 text-xs leading-relaxed text-violet-100"
+                  className="animate-roll-pop rounded-[3px] border border-violet-400/30 border-l-2 border-l-violet-400 bg-violet-500/10 p-2.5 text-xs leading-relaxed text-violet-100"
                 >
                   {chaosPrompt}
                 </p>

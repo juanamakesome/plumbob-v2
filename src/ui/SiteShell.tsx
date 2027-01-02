@@ -1,6 +1,6 @@
 // Shared editorial navigation, footer, and heirloom scrapbook visual primitives.
 
-import { ArrowUpRight, BookOpen, Menu, Sparkles, X } from "lucide-react";
+import { ArrowUpRight, Menu, Sparkles, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import type { PublicRoute } from "@/shared/routeMeta";
 import { PlumbobMark } from "@/ui/PlumbobMark";
@@ -10,7 +10,7 @@ export type { PublicRoute };
 
 interface SiteShellProps {
   currentPath: string;
-  onNavigate: (path: PublicRoute) => void;
+  onNavigate: (path: PublicRoute, hash?: string) => void;
   onLoadDemo: () => void;
   children: ReactNode;
 }
@@ -18,6 +18,7 @@ interface SiteShellProps {
 const NAV_ITEMS: { path: PublicRoute; label: string }[] = [
   { path: "/", label: "Home" },
   { path: "/guide", label: "Guide & FAQ" },
+  { path: "/changelog", label: "Changelog" },
   { path: "/about", label: "About" },
   { path: "/contact", label: "Contact" },
 ];
@@ -30,27 +31,31 @@ export function SiteShell({
 }: SiteShellProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, path: PublicRoute) => {
+  const handleLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    path: PublicRoute,
+    hash?: string,
+  ) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     e.preventDefault();
     setMobileMenuOpen(false);
-    onNavigate(path);
+    onNavigate(path, hash);
   };
 
   return (
     <div className="relative flex min-h-screen flex-col bg-velvet-950 text-parchment-100">
-      {/* Subtle archival grain + emerald top ambient glow */}
+      {/* Subtle archival ambient wash (theme-aware) */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-0"
         style={{
           background:
-            "radial-gradient(60% 38% at 50% 0%, rgba(51, 216, 142, 0.07) 0%, transparent 72%), radial-gradient(35% 30% at 92% 14%, rgba(204, 168, 104, 0.06) 0%, transparent 70%)",
+            "radial-gradient(60% 38% at 50% 0%, color-mix(in srgb, var(--color-plumbob-400) 5%, transparent) 0%, transparent 72%), radial-gradient(35% 30% at 92% 14%, color-mix(in srgb, var(--color-brass-400) 5%, transparent) 0%, transparent 70%)",
         }}
       />
 
-      {/* Top Navigation */}
-      <header className="sticky top-0 z-40 border-b border-brass-400/18 bg-velvet-950/85 backdrop-blur-md">
+      {/* Editorial Masthead */}
+      <header className="sticky top-0 z-40 border-b border-brass-400/22 bg-velvet-950/95">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8">
           <a
             href="/"
@@ -58,18 +63,19 @@ export function SiteShell({
             className="group flex items-center gap-2.5"
           >
             <PlumbobMark size="sm" animated />
-            <div className="flex items-baseline gap-2">
-              <span className="font-display text-lg font-semibold tracking-tight text-parchment-50 group-hover:text-plumbob-200 transition">
+            <div className="flex items-center gap-2.5">
+              <span className="font-display text-lg font-semibold tracking-tight text-parchment-50 transition group-hover:text-plumbob-200">
                 Plumbob Lineage
               </span>
-              <span className="hidden rounded-full border border-brass-400/30 bg-brass-500/10 px-2 py-0.5 font-mono text-[10px] tracking-wider text-brass-300 uppercase sm:inline">
-                v2
+              <span className="hidden h-3.5 w-px bg-brass-400/25 sm:inline-block" />
+              <span className="hidden font-mono text-[10px] tracking-[0.18em] text-brass-300 uppercase sm:inline">
+                Edition II
               </span>
             </div>
           </a>
 
-          {/* Desktop links */}
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Primary">
+          {/* Desktop editorial tab links */}
+          <nav className="hidden h-16 items-center gap-2 md:flex" aria-label="Primary">
             {NAV_ITEMS.map((item) => {
               const active = currentPath === item.path;
               return (
@@ -77,10 +83,10 @@ export function SiteShell({
                   key={item.path}
                   href={item.path}
                   onClick={(e) => handleLinkClick(e, item.path)}
-                  className={`rounded-lg px-3.5 py-2 text-xs font-medium transition ${
+                  className={`inline-flex h-16 items-center border-b-2 px-3 text-xs font-medium transition ${
                     active
-                      ? "bg-velvet-850 text-plumbob-200 ring-1 ring-brass-400/25"
-                      : "text-parchment-300 hover:bg-velvet-900 hover:text-parchment-50"
+                      ? "border-plumbob-400 text-parchment-50"
+                      : "border-transparent text-parchment-300 hover:border-brass-400/40 hover:text-parchment-50"
                   }`}
                 >
                   {item.label}
@@ -90,12 +96,12 @@ export function SiteShell({
           </nav>
 
           {/* Desktop CTA & Theme Switcher */}
-          <div className="hidden items-center gap-2 md:flex">
+          <div className="hidden items-center gap-2.5 md:flex">
             <ThemeSwitcher />
             <button
               type="button"
               onClick={onLoadDemo}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-brass-400/35 bg-velvet-900/90 px-3.5 py-2 text-xs font-semibold text-brass-200 transition hover:border-brass-300/60 hover:bg-velvet-800"
+              className="inline-flex items-center gap-1.5 rounded-[3px] border border-brass-400/40 bg-velvet-900 px-3.5 py-2 text-xs font-semibold text-brass-200 transition hover:border-brass-300/70 hover:bg-velvet-850"
             >
               <Sparkles className="h-3.5 w-3.5 text-plumbob-400" />
               Try Demo Tree
@@ -109,7 +115,7 @@ export function SiteShell({
               type="button"
               aria-label="Toggle navigation menu"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="rounded-lg border border-brass-400/20 bg-velvet-900 p-2 text-parchment-200"
+              className="rounded-[3px] border border-brass-400/25 bg-velvet-900 p-2 text-parchment-200"
             >
               {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
             </button>
@@ -118,33 +124,35 @@ export function SiteShell({
 
         {/* Mobile menu drawer */}
         {mobileMenuOpen && (
-          <div className="border-t border-brass-400/15 bg-velvet-900/95 px-5 py-4 md:hidden">
-            <div className="flex flex-col gap-1.5">
+          <div className="border-t border-brass-400/18 bg-velvet-900 px-5 py-4 md:hidden">
+            <div className="flex flex-col divide-y divide-brass-400/14">
               {NAV_ITEMS.map((item) => (
                 <a
                   key={item.path}
                   href={item.path}
                   onClick={(e) => handleLinkClick(e, item.path)}
-                  className={`rounded-lg px-3 py-2 text-sm font-medium ${
+                  className={`py-2.5 text-sm font-medium ${
                     currentPath === item.path
-                      ? "bg-velvet-800 text-plumbob-200"
-                      : "text-parchment-200 hover:bg-velvet-850"
+                      ? "text-plumbob-200"
+                      : "text-parchment-200 hover:text-parchment-50"
                   }`}
                 >
                   {item.label}
                 </a>
               ))}
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onLoadDemo();
-                }}
-                className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-xl bg-plumbob-400 px-4 py-2.5 text-xs font-semibold text-velvet-950"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                Explore Ravencroft Demo Tree
-              </button>
+              <div className="pt-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onLoadDemo();
+                  }}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-[3px] bg-plumbob-400 px-4 py-2.5 text-xs font-semibold text-velvet-950"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Explore Ravencroft Demo Tree
+                </button>
+              </div>
             </div>
           </div>
         )}
@@ -153,8 +161,8 @@ export function SiteShell({
       {/* Main Content */}
       <main className="relative flex-1">{children}</main>
 
-      {/* Editorial Footer */}
-      <footer className="relative mt-20 border-t border-brass-400/18 bg-velvet-900/70">
+      {/* Archival Colophon Footer */}
+      <footer className="editorial-double-rule relative mt-20 bg-velvet-900/55">
         <div className="mx-auto max-w-6xl px-5 py-12 sm:px-8">
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
             <div className="lg:col-span-2">
@@ -169,10 +177,10 @@ export function SiteShell({
                 The Sims 4. Built to preserve generations of stories, occult bloodlines, and culled
                 ancestors directly in your browser.
               </p>
-              <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-plumbob-400/20 bg-plumbob-500/8 px-3 py-1 text-[11px] text-plumbob-200">
-                <BookOpen className="h-3 w-3 text-plumbob-400" />
-                100% browser-parsed · No login required
-              </div>
+              <p className="mt-4 flex items-center gap-2 font-mono text-[10px] tracking-[0.14em] text-brass-300 uppercase">
+                <span className="h-1.5 w-1.5 shrink-0 rotate-45 bg-plumbob-400" />
+                Local DBPF Parser · Zero Uploads · No Account Required
+              </p>
             </div>
 
             <div>
@@ -227,11 +235,20 @@ export function SiteShell({
                 </li>
                 <li>
                   <a
+                    href="/changelog"
+                    onClick={(e) => handleLinkClick(e, "/changelog")}
+                    className="transition hover:text-plumbob-300"
+                  >
+                    Changelog
+                  </a>
+                </li>
+                <li>
+                  <a
                     href="/about"
                     onClick={(e) => handleLinkClick(e, "/about")}
                     className="transition hover:text-plumbob-300"
                   >
-                    About &amp; Changelog
+                    About &amp; Colophon
                   </a>
                 </li>
               </ul>
@@ -263,7 +280,7 @@ export function SiteShell({
                 <li>
                   <a
                     href="/guide#troubleshooting"
-                    onClick={(e) => handleLinkClick(e, "/guide")}
+                    onClick={(e) => handleLinkClick(e, "/guide", "#troubleshooting")}
                     className="inline-flex items-center gap-1 transition hover:text-plumbob-300"
                   >
                     Save File Troubleshooting
@@ -319,15 +336,15 @@ export function SiteShell({
 }
 
 /**
- * Heirloom brass corner brackets for archival scrapbook cards and frames.
+ * Heirloom brass corner brackets for crisp archival folio plates and photo mounts.
  */
 export function BrassPhotoCorners({ className = "" }: { className?: string }) {
   return (
     <div aria-hidden="true" className={`pointer-events-none absolute inset-0 ${className}`}>
-      <span className="absolute top-2 left-2 h-2.5 w-2.5 border-t border-l border-brass-400/55" />
-      <span className="absolute top-2 right-2 h-2.5 w-2.5 border-t border-r border-brass-400/55" />
-      <span className="absolute bottom-2 left-2 h-2.5 w-2.5 border-b border-l border-brass-400/55" />
-      <span className="absolute right-2 bottom-2 h-2.5 w-2.5 border-r border-b border-brass-400/55" />
+      <span className="absolute top-1.5 left-1.5 h-3 w-3 border-t border-l border-brass-400/60" />
+      <span className="absolute top-1.5 right-1.5 h-3 w-3 border-t border-r border-brass-400/60" />
+      <span className="absolute bottom-1.5 left-1.5 h-3 w-3 border-b border-l border-brass-400/60" />
+      <span className="absolute right-1.5 bottom-1.5 h-3 w-3 border-r border-b border-brass-400/60" />
     </div>
   );
 }

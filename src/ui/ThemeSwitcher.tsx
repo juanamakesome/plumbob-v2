@@ -135,18 +135,20 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         title={`Theme: ${current.name}`}
-        className={`inline-flex items-center gap-1.5 rounded-lg border text-xs font-medium transition ${
+        className={`inline-flex items-center gap-1.5 rounded-[3px] border text-xs font-medium transition ${
           compact ? "px-2 py-1.5" : "px-2.5 py-2"
         } ${
           open
             ? "border-brass-400/55 bg-velvet-800 text-brass-200"
-            : "border-brass-400/22 bg-velvet-900/90 text-parchment-200 hover:border-brass-400/45 hover:text-parchment-50"
+            : compact
+              ? "border-transparent bg-transparent text-parchment-300 hover:bg-velvet-800/80 hover:text-parchment-50"
+              : "border-brass-400/25 bg-velvet-900 text-parchment-200 hover:border-brass-400/50 hover:text-parchment-50"
         }`}
       >
         <Palette className="h-3.5 w-3.5 text-brass-300" />
         <span className="hidden items-center gap-1 sm:inline-flex">
           <span
-            className="h-2.5 w-2.5 rounded-full border border-parchment-50/30"
+            className="h-2.5 w-2.5 rounded-[2px] border border-parchment-50/30"
             style={{ backgroundColor: current.swatches[2] }}
           />
           {!compact && <span className="hidden lg:inline">{current.name.split(" ")[0]}</span>}
@@ -154,11 +156,11 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
       </button>
 
       {open && (
-        <div className="animate-popover-in heirloom-surface absolute right-0 z-50 mt-2 w-60 rounded-xl border border-brass-400/28 p-1.5 shadow-2xl">
-          <p className="px-2.5 py-1.5 font-mono text-[10px] font-semibold tracking-wider text-parchment-400 uppercase">
-            Scrapbook Theme
+        <div className="animate-popover-in heirloom-surface absolute right-0 z-50 mt-2 w-60 rounded-[4px] border border-brass-400/30 p-1.5 shadow-2xl">
+          <p className="border-b border-brass-400/15 px-2.5 py-1.5 font-mono text-[10px] font-semibold tracking-wider text-parchment-400 uppercase">
+            Folio Theme
           </p>
-          <div className="space-y-0.5">
+          <div className="mt-1 space-y-0.5">
             {THEMES.map((item) => {
               const active = item.id === theme;
               return (
@@ -166,8 +168,10 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
                   key={item.id}
                   type="button"
                   onClick={() => handleSelect(item.id)}
-                  className={`flex w-full items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left transition ${
-                    active ? "bg-velvet-800/95 ring-1 ring-brass-400/35" : "hover:bg-velvet-850"
+                  className={`flex w-full items-center justify-between gap-2.5 rounded-[3px] border-l-2 px-2.5 py-2 text-left transition ${
+                    active
+                      ? "border-l-plumbob-400 bg-velvet-800/95"
+                      : "border-l-transparent hover:bg-velvet-850"
                   }`}
                 >
                   <div className="min-w-0">
@@ -180,7 +184,7 @@ export function ThemeSwitcher({ compact = false }: ThemeSwitcherProps) {
                     {item.swatches.map((hex) => (
                       <span
                         key={hex}
-                        className="h-3 w-3 rounded-full border border-parchment-100/25"
+                        className="h-3 w-3 rounded-[2px] border border-parchment-100/25"
                         style={{ backgroundColor: hex }}
                       />
                     ))}

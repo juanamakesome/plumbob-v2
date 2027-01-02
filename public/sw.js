@@ -41,21 +41,27 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/cdn-cgi/")) return;
 
-  // Navigation requests: network-first, fall back to cached app shell when offline
+  // Navigation requests: network-first, cache each route shell individually without
+  // overwriting /index.html, and fall back to cached route or app shell when offline.
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
         .then((response) => {
           if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put("/index.html", copy));
+            const routeCopy = response.clone();
+            const isRoot = url.pathname === "/" || url.pathname === "/index.html";
+            const rootCopy = isRoot ? response.clone() : null;
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(request, routeCopy);
+              if (rootCopy) cache.put("/index.html", rootCopy);
+            });
           }
           return response;
         })
         .catch(() =>
           caches
-            .match("/index.html")
-            .then((cached) => cached || caches.match("/") || Response.error()),
+            .match(request)
+            .then((cached) => cached || caches.match("/index.html") || caches.match("/") || Response.error()),
         ),
     );
     return;

@@ -423,7 +423,7 @@ export function TreeCanvas({
       }`}
       style={{
         backgroundImage:
-          "radial-gradient(rgba(204, 168, 104, 0.16) 1px, transparent 1px), radial-gradient(60% 50% at 50% 0%, rgba(51, 216, 142, 0.05) 0%, transparent 75%)",
+          "radial-gradient(var(--dot-grid-color) 1px, transparent 1px), radial-gradient(60% 50% at 50% 0%, color-mix(in srgb, var(--color-plumbob-400) 5%, transparent) 0%, transparent 75%)",
         backgroundSize: `${26 * transform.scale}px ${26 * transform.scale}px, 100% 100%`,
         backgroundPosition: `${transform.x}px ${transform.y}px, 0 0`,
       }}
@@ -449,13 +449,13 @@ export function TreeCanvas({
                 setFounderAge(16);
                 setFounderOccult("");
               }}
-              className="scrapbook-plate w-full max-w-md rounded-2xl border border-brass-400/30 p-6 shadow-2xl shadow-black/60"
+              className="scrapbook-plate w-full max-w-md rounded-[4px] border border-brass-400/32 p-6 shadow-2xl shadow-black/60"
             >
-              <div className="inline-flex items-center gap-1.5 rounded-full border border-plumbob-400/30 bg-plumbob-500/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-wider text-plumbob-300 uppercase">
+              <div className="inline-flex items-center gap-1.5 font-mono text-[10px] font-semibold tracking-[0.16em] text-plumbob-300 uppercase">
                 <Sparkles className="h-3 w-3" />
-                Blank Canvas
+                Blank Folio
               </div>
-              <h2 className="font-display mt-3 text-xl font-semibold text-parchment-50">
+              <h2 className="font-display mt-2.5 text-xl font-semibold text-parchment-50">
                 Add your Founder Sim
               </h2>
               <p className="mt-1 text-xs leading-relaxed text-parchment-400">
@@ -465,7 +465,7 @@ export function TreeCanvas({
 
               <div className="mt-4 space-y-3">
                 <div>
-                  <label className="block text-[11px] font-medium text-parchment-300">
+                  <label className="block font-mono text-[10px] tracking-[0.14em] text-brass-300 uppercase">
                     Sim Name
                   </label>
                   <input
@@ -474,18 +474,18 @@ export function TreeCanvas({
                     value={founderName}
                     onChange={(e) => setFounderName(e.target.value)}
                     placeholder="e.g. Bella Goth, Mortimer Goth..."
-                    className="mt-1 w-full rounded-xl border border-velvet-700 bg-velvet-950/90 px-3 py-2 text-sm text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
+                    className="folio-field mt-1 w-full px-3 py-2 text-sm"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-medium text-parchment-300">
+                    <label className="block font-mono text-[10px] tracking-[0.14em] text-brass-300 uppercase">
                       Life Stage
                     </label>
                     <select
                       value={founderAge}
                       onChange={(e) => setFounderAge(Number(e.target.value))}
-                      className="mt-1 w-full rounded-xl border border-velvet-700 bg-velvet-950/90 px-2.5 py-2 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none"
+                      className="folio-field mt-1 w-full px-2.5 py-2 text-xs"
                     >
                       {AGE_STAGE_OPTIONS.map((opt) => (
                         <option key={opt.value} value={opt.value}>
@@ -495,13 +495,13 @@ export function TreeCanvas({
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-parchment-300">
+                    <label className="block font-mono text-[10px] tracking-[0.14em] text-brass-300 uppercase">
                       Occult
                     </label>
                     <select
                       value={founderOccult}
                       onChange={(e) => setFounderOccult(e.target.value)}
-                      className="mt-1 w-full rounded-xl border border-velvet-700 bg-velvet-950/90 px-2.5 py-2 text-xs text-parchment-100 focus:border-plumbob-400 focus:outline-none"
+                      className="folio-field mt-1 w-full px-2.5 py-2 text-xs"
                     >
                       <option value="">Human</option>
                       {OCCULT_KEYS.map((occ) => (
@@ -517,7 +517,7 @@ export function TreeCanvas({
               <button
                 type="submit"
                 disabled={!founderName.trim()}
-                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-plumbob-400 px-4 py-2.5 text-sm font-semibold text-velvet-950 shadow-lg shadow-plumbob-500/20 transition hover:bg-plumbob-300 disabled:opacity-40"
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-[3px] bg-plumbob-400 px-4 py-2.5 text-xs font-semibold tracking-wide text-velvet-950 transition hover:bg-plumbob-300 disabled:opacity-40"
               >
                 <UserPlus className="h-4 w-4" />
                 Add Founder Sim
@@ -551,13 +551,13 @@ export function TreeCanvas({
                 width: cluster.width,
                 height: cluster.height,
               }}
-              className="pointer-events-none absolute rounded-2xl border border-brass-400/18 bg-velvet-900/35 shadow-inner"
+              className="pointer-events-none absolute rounded-[4px] border border-brass-400/20 bg-velvet-900/35"
             >
-              <div className="flex items-center justify-between border-b border-brass-400/14 px-4 py-2">
+              <div className="flex items-center justify-between border-b border-brass-400/16 px-4 py-2">
                 <span className="font-display truncate text-xs font-semibold tracking-wide text-brass-200">
                   {cluster.label}
                 </span>
-                <span className="ml-2 shrink-0 text-[10px] font-medium text-parchment-400">
+                <span className="ml-2 shrink-0 font-mono text-[10px] font-medium text-parchment-400">
                   {cluster.simCount} Sim{cluster.simCount === 1 ? "" : "s"}
                   {cluster.generationCount > 1 ? ` · ${cluster.generationCount} Gen` : ""}
                 </span>
@@ -571,7 +571,7 @@ export function TreeCanvas({
               <div
                 key={gen}
                 style={{ left: 16, top: y + CARD_HEIGHT / 2 - 12 }}
-                className="font-display pointer-events-none absolute rounded-full border border-brass-400/25 bg-velvet-900/90 px-2.5 py-0.5 text-[11px] font-semibold tracking-wider text-brass-300"
+                className="pointer-events-none absolute rounded-[2px] border border-brass-400/24 border-l-2 border-l-brass-400 bg-velvet-900/95 px-2.5 py-0.5 font-mono text-[10px] font-semibold tracking-[0.14em] text-brass-300 uppercase"
               >
                 Gen {gen + 1}
               </div>
@@ -686,7 +686,7 @@ export function TreeCanvas({
                 left: activeHub.x,
                 top: activeHub.y - 16,
               }}
-              className="animate-popover-in heirloom-surface absolute z-20 w-56 -translate-x-1/2 -translate-y-full rounded-xl border border-brass-400/35 p-3 text-xs shadow-2xl"
+              className="animate-popover-in heirloom-surface absolute z-20 w-56 -translate-x-1/2 -translate-y-full rounded-[4px] border border-brass-400/35 p-3 text-xs shadow-2xl"
             >
               <div className="flex items-center justify-between gap-2 border-b border-brass-400/15 pb-1.5">
                 <span className="font-mono text-[10px] font-semibold tracking-wider text-brass-300 uppercase">
@@ -697,7 +697,7 @@ export function TreeCanvas({
                 <button
                   type="button"
                   onClick={() => setActiveHub(null)}
-                  className="rounded p-0.5 text-parchment-400 hover:bg-velvet-800 hover:text-parchment-100"
+                  className="rounded-[2px] p-0.5 text-parchment-400 hover:bg-velvet-800 hover:text-parchment-100"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -715,10 +715,12 @@ export function TreeCanvas({
                         onSelectSim(pid);
                         centerOnSim(pid);
                       }}
-                      className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-parchment-100 transition hover:bg-velvet-800 hover:text-plumbob-200"
+                      className="flex w-full items-center justify-between rounded-[3px] px-2 py-1 text-left text-parchment-100 transition hover:bg-velvet-800 hover:text-plumbob-200"
                     >
                       <span className="font-display truncate font-medium">{pNode.sim.name}</span>
-                      <span className="text-[10px] text-parchment-400">Inspect</span>
+                      <span className="font-mono text-[9.5px] text-parchment-400 uppercase">
+                        Inspect
+                      </span>
                     </button>
                   );
                 })}
@@ -749,7 +751,7 @@ export function TreeCanvas({
                         value={hubChildName}
                         onChange={(e) => setHubChildName(e.target.value)}
                         placeholder="Child's name..."
-                        className="w-full rounded-lg border border-velvet-700 bg-velvet-950 px-2 py-1 text-[11px] text-parchment-100 placeholder-parchment-500 focus:border-plumbob-400 focus:outline-none"
+                        className="folio-field w-full px-2 py-1 text-[11px]"
                       />
                       <div className="flex justify-end gap-1">
                         <button
@@ -758,14 +760,14 @@ export function TreeCanvas({
                             setAddingHubChild(false);
                             setHubChildName("");
                           }}
-                          className="rounded px-2 py-0.5 text-[10px] text-parchment-400 hover:text-parchment-100"
+                          className="rounded-[2px] px-2 py-0.5 text-[10px] text-parchment-400 hover:text-parchment-100"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
                           disabled={!hubChildName.trim()}
-                          className="rounded bg-plumbob-400 px-2 py-0.5 text-[10px] font-semibold text-velvet-950 hover:bg-plumbob-300 disabled:opacity-40"
+                          className="rounded-[2px] bg-plumbob-400 px-2 py-0.5 text-[10px] font-semibold text-velvet-950 hover:bg-plumbob-300 disabled:opacity-40"
                         >
                           Add
                         </button>
@@ -775,7 +777,7 @@ export function TreeCanvas({
                     <button
                       type="button"
                       onClick={() => setAddingHubChild(true)}
-                      className="flex w-full items-center justify-center gap-1 rounded-lg border border-plumbob-400/35 bg-plumbob-500/10 px-2 py-1 text-[11px] font-semibold text-plumbob-200 transition hover:bg-plumbob-500/20"
+                      className="flex w-full items-center justify-center gap-1 rounded-[3px] border border-plumbob-400/40 bg-plumbob-500/10 px-2 py-1 text-[11px] font-semibold text-plumbob-200 transition hover:bg-plumbob-500/20"
                     >
                       <Plus className="h-3 w-3" />
                       Add Child to Pairing
@@ -809,12 +811,12 @@ export function TreeCanvas({
         </div>
       )}
 
-      {/* Subtle onboarding hint pill when nothing is selected yet */}
+      {/* Subtle onboarding hint strip when nothing is selected yet */}
       {!selectedSimId && !hintDismissed && layout.nodes.length > 0 && (
         <div
           data-canvas-interactive="true"
           onClick={(e) => e.stopPropagation()}
-          className="absolute top-3.5 left-1/2 z-20 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-brass-400/28 bg-velvet-900/90 px-3.5 py-1.5 text-[11px] text-parchment-200 shadow-lg backdrop-blur-md"
+          className="absolute top-3.5 left-1/2 z-20 flex max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center gap-2 rounded-[3px] border border-brass-400/28 bg-velvet-900/95 px-3.5 py-1.5 text-[11px] text-parchment-200 shadow-lg"
         >
           <MousePointerClick className="h-3.5 w-3.5 shrink-0 text-plumbob-400" />
           <span className="truncate sm:hidden">Tap any Sim or pin · Pinch to zoom</span>
@@ -825,7 +827,7 @@ export function TreeCanvas({
             type="button"
             aria-label="Dismiss hint"
             onClick={() => setHintDismissed(true)}
-            className="ml-1 rounded-full p-0.5 text-parchment-400 hover:bg-velvet-800 hover:text-parchment-100"
+            className="ml-1 rounded-[2px] p-0.5 text-parchment-400 hover:bg-velvet-800 hover:text-parchment-100"
           >
             <X className="h-3 w-3" />
           </button>
@@ -843,7 +845,7 @@ export function TreeCanvas({
             type="button"
             onClick={() => setMinimapOpen((v) => !v)}
             title={minimapOpen ? "Hide minimap" : "Show minimap"}
-            className="inline-flex items-center gap-1 rounded-lg border border-brass-400/22 bg-velvet-900/88 px-2 py-1 text-[10px] font-medium text-parchment-300 shadow-md backdrop-blur-md transition hover:border-brass-400/45 hover:text-parchment-50"
+            className="inline-flex items-center gap-1 rounded-[3px] border border-brass-400/25 bg-velvet-900/95 px-2 py-1 font-mono text-[10px] font-medium text-parchment-300 shadow-md transition hover:border-brass-400/50 hover:text-parchment-50"
           >
             <MapIcon className="h-3 w-3 text-brass-300" />
             {minimapOpen ? "Hide Map" : "Map"}
@@ -888,7 +890,7 @@ export function TreeCanvas({
                   jumpFromPointer(e.clientX, e.clientY, rect);
                 }}
                 title="Click or drag to pan the tree"
-                className="relative cursor-crosshair overflow-hidden rounded-xl border border-brass-400/24 bg-velvet-900/88 shadow-xl shadow-black/50 backdrop-blur-md"
+                className="relative cursor-crosshair overflow-hidden rounded-[4px] border border-brass-400/28 bg-velvet-900/95 shadow-xl shadow-black/45"
                 style={{ width: mapW, height: mapH }}
               >
                 <svg width={mapW} height={mapH} className="block">
@@ -898,17 +900,22 @@ export function TreeCanvas({
                         key={item.id}
                         d={item.path}
                         fill="none"
-                        stroke="rgba(204, 168, 104, 0.32)"
+                        stroke="var(--color-brass-400)"
+                        strokeOpacity={0.38}
                         strokeWidth={Math.max(4, 1 / scaleM)}
                       />
                     ))}
                     {layout.nodes.map((n) => {
+                      const isPrimary =
+                        n.simId === selectedSimId ||
+                        n.isFocused ||
+                        n.sim.lineageBadges.includes("legacy_heir");
                       const fill =
                         n.simId === selectedSimId
-                          ? "#33d88e"
+                          ? "var(--color-plumbob-400)"
                           : n.isFocused || n.sim.lineageBadges.includes("legacy_heir")
-                            ? "#e2c58e"
-                            : "rgba(214, 207, 192, 0.55)";
+                            ? "var(--color-brass-300)"
+                            : "var(--color-parchment-300)";
                       return (
                         <rect
                           key={n.simId}
@@ -916,8 +923,9 @@ export function TreeCanvas({
                           y={n.y}
                           width={CARD_WIDTH}
                           height={CARD_HEIGHT}
-                          rx={18}
+                          rx={4}
                           fill={fill}
+                          fillOpacity={isPrimary ? 1 : 0.6}
                         />
                       );
                     })}
@@ -926,10 +934,11 @@ export function TreeCanvas({
                       y={viewWorldY}
                       width={viewWorldW}
                       height={viewWorldH}
-                      fill="rgba(51, 216, 142, 0.08)"
-                      stroke="#33d88e"
+                      fill="var(--color-plumbob-400)"
+                      fillOpacity={0.1}
+                      stroke="var(--color-plumbob-400)"
                       strokeWidth={Math.max(10, 1.5 / scaleM)}
-                      rx={12}
+                      rx={4}
                     />
                   </g>
                 </svg>
@@ -939,16 +948,16 @@ export function TreeCanvas({
         </div>
       )}
 
-      {/* Floating glassmorphic zoom controls */}
+      {/* Crisp matte zoom controls */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="absolute right-4 bottom-4 flex items-center gap-1 rounded-xl border border-brass-400/22 bg-velvet-900/88 p-1.5 shadow-xl shadow-black/50 backdrop-blur-md"
+        className="absolute right-4 bottom-4 flex items-center gap-1 rounded-[4px] border border-brass-400/25 bg-velvet-900/95 p-1 shadow-xl shadow-black/45"
       >
         <button
           type="button"
           onClick={() => zoomBy(0.85)}
           title="Zoom out"
-          className="rounded-lg p-1.5 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50"
+          className="rounded-[2px] p-1.5 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50"
         >
           <Minus className="h-4 w-4" />
         </button>
@@ -959,7 +968,7 @@ export function TreeCanvas({
           type="button"
           onClick={() => zoomBy(1.18)}
           title="Zoom in"
-          className="rounded-lg p-1.5 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50"
+          className="rounded-[2px] p-1.5 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50"
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -968,7 +977,7 @@ export function TreeCanvas({
           type="button"
           onClick={() => fitToView(true)}
           title="Fit tree to view"
-          className="rounded-lg p-1.5 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50"
+          className="rounded-[2px] p-1.5 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50"
         >
           <Maximize2 className="h-4 w-4" />
         </button>
@@ -979,7 +988,7 @@ export function TreeCanvas({
             setTransform({ x: 40, y: 40, scale: 1 });
           }}
           title="Reset 100%"
-          className="rounded-lg p-1.5 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50"
+          className="rounded-[2px] p-1.5 text-parchment-300 transition hover:bg-velvet-800 hover:text-parchment-50"
         >
           <RotateCcw className="h-4 w-4" />
         </button>
@@ -988,7 +997,7 @@ export function TreeCanvas({
       {/* Compact edge legend */}
       <div
         onClick={(e) => e.stopPropagation()}
-        className="pointer-events-none absolute bottom-4 left-4 hidden items-center gap-3.5 rounded-xl border border-brass-400/20 bg-velvet-900/85 px-3.5 py-2 text-[11px] text-parchment-300 shadow-lg backdrop-blur-md md:flex"
+        className="pointer-events-none absolute bottom-4 left-4 hidden items-center gap-3.5 rounded-[4px] border border-brass-400/22 bg-velvet-900/95 px-3.5 py-2 text-[11px] text-parchment-300 shadow-lg md:flex"
       >
         <span className="inline-flex items-center gap-1.5">
           <span className="h-0.5 w-3.5 rounded-full bg-pink-400" /> Spouse

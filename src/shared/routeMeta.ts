@@ -4,6 +4,7 @@
 export type PublicRoute =
   | "/"
   | "/guide"
+  | "/changelog"
   | "/about"
   | "/contact"
   | "/privacy"
@@ -34,10 +35,15 @@ export const ROUTE_META: Record<PublicRoute, RouteMetaEntry> = {
     description:
       "How to find your Sims 4 .save files on Windows and macOS, set up live Watch Saves/ folder sync, crop heirloom portraits, and export JSON or GEDCOM backups.",
   },
-  "/about": {
-    title: "About & Changelog | Plumbob Lineage",
+  "/changelog": {
+    title: "Changelog & Release Ledger | Plumbob Lineage",
     description:
-      "Learn how Plumbob Lineage parses Sims 4 .save files locally in your browser with zero uploads, no subscriptions, and full data portability.",
+      "Dated release history for Plumbob Lineage: editorial folio UI, read-first Sim dossiers, blank canvas builder, offline PWA, and full family tree PNG exports.",
+  },
+  "/about": {
+    title: "About | Plumbob Lineage",
+    description:
+      "Why Plumbob Lineage was built: a free, open-source, local-first Sims 4 family tree folio with zero uploads, no subscriptions, and full data portability.",
   },
   "/contact": {
     title: "Contact | Plumbob Lineage",

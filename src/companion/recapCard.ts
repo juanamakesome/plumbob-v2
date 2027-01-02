@@ -1,5 +1,5 @@
 // Pure <canvas> 1200x630 Dynasty Recap Card PNG generator.
-// Heirloom Velvet & Brass palette, CSP-safe, zero external dependencies.
+// Editorial Genealogy Folio & Mounted Photo Album palette, CSP-safe, zero external dependencies.
 
 import type { LineageWorkspace } from "@/model/helpers";
 import type { ExtractedSim } from "@/model/types";
@@ -8,6 +8,7 @@ const CARD_W = 1200;
 const CARD_H = 630;
 const DISPLAY_FONT = '"Fraunces Variable", Georgia, serif';
 const SANS_FONT = '"Plus Jakarta Sans Variable", system-ui, -apple-system, sans-serif';
+const MONO_FONT = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
 
 function drawRoundedRect(
   ctx: CanvasRenderingContext2D,
@@ -30,37 +31,59 @@ function drawRoundedRect(
   ctx.closePath();
 }
 
+function drawBrassCorners(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, arm = 14) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(204, 168, 104, 0.65)";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  // Top-left
+  ctx.moveTo(x, y + arm);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x + arm, y);
+  // Top-right
+  ctx.moveTo(x + w - arm, y);
+  ctx.lineTo(x + w, y);
+  ctx.lineTo(x + w, y + arm);
+  // Bottom-left
+  ctx.moveTo(x, y + h - arm);
+  ctx.lineTo(x, y + h);
+  ctx.lineTo(x + arm, y + h);
+  // Bottom-right
+  ctx.moveTo(x + w - arm, y + h);
+  ctx.lineTo(x + w, y + h);
+  ctx.lineTo(x + w, y + h - arm);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawPlumbobEmblem(ctx: CanvasRenderingContext2D, cx: number, cy: number, size: number) {
   const halfW = size * 0.42;
   const halfH = size * 0.72;
   ctx.save();
-  // Left bright facet
   ctx.beginPath();
   ctx.moveTo(cx, cy - halfH);
   ctx.lineTo(cx - halfW, cy);
   ctx.lineTo(cx, cy + halfH);
   ctx.closePath();
-  ctx.fillStyle = "#5eeea8";
+  ctx.fillStyle = "#67ebb0";
   ctx.fill();
 
-  // Right deep facet
   ctx.beginPath();
   ctx.moveTo(cx, cy - halfH);
   ctx.lineTo(cx + halfW, cy);
   ctx.lineTo(cx, cy + halfH);
   ctx.closePath();
-  ctx.fillStyle = "#1aa566";
+  ctx.fillStyle = "#18b873";
   ctx.fill();
 
-  // Brass outline
   ctx.beginPath();
   ctx.moveTo(cx, cy - halfH);
   ctx.lineTo(cx + halfW, cy);
   ctx.lineTo(cx, cy + halfH);
   ctx.lineTo(cx - halfW, cy);
   ctx.closePath();
-  ctx.strokeStyle = "rgba(204, 168, 104, 0.75)";
-  ctx.lineWidth = 1.25;
+  ctx.strokeStyle = "rgba(242, 223, 185, 0.75)";
+  ctx.lineWidth = 1.1;
   ctx.stroke();
   ctx.restore();
 }
@@ -77,10 +100,10 @@ function loadImage(dataUrl: string): Promise<HTMLImageElement | null> {
 function truncateText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string {
   if (ctx.measureText(text).width <= maxWidth) return text;
   let out = text;
-  while (out.length > 1 && ctx.measureText(`${out}...`).width > maxWidth) {
+  while (out.length > 1 && ctx.measureText(`${out}…`).width > maxWidth) {
     out = out.slice(0, -1);
   }
-  return `${out}...`;
+  return `${out}…`;
 }
 
 function simInitials(sim: ExtractedSim): string {
@@ -101,40 +124,48 @@ export async function renderDynastyRecapCard(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas 2D context unavailable.");
 
-  // Heirloom Velvet background gradient
+  // Deep Heirloom Velvet background
   const bg = ctx.createLinearGradient(0, 0, CARD_W, CARD_H);
   bg.addColorStop(0, "#090e0c");
-  bg.addColorStop(0.55, "#111a16");
-  bg.addColorStop(1, "#0b1712");
+  bg.addColorStop(0.55, "#101815");
+  bg.addColorStop(1, "#0b1511");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
 
-  // Soft emerald & brass corner ambience
-  const glow = ctx.createRadialGradient(1040, 88, 16, 1040, 88, 400);
-  glow.addColorStop(0, "rgba(51, 216, 142, 0.16)");
-  glow.addColorStop(0.55, "rgba(204, 168, 104, 0.06)");
+  // Subtle archival dot-grid texture
+  ctx.fillStyle = "rgba(204, 168, 104, 0.11)";
+  for (let gx = 28; gx < CARD_W - 24; gx += 26) {
+    for (let gy = 28; gy < CARD_H - 24; gy += 26) {
+      ctx.fillRect(gx, gy, 1.1, 1.1);
+    }
+  }
+
+  // Soft ambient wash
+  const glow = ctx.createRadialGradient(1040, 88, 16, 1040, 88, 420);
+  glow.addColorStop(0, "rgba(51, 216, 142, 0.11)");
+  glow.addColorStop(0.55, "rgba(204, 168, 104, 0.05)");
   glow.addColorStop(1, "rgba(9, 14, 12, 0)");
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, CARD_W, CARD_H);
 
-  // Outer brushed brass border
-  drawRoundedRect(ctx, 20, 20, CARD_W - 40, CARD_H - 40, 20);
-  ctx.strokeStyle = "rgba(204, 168, 104, 0.32)";
-  ctx.lineWidth = 1.5;
+  // Crisp 4px archival folio frame + engraved inner brass corners
+  drawRoundedRect(ctx, 20, 20, CARD_W - 40, CARD_H - 40, 4);
+  ctx.strokeStyle = "rgba(204, 168, 104, 0.3)";
+  ctx.lineWidth = 1.25;
   ctx.stroke();
+  drawBrassCorners(ctx, 28, 28, CARD_W - 56, CARD_H - 56, 14);
 
-  // Header emblem + label
-  drawPlumbobEmblem(ctx, 64, 66, 18);
+  // Masthead rubric + Fraunces dynasty title
+  drawPlumbobEmblem(ctx, 64, 62, 16);
   ctx.fillStyle = "#cca868";
-  ctx.font = `600 13px ${SANS_FONT}`;
-  ctx.fillText("PLUMBOB LINEAGE · DYNASTY RECAP", 84, 71);
+  ctx.font = `600 11.5px ${MONO_FONT}`;
+  ctx.fillText("PLUMBOB LINEAGE · EDITION II · DYNASTY RECAP", 84, 66);
 
-  // Dynasty title
-  ctx.fillStyle = "#f4efe6";
-  ctx.font = `700 44px ${DISPLAY_FONT}`;
-  ctx.fillText(truncateText(ctx, workspace.profile.name, 960), 56, 128);
+  ctx.fillStyle = "#f7f4ec";
+  ctx.font = `700 42px ${DISPLAY_FONT}`;
+  ctx.fillText(truncateText(ctx, workspace.profile.name, CARD_W - 112), 56, 118);
 
-  // Stats computation
+  // Open 5-column Ruled Archival Stats Ledger (zero boxed stat cards)
   const allSims = Object.values(workspace.save.sims).filter(
     (s) => !s.species || s.species === "Human",
   );
@@ -145,38 +176,48 @@ export async function renderDynastyRecapCard(
   const occultCount = allSims.filter((s) => Boolean(s.occult)).length;
 
   const stats = [
-    { label: "SIMS", value: String(allSims.length), color: "#f4efe6" },
+    { label: "SIMS", value: String(allSims.length), color: "#f7f4ec" },
     { label: "GENERATIONS", value: String(Math.max(1, generationCount)), color: "#33d88e" },
-    { label: "LIVING", value: String(livingCount), color: "#80efc0" },
-    { label: "DECEASED", value: String(deceasedCount), color: "#d6cfc2" },
-    { label: "OCCULTS", value: String(occultCount), color: "#cca868" },
+    { label: "LIVING", value: String(livingCount), color: "#a7f6cf" },
+    { label: "DECEASED", value: String(deceasedCount), color: "#d6cfc0" },
+    { label: "OCCULTS", value: String(occultCount), color: "#e2c58e" },
   ];
 
-  // Draw stat tiles
-  let sx = 56;
-  const sy = 156;
-  const sw = 196;
-  const sh = 74;
-  for (const stat of stats) {
-    drawRoundedRect(ctx, sx, sy, sw, sh, 12);
-    ctx.fillStyle = "rgba(21, 31, 27, 0.9)";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(204, 168, 104, 0.22)";
-    ctx.lineWidth = 1;
-    ctx.stroke();
+  const ledgerX = 56;
+  const ledgerW = CARD_W - 112;
+  const ledgerTop = 144;
+  const ledgerBottom = 216;
+  const colW = ledgerW / stats.length;
+
+  ctx.strokeStyle = "rgba(204, 168, 104, 0.24)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(ledgerX, ledgerTop);
+  ctx.lineTo(ledgerX + ledgerW, ledgerTop);
+  ctx.moveTo(ledgerX, ledgerBottom);
+  ctx.lineTo(ledgerX + ledgerW, ledgerBottom);
+  ctx.stroke();
+
+  stats.forEach((stat, idx) => {
+    const cx = ledgerX + idx * colW;
+    if (idx > 0) {
+      ctx.strokeStyle = "rgba(204, 168, 104, 0.16)";
+      ctx.beginPath();
+      ctx.moveTo(cx, ledgerTop + 10);
+      ctx.lineTo(cx, ledgerBottom - 10);
+      ctx.stroke();
+    }
+    const padL = idx === 0 ? 4 : 20;
+    ctx.fillStyle = "#878173";
+    ctx.font = `600 10.5px ${MONO_FONT}`;
+    ctx.fillText(stat.label, cx + padL, ledgerTop + 23);
 
     ctx.fillStyle = stat.color;
-    ctx.font = `700 28px ${SANS_FONT}`;
-    ctx.fillText(stat.value, sx + 18, sy + 38);
+    ctx.font = `700 28px ${DISPLAY_FONT}`;
+    ctx.fillText(stat.value, cx + padL, ledgerTop + 57);
+  });
 
-    ctx.fillStyle = "#98a39c";
-    ctx.font = `600 11px ${SANS_FONT}`;
-    ctx.fillText(stat.label, sx + 18, sy + 58);
-
-    sx += sw + 16;
-  }
-
-  // Featured Sims row (up to 6)
+  // Featured Lineage row (up to 6 mounted album plates with square portrait mounts)
   const portraits = workspace.portraits ?? {};
   const featured = [...allSims]
     .sort((a, b) => {
@@ -194,108 +235,153 @@ export async function renderDynastyRecapCard(
     .slice(0, 6);
 
   ctx.fillStyle = "#cca868";
-  ctx.font = `600 12px ${SANS_FONT}`;
-  ctx.fillText("FEATURED SIMS", 56, 274);
+  ctx.font = `600 11px ${MONO_FONT}`;
+  ctx.fillText("FEATURED LINEAGE", 56, 250);
 
   const loadedImgs = await Promise.all(
     featured.map((s) => (portraits[s.simId] ? loadImage(portraits[s.simId]!) : Promise.resolve(null))),
   );
 
+  const cardGap = 13.6;
+  const cw = 170;
+  const ch = 134;
   featured.forEach((sim, i) => {
-    const cx = 56 + i * 184;
-    const cy = 292;
-    const cw = 168;
-    const ch = 126;
+    const cx = 56 + i * (cw + cardGap);
+    const cy = 266;
+    const isHeir = sim.lineageBadges.includes("legacy_heir");
 
-    drawRoundedRect(ctx, cx, cy, cw, ch, 12);
-    ctx.fillStyle = "rgba(21, 31, 27, 0.88)";
+    drawRoundedRect(ctx, cx, cy, cw, ch, 4);
+    ctx.fillStyle = "rgba(21, 32, 28, 0.92)";
     ctx.fill();
-    ctx.strokeStyle = sim.lineageBadges.includes("legacy_heir")
-      ? "rgba(204, 168, 104, 0.65)"
-      : "rgba(204, 168, 104, 0.2)";
-    ctx.lineWidth = sim.lineageBadges.includes("legacy_heir") ? 1.5 : 1;
+
+    // 3px left bloodline spine
+    ctx.save();
+    drawRoundedRect(ctx, cx, cy, cw, ch, 4);
+    ctx.clip();
+    ctx.fillStyle = isHeir ? "#e2c58e" : "rgba(204, 168, 104, 0.45)";
+    ctx.fillRect(cx, cy, 3, ch);
+    ctx.restore();
+
+    drawRoundedRect(ctx, cx, cy, cw, ch, 4);
+    ctx.strokeStyle = isHeir ? "rgba(226, 197, 142, 0.55)" : "rgba(204, 168, 104, 0.24)";
+    ctx.lineWidth = 1;
     ctx.stroke();
 
-    // Circular portrait
-    const ax = cx + cw / 2;
-    const ay = cy + 44;
-    const r = 28;
+    // Square 52x52 .portrait-mount frame
+    const pSize = 52;
+    const px = cx + (cw - pSize) / 2;
+    const py = cy + 16;
+
+    drawRoundedRect(ctx, px, py, pSize, pSize, 3);
+    ctx.fillStyle = "#090e0c";
+    ctx.fill();
+    ctx.strokeStyle = isHeir ? "rgba(226, 197, 142, 0.75)" : "rgba(204, 168, 104, 0.4)";
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
     const img = loadedImgs[i];
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(ax, ay, r, 0, Math.PI * 2);
-    ctx.closePath();
+    drawRoundedRect(ctx, px + 2, py + 2, pSize - 4, pSize - 4, 2);
     ctx.clip();
     if (img) {
-      ctx.drawImage(img, ax - r, ay - r, r * 2, r * 2);
+      ctx.drawImage(img, px + 2, py + 2, pSize - 4, pSize - 4);
     } else {
-      ctx.fillStyle = "#192621";
-      ctx.fillRect(ax - r, ay - r, r * 2, r * 2);
-      ctx.fillStyle = "#33d88e";
-      ctx.font = `700 18px ${DISPLAY_FONT}`;
+      ctx.fillStyle = "#15201c";
+      ctx.fillRect(px + 2, py + 2, pSize - 4, pSize - 4);
+      ctx.fillStyle = isHeir ? "#f2dfb9" : "#33d88e";
+      ctx.font = `700 17px ${DISPLAY_FONT}`;
       ctx.textAlign = "center";
-      ctx.fillText(simInitials(sim), ax, ay + 6);
+      ctx.fillText(simInitials(sim), px + pSize / 2, py + pSize / 2 + 6);
       ctx.textAlign = "left";
     }
     ctx.restore();
 
-    ctx.beginPath();
-    ctx.arc(ax, ay, r, 0, Math.PI * 2);
-    ctx.strokeStyle = sim.lineageBadges.includes("legacy_heir")
-      ? "rgba(204, 168, 104, 0.75)"
-      : "rgba(51, 216, 142, 0.4)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Name & subtitle
+    // Name & italic calling/subtitle
     ctx.textAlign = "center";
-    ctx.fillStyle = "#f4efe6";
-    ctx.font = `600 13px ${SANS_FONT}`;
-    ctx.fillText(truncateText(ctx, sim.name, cw - 16), cx + cw / 2, cy + 94);
+    ctx.fillStyle = "#f7f4ec";
+    ctx.font = `600 13px ${DISPLAY_FONT}`;
+    ctx.fillText(truncateText(ctx, sim.name, cw - 20), cx + cw / 2, cy + 92);
 
-    ctx.fillStyle = "#98a39c";
-    ctx.font = `500 11px ${SANS_FONT}`;
-    const sub = sim.occult ?? sim.householdName ?? "Sim";
-    ctx.fillText(truncateText(ctx, sub, cw - 16), cx + cw / 2, cy + 112);
+    ctx.fillStyle = "#b2aa9a";
+    ctx.font = `italic 500 11px ${SANS_FONT}`;
+    const sub = sim.career?.careerName ?? sim.aspiration?.name ?? sim.occult ?? sim.householdName ?? "Sim";
+    ctx.fillText(truncateText(ctx, sub, cw - 20), cx + cw / 2, cy + 112);
     ctx.textAlign = "left";
   });
 
-  // Recent Chronicle Highlights
+  // Chronicle Highlights with continuous vertical chronological spine & diamond markers
   ctx.fillStyle = "#cca868";
-  ctx.font = `600 12px ${SANS_FONT}`;
-  ctx.fillText("CHRONICLE HIGHLIGHTS", 56, 456);
+  ctx.font = `600 11px ${MONO_FONT}`;
+  ctx.fillText("CHRONICLE HIGHLIGHTS", 56, 438);
 
   const recentEvents = [...workspace.events].slice(0, 3);
   if (recentEvents.length === 0) {
-    ctx.fillStyle = "#7c8982";
-    ctx.font = `400 14px ${SANS_FONT}`;
+    ctx.fillStyle = "#878173";
+    ctx.font = `italic 400 13.5px ${SANS_FONT}`;
     ctx.fillText(
       "Re-import your .save file after playing to auto-log births, marriages, deaths, and milestones.",
       56,
-      488,
+      472,
     );
   } else {
-    recentEvents.forEach((ev, idx) => {
-      const ey = 486 + idx * 32;
-      ctx.fillStyle = "#33d88e";
-      ctx.font = `700 14px ${SANS_FONT}`;
-      ctx.fillText("•", 56, ey);
+    const spineX = 63;
+    const firstY = 468;
+    const rowStep = 31;
+    const lastY = firstY + (recentEvents.length - 1) * rowStep;
 
-      ctx.fillStyle = "#e6dfd2";
-      ctx.font = `500 15px ${SANS_FONT}`;
-      ctx.fillText(truncateText(ctx, ev.title, 1060), 74, ey);
+    if (recentEvents.length > 1) {
+      ctx.strokeStyle = "rgba(204, 168, 104, 0.34)";
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(spineX, firstY - 4);
+      ctx.lineTo(spineX, lastY - 4);
+      ctx.stroke();
+    }
+
+    recentEvents.forEach((ev, idx) => {
+      const ey = firstY + idx * rowStep;
+
+      // Rotated brass diamond marker
+      ctx.save();
+      ctx.translate(spineX, ey - 4);
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = "#090e0c";
+      ctx.fillRect(-3.5, -3.5, 7, 7);
+      ctx.strokeStyle = "#cca868";
+      ctx.lineWidth = 1.25;
+      ctx.strokeRect(-3.5, -3.5, 7, 7);
+      ctx.restore();
+
+      const kindLabel = ev.kind.toUpperCase();
+      ctx.fillStyle = "#33d88e";
+      ctx.font = `600 10.5px ${MONO_FONT}`;
+      ctx.fillText(kindLabel, 82, ey);
+
+      ctx.fillStyle = "#ece7dc";
+      ctx.font = `500 14px ${SANS_FONT}`;
+      ctx.fillText(truncateText(ctx, ev.title, 960), 174, ey);
     });
   }
 
-  // Footer
+  // Editorial double-ruled colophon footer
+  const footerRuleY = CARD_H - 64;
+  ctx.strokeStyle = "rgba(204, 168, 104, 0.28)";
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(56, footerRuleY);
+  ctx.lineTo(CARD_W - 56, footerRuleY);
+  ctx.moveTo(56, footerRuleY + 3);
+  ctx.lineTo(CARD_W - 56, footerRuleY + 3);
+  ctx.stroke();
+
   ctx.fillStyle = "#cca868";
-  ctx.font = `600 13px ${SANS_FONT}`;
+  ctx.font = `600 12px ${MONO_FONT}`;
   const brandText = "plumboblineage.com";
-  ctx.fillText(brandText, 56, CARD_H - 38);
+  ctx.fillText(brandText, 56, CARD_H - 36);
   const brandW = ctx.measureText(brandText).width;
-  ctx.fillStyle = "#98a69e";
+  ctx.fillStyle = "#878173";
   ctx.font = `500 12px ${SANS_FONT}`;
-  ctx.fillText(" · Free, Local-First Sims 4 Family Tree", 56 + brandW, CARD_H - 38);
+  ctx.fillText("  ·  Free, Local-First Sims 4 Genealogy Folio", 56 + brandW, CARD_H - 36);
 
   const dateLabel = new Date().toLocaleDateString(undefined, {
     year: "numeric",
@@ -303,7 +389,9 @@ export async function renderDynastyRecapCard(
     day: "numeric",
   });
   ctx.textAlign = "right";
-  ctx.fillText(dateLabel, CARD_W - 56, CARD_H - 38);
+  ctx.fillStyle = "#878173";
+  ctx.font = `500 11.5px ${MONO_FONT}`;
+  ctx.fillText(dateLabel, CARD_W - 56, CARD_H - 36);
   ctx.textAlign = "left";
 
   return new Promise((resolve, reject) => {

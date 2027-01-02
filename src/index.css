@@ -237,6 +237,8 @@
   color: #9d174d;
 }
 
+:root[data-theme="parchment"] .text-violet-100,
+:root[data-theme="cb-light"] .text-violet-100,
 :root[data-theme="parchment"] .text-violet-200,
 :root[data-theme="cb-light"] .text-violet-200,
 :root[data-theme="parchment"] .text-violet-300,
@@ -297,19 +299,25 @@
 :root[data-theme="parchment"] .text-zinc-200,
 :root[data-theme="cb-light"] .text-zinc-200,
 :root[data-theme="parchment"] .text-stone-300,
-:root[data-theme="cb-light"] .text-stone-300 {
+:root[data-theme="cb-light"] .text-stone-300,
+:root[data-theme="parchment"] .text-stone-400,
+:root[data-theme="cb-light"] .text-stone-400 {
   color: #3f3f46;
 }
 
 :root[data-theme="parchment"] .text-fuchsia-200,
 :root[data-theme="cb-light"] .text-fuchsia-200,
+:root[data-theme="parchment"] .text-purple-200,
+:root[data-theme="cb-light"] .text-purple-200,
 :root[data-theme="parchment"] .text-purple-300,
 :root[data-theme="cb-light"] .text-purple-300 {
   color: #6b21a8;
 }
 
 :root[data-theme="parchment"] .text-indigo-100,
-:root[data-theme="cb-light"] .text-indigo-100 {
+:root[data-theme="cb-light"] .text-indigo-100,
+:root[data-theme="parchment"] .text-indigo-200,
+:root[data-theme="cb-light"] .text-indigo-200 {
   color: #3730a3;
 }
 
@@ -321,10 +329,10 @@
     color: var(--color-parchment-100);
   }
 
-  /* Custom refined dark scrollbars */
+  /* Custom refined theme-aware scrollbars */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgba(204, 168, 104, 0.24) transparent;
+    scrollbar-color: color-mix(in srgb, var(--color-brass-400) 26%, transparent) transparent;
   }
 
   *::-webkit-scrollbar {
@@ -337,12 +345,12 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    background-color: rgba(204, 168, 104, 0.22);
-    border-radius: 9999px;
+    background-color: color-mix(in srgb, var(--color-brass-400) 26%, transparent);
+    border-radius: 2px;
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(204, 168, 104, 0.4);
+    background-color: color-mix(in srgb, var(--color-brass-400) 42%, transparent);
   }
 }
 
@@ -360,10 +368,10 @@
 @keyframes plumbob-glow {
   0%,
   100% {
-    filter: drop-shadow(0 0 8px rgba(51, 216, 142, 0.35));
+    filter: drop-shadow(0 0 8px color-mix(in srgb, var(--color-plumbob-400) 38%, transparent));
   }
   50% {
-    filter: drop-shadow(0 0 16px rgba(51, 216, 142, 0.65));
+    filter: drop-shadow(0 0 16px color-mix(in srgb, var(--color-plumbob-400) 68%, transparent));
   }
 }
 
@@ -536,40 +544,56 @@
   animation: drop-ripple 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
 }
 
-/* Velvet heirloom card sheen */
+/* Matte archival folio & album mount surfaces */
 .heirloom-surface {
   background: linear-gradient(180deg, var(--surface-card-top) 0%, var(--surface-card-bottom) 100%);
   box-shadow:
     inset 0 1px 0 var(--surface-highlight),
-    0 8px 24px -12px var(--surface-shadow);
+    0 4px 14px -8px var(--surface-shadow);
 }
 
 .brass-hairline {
-  border-color: rgba(204, 168, 104, 0.22);
+  border-color: color-mix(in srgb, var(--color-brass-400) 24%, transparent);
 }
 
-/* Archival heirloom scrapbook surfaces */
+/* Archival heirloom folio plates */
 .scrapbook-plate {
-  background: linear-gradient(165deg, var(--surface-plate-top) 0%, var(--surface-plate-bottom) 100%);
+  background: linear-gradient(180deg, var(--surface-plate-top) 0%, var(--surface-plate-bottom) 100%);
   box-shadow:
     inset 0 1px 0 var(--surface-highlight),
-    0 14px 36px -18px var(--surface-shadow);
+    0 8px 24px -14px var(--surface-shadow);
+}
+
+.editorial-double-rule {
+  border-top: 3px double color-mix(in srgb, var(--color-brass-400) 35%, transparent);
+}
+
+.portrait-mount {
+  border-radius: 3px;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, var(--color-brass-400) 38%, transparent);
+  background-color: var(--color-velvet-950);
+}
+
+.folio-field {
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--color-brass-400) 25%, transparent);
+  background-color: color-mix(in srgb, var(--color-velvet-950) 80%, transparent);
+  color: var(--color-parchment-100);
+}
+
+.folio-field::placeholder {
+  color: var(--color-parchment-500);
+}
+
+.folio-field:focus {
+  border-color: var(--color-plumbob-400);
+  outline: none;
 }
 
 .archival-dot-grid {
   background-image: radial-gradient(var(--dot-grid-color) 1px, transparent 1px);
   background-size: 22px 22px;
-}
-
-.vellum-tape {
-  background: linear-gradient(
-    90deg,
-    rgba(242, 223, 185, 0.12) 0%,
-    rgba(242, 223, 185, 0.22) 50%,
-    rgba(242, 223, 185, 0.1) 100%
-  );
-  border: 1px solid rgba(242, 223, 185, 0.18);
-  backdrop-filter: blur(2px);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -32,6 +32,7 @@ import {
 import type { LineageWorkspace } from "@/model/helpers";
 import { sanitizeWorkspaceForPublicShare } from "@/shared/shareSanitizer";
 import { serializeWorkspaceJson, triggerFileDownload } from "@/storage/export";
+import { BrassPhotoCorners } from "@/ui/SiteShell";
 
 interface CloudShareModalProps {
   workspace: LineageWorkspace;
@@ -249,8 +250,9 @@ export function CloudShareModal({
         aria-modal="true"
         aria-labelledby="cloud-share-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="animate-modal-in heirloom-surface flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-brass-400/30 shadow-2xl"
+        className="animate-modal-in heirloom-surface relative flex max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-[4px] border border-brass-400/32 shadow-2xl"
       >
+        <BrassPhotoCorners />
         {/* Header */}
         <div className="flex items-center justify-between border-b border-brass-400/18 px-5 py-3.5">
           <div className="flex items-center gap-2">
@@ -266,24 +268,26 @@ export function CloudShareModal({
             type="button"
             aria-label="Close share modal"
             onClick={onClose}
-            className="rounded-lg p-1 text-parchment-400 transition hover:bg-velvet-800 hover:text-parchment-100"
+            className="rounded-[3px] p-1 text-parchment-400 transition hover:bg-velvet-800 hover:text-parchment-100"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4 text-xs">
+        <div className="flex-1 divide-y divide-brass-400/18 overflow-y-auto px-5 py-4 text-xs">
           {error && (
-            <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-rose-200">
+            <div className="mb-4 rounded-[3px] border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-rose-200">
               {error}
             </div>
           )}
 
           {/* Spoiler-free export options (always available, local or cloud) */}
-          <section className="space-y-2.5 rounded-xl border border-velvet-700 bg-velvet-950/60 p-3.5">
+          <section className="space-y-2.5 pb-5">
             <div className="flex items-center gap-2 text-parchment-100">
               <Shield className="h-3.5 w-3.5 text-plumbob-400" />
-              <span className="font-semibold">Spoiler-Free Sharing</span>
+              <span className="font-mono text-[10px] font-semibold tracking-[0.16em] text-brass-300 uppercase">
+                Spoiler-Free Sharing
+              </span>
             </div>
             <p className="text-[11px] leading-relaxed text-parchment-400">
               All <span className="text-parchment-200">Hidden Spoiler</span> and{" "}
@@ -315,7 +319,7 @@ export function CloudShareModal({
               <button
                 type="button"
                 onClick={handleDownloadSpoilerFreeJson}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-velvet-700 bg-velvet-850 px-3 py-1.5 font-medium text-parchment-100 transition hover:border-brass-400/50"
+                className="inline-flex items-center gap-1.5 rounded-[3px] border border-brass-400/28 bg-velvet-850 px-3 py-1.5 font-medium text-parchment-100 transition hover:border-brass-300/60"
               >
                 <Download className="h-3.5 w-3.5 text-brass-300" />
                 Download Spoiler-Free JSON
@@ -326,7 +330,7 @@ export function CloudShareModal({
                   type="button"
                   disabled={busy === "share"}
                   onClick={() => void handlePublishShare()}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-plumbob-400/50 bg-plumbob-500/18 px-3 py-1.5 font-semibold text-plumbob-200 transition hover:bg-plumbob-500/28 disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-[3px] border border-plumbob-400/50 bg-plumbob-500/18 px-3 py-1.5 font-semibold text-plumbob-200 transition hover:bg-plumbob-500/28 disabled:opacity-50"
                 >
                   <Link2 className="h-3.5 w-3.5" />
                   {busy === "share"
@@ -339,7 +343,7 @@ export function CloudShareModal({
             </div>
 
             {activeShareForCurrent && (
-              <div className="mt-2 flex items-center justify-between gap-2 rounded-lg border border-plumbob-400/30 bg-velvet-900/90 px-2.5 py-1.5">
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-[3px] border border-plumbob-400/35 bg-velvet-950/90 px-2.5 py-1.5">
                 <code className="truncate text-[11px] text-plumbob-200">
                   {`${window.location.origin}/?share=${activeShareForCurrent.slug}`}
                 </code>
@@ -347,7 +351,7 @@ export function CloudShareModal({
                   <button
                     type="button"
                     onClick={() => void handleCopyLink(activeShareForCurrent.slug)}
-                    className="rounded p-1 text-parchment-300 hover:bg-velvet-800 hover:text-parchment-50"
+                    className="rounded-[2px] p-1 text-parchment-300 hover:bg-velvet-800 hover:text-parchment-50"
                     title="Copy link"
                   >
                     {copiedSlug === activeShareForCurrent.slug ? (
@@ -360,7 +364,7 @@ export function CloudShareModal({
                     type="button"
                     disabled={busy === `revoke:${activeShareForCurrent.slug}`}
                     onClick={() => void handleRevokeShare(activeShareForCurrent.slug)}
-                    className="rounded p-1 text-parchment-400 hover:bg-velvet-800 hover:text-rose-300"
+                    className="rounded-[2px] p-1 text-parchment-400 hover:bg-velvet-800 hover:text-rose-300"
                     title="Revoke share link"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -372,9 +376,9 @@ export function CloudShareModal({
 
           {/* Cloud account section */}
           {loading ? (
-            <p className="py-2 text-center text-parchment-400">Checking cloud sync...</p>
+            <p className="py-4 text-center text-parchment-400">Checking cloud sync...</p>
           ) : !auth?.cloudEnabled ? (
-            <section className="rounded-xl border border-velvet-800 bg-velvet-950/40 p-3.5 text-[11px] text-parchment-400">
+            <section className="pt-4 text-[11px] text-parchment-400">
               <p className="font-semibold text-parchment-200">Local-only mode</p>
               <p className="mt-1 leading-relaxed">
                 Your trees are saved directly in this browser. Cloud sync and hosted share links
@@ -382,9 +386,11 @@ export function CloudShareModal({
               </p>
             </section>
           ) : !auth.user ? (
-            <section className="space-y-3 rounded-xl border border-velvet-700 bg-velvet-950/60 p-3.5">
+            <section className="space-y-3 pt-4">
               <div>
-                <p className="font-semibold text-parchment-100">Optional Cloud Sync</p>
+                <p className="font-mono text-[10px] font-semibold tracking-[0.16em] text-brass-300 uppercase">
+                  Optional Cloud Sync
+                </p>
                 <p className="mt-1 text-[11px] leading-relaxed text-parchment-400">
                   Sign in to back up trees across devices and publish read-only share links.
                   Local mode stays free and offline without an account.
@@ -394,7 +400,7 @@ export function CloudShareModal({
                 {auth.providers.discord && (
                   <a
                     href="/api/auth/discord"
-                    className="inline-flex items-center gap-2 rounded-lg border border-indigo-400/40 bg-indigo-500/20 px-3.5 py-2 font-semibold text-indigo-100 transition hover:bg-indigo-500/30"
+                    className="inline-flex items-center gap-2 rounded-[3px] border border-indigo-400/40 bg-indigo-500/20 px-3.5 py-2 font-semibold text-indigo-100 transition hover:bg-indigo-500/30"
                   >
                     Continue with Discord
                   </a>
@@ -402,7 +408,7 @@ export function CloudShareModal({
                 {auth.providers.google && (
                   <a
                     href="/api/auth/google"
-                    className="inline-flex items-center gap-2 rounded-lg border border-velvet-600 bg-velvet-850 px-3.5 py-2 font-semibold text-parchment-100 transition hover:border-brass-400/50"
+                    className="inline-flex items-center gap-2 rounded-[3px] border border-brass-400/28 bg-velvet-850 px-3.5 py-2 font-semibold text-parchment-100 transition hover:border-brass-300/60"
                   >
                     Continue with Google
                   </a>
@@ -415,7 +421,7 @@ export function CloudShareModal({
               </div>
             </section>
           ) : (
-            <section className="space-y-3 rounded-xl border border-velvet-700 bg-velvet-950/60 p-3.5">
+            <section className="space-y-3 pt-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   {auth.user.avatarUrl ? (
@@ -423,7 +429,7 @@ export function CloudShareModal({
                       src={auth.user.avatarUrl}
                       alt={auth.user.displayName}
                       referrerPolicy="no-referrer"
-                      className="h-5 w-5 rounded-full border border-brass-400/40 object-cover"
+                      className="h-5 w-5 rounded-[2px] border border-brass-400/40 object-cover"
                     />
                   ) : (
                     <span className="h-2 w-2 rounded-full bg-plumbob-400" />
@@ -431,7 +437,7 @@ export function CloudShareModal({
                   <span className="font-semibold text-parchment-100">
                     {auth.user.displayName}
                   </span>
-                  <span className="rounded bg-velvet-850 px-1.5 py-0.5 text-[10px] uppercase text-parchment-400">
+                  <span className="rounded-[2px] bg-velvet-850 px-1.5 py-0.5 font-mono text-[10px] uppercase text-parchment-400">
                     {auth.user.provider}
                   </span>
                 </div>
@@ -439,7 +445,7 @@ export function CloudShareModal({
                   type="button"
                   disabled={busy === "logout"}
                   onClick={() => void handleLogout()}
-                  className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] text-parchment-400 transition hover:bg-velvet-800 hover:text-parchment-100"
+                  className="inline-flex items-center gap-1 rounded-[3px] px-2 py-1 text-[11px] text-parchment-400 transition hover:bg-velvet-800 hover:text-parchment-100"
                 >
                   <LogOut className="h-3 w-3" />
                   Sign out
@@ -450,7 +456,7 @@ export function CloudShareModal({
                 type="button"
                 disabled={busy === "sync-up"}
                 onClick={() => void handleSyncUp()}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-brass-400/40 bg-brass-500/15 px-3 py-2 font-semibold text-brass-200 transition hover:bg-brass-500/25 disabled:opacity-50"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-[3px] border border-brass-400/40 bg-brass-500/15 px-3 py-2 font-semibold text-brass-200 transition hover:bg-brass-500/25 disabled:opacity-50"
               >
                 <CloudUpload className="h-3.5 w-3.5" />
                 {busy === "sync-up"
@@ -460,43 +466,47 @@ export function CloudShareModal({
 
               {cloudTrees.length > 0 && (
                 <div className="space-y-1.5 pt-1">
-                  <p className="text-[11px] font-semibold text-parchment-400">
+                  <p className="font-mono text-[10px] font-semibold tracking-wider text-parchment-400 uppercase">
                     Synced Trees ({cloudTrees.length})
                   </p>
-                  {cloudTrees.map((t) => (
-                    <div
-                      key={t.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-velvet-800 bg-velvet-900/70 px-2.5 py-2"
-                    >
-                      <div className="min-w-0">
-                        <p className="truncate font-medium text-parchment-100">{t.name}</p>
-                        <p className="text-[10px] text-parchment-400">
-                          {t.simCount} Sims · Updated{" "}
-                          {new Date(t.updatedAt).toLocaleDateString()}
-                        </p>
+                  <div className="divide-y divide-brass-400/14 border-y border-brass-400/18">
+                    {cloudTrees.map((t) => (
+                      <div
+                        key={t.id}
+                        className="flex items-center justify-between gap-2 py-2"
+                      >
+                        <div className="min-w-0">
+                          <p className="font-display truncate font-semibold text-parchment-100">
+                            {t.name}
+                          </p>
+                          <p className="font-mono text-[10px] text-parchment-400">
+                            {t.simCount} Sims · Updated{" "}
+                            {new Date(t.updatedAt).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            disabled={busy === `pull:${t.id}`}
+                            onClick={() => void handlePull(t.id)}
+                            className="inline-flex items-center gap-1 rounded-[3px] border border-brass-400/28 bg-velvet-850 px-2 py-1 text-[11px] text-parchment-200 hover:border-plumbob-400/50"
+                          >
+                            <CloudDownload className="h-3 w-3" />
+                            Load
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busy === `del:${t.id}`}
+                            onClick={() => void handleDeleteCloud(t.id)}
+                            className="rounded-[3px] p-1 text-parchment-400 hover:bg-velvet-800 hover:text-rose-300"
+                            title="Delete cloud copy"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex shrink-0 items-center gap-1">
-                        <button
-                          type="button"
-                          disabled={busy === `pull:${t.id}`}
-                          onClick={() => void handlePull(t.id)}
-                          className="inline-flex items-center gap-1 rounded-md border border-velvet-700 bg-velvet-850 px-2 py-1 text-[11px] text-parchment-200 hover:border-plumbob-400/50"
-                        >
-                          <CloudDownload className="h-3 w-3" />
-                          Load
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy === `del:${t.id}`}
-                          onClick={() => void handleDeleteCloud(t.id)}
-                          className="rounded-md p-1 text-parchment-400 hover:bg-velvet-800 hover:text-rose-300"
-                          title="Delete cloud copy"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
               )}
             </section>

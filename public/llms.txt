@@ -25,7 +25,8 @@ Plumbob Lineage turns any Sims 4 `.save` file into an interactive heirloom famil
 - [User Guide & FAQ](https://plumboblineage.com/guide): Step-by-step instructions for finding Sims 4 `.save` files on Windows and macOS, watching the `saves/` folder, cropping portraits, and exporting.
 - [Plum Tree App Alternative](https://plumboblineage.com/plum-tree-app-alternative): Side-by-side comparison of Plumbob Lineage's automatic `.save` import vs. manual Sims 4 family tree builders.
 - [Sims 4 Legacy Challenge Tracker](https://plumboblineage.com/sims-4-legacy-challenge-tracker): Second-monitor companion features including Watch Saves/ auto-sync, challenge checklists, RNG rollers, and Recap PNG cards.
-- [About & Changelog](https://plumboblineage.com/about): Project philosophy, local-first architecture, and v2.0 release notes.
+- [Changelog & Release Ledger](https://plumboblineage.com/changelog): Dated release history covering the editorial folio UI, read-first Sim dossiers, blank canvas builder, offline PWA, and tree PNG exports.
+- [About & Technical Colophon](https://plumboblineage.com/about): Project philosophy, local-first architecture, open formats, and MIT license details.
 - [Contact](https://plumboblineage.com/contact): Send feedback, save-parsing bug reports, or privacy requests to hello@plumboblineage.com.
 - [Privacy Policy](https://plumboblineage.com/privacy): Local-first data guarantees, optional Discord/Google cloud sync details, and data deletion.
 - [Terms of Service](https://plumboblineage.com/terms): Usage terms and EA/Maxis fan-project trademark notice.

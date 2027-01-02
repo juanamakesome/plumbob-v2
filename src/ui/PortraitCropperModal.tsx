@@ -4,6 +4,7 @@
 import { Camera, ClipboardPaste, RotateCcw, Trash2, Upload, X, ZoomIn, ZoomOut } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { renderCroppedPortraitDataUrl, validatePortraitFile } from "@/storage/portraits";
+import { BrassPhotoCorners } from "@/ui/SiteShell";
 
 interface PortraitCropperModalProps {
   simName: string;
@@ -187,8 +188,9 @@ export function PortraitCropperModal({
         aria-modal="true"
         aria-labelledby="portrait-cropper-title"
         onClick={(e) => e.stopPropagation()}
-        className="animate-modal-in heirloom-surface w-full max-w-md rounded-2xl border border-brass-400/30 p-5 shadow-2xl"
+        className="animate-modal-in heirloom-surface relative w-full max-w-md rounded-[4px] border border-brass-400/32 p-5 shadow-2xl"
       >
+        <BrassPhotoCorners />
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -204,7 +206,7 @@ export function PortraitCropperModal({
             type="button"
             aria-label="Close portrait cropper"
             onClick={onClose}
-            className="rounded-lg p-1 text-parchment-400 hover:bg-velvet-800 hover:text-parchment-50"
+            className="rounded-[3px] p-1 text-parchment-400 hover:bg-velvet-800 hover:text-parchment-50"
           >
             <X className="h-4 w-4" />
           </button>
@@ -212,7 +214,7 @@ export function PortraitCropperModal({
 
         <p className="mt-1 text-xs text-parchment-400">
           Drop a Sims 4 screenshot, choose a file, or press{" "}
-          <kbd className="rounded border border-brass-400/30 bg-velvet-850 px-1 py-0.5 text-[10px] text-parchment-200">
+          <kbd className="rounded-[2px] border border-brass-400/30 bg-velvet-850 px-1 py-0.5 font-mono text-[10px] text-parchment-200">
             Ctrl+V
           </kbd>{" "}
           to paste. Drag to pan, scroll wheel to zoom on their face.
@@ -228,7 +230,7 @@ export function PortraitCropperModal({
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
                 style={{ width: VIEWPORT_SIZE, height: VIEWPORT_SIZE }}
-                className="relative cursor-grab overflow-hidden rounded-2xl border border-stone-700 bg-stone-950 active:cursor-grabbing"
+                className="relative cursor-grab overflow-hidden rounded-[3px] border border-brass-400/35 bg-velvet-950 active:cursor-grabbing"
               >
                 <img
                   ref={imgRef}
@@ -253,7 +255,7 @@ export function PortraitCropperModal({
 
               {/* Zoom controls */}
               <div className="mt-3 flex w-full max-w-[288px] items-center gap-2">
-                <ZoomOut className="h-3.5 w-3.5 text-stone-400" />
+                <ZoomOut className="h-3.5 w-3.5 text-parchment-400" />
                 <input
                   type="range"
                   min={MIN_ZOOM}
@@ -261,9 +263,9 @@ export function PortraitCropperModal({
                   step={0.05}
                   value={zoom}
                   onChange={(e) => setZoom(Number(e.target.value))}
-                  className="flex-1 accent-emerald-500"
+                  className="flex-1 accent-plumbob-400"
                 />
-                <ZoomIn className="h-3.5 w-3.5 text-stone-400" />
+                <ZoomIn className="h-3.5 w-3.5 text-parchment-400" />
                 <button
                   type="button"
                   title="Reset pan & zoom"
@@ -271,7 +273,7 @@ export function PortraitCropperModal({
                     setZoom(1.25);
                     setOffset({ x: 0, y: 0 });
                   }}
-                  className="rounded p-1 text-stone-400 hover:bg-stone-800 hover:text-white"
+                  className="rounded-[3px] p-1 text-parchment-400 hover:bg-velvet-800 hover:text-parchment-50"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                 </button>
@@ -291,25 +293,25 @@ export function PortraitCropperModal({
                 if (file) void loadBlob(file);
               }}
               style={{ width: VIEWPORT_SIZE, height: VIEWPORT_SIZE }}
-              className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition ${
+              className={`flex flex-col items-center justify-center rounded-[3px] border border-dashed p-6 text-center transition ${
                 dragOver
-                  ? "border-emerald-400 bg-emerald-950/20"
-                  : "border-stone-700 bg-stone-950/60"
+                  ? "border-plumbob-400 bg-plumbob-500/10"
+                  : "border-brass-400/32 bg-velvet-950/75"
               }`}
             >
               {existingPortraitUrl ? (
                 <img
                   src={existingPortraitUrl}
                   alt={simName}
-                  className="mb-3 h-24 w-24 rounded-xl border border-stone-700 object-cover"
+                  className="portrait-mount mb-3 h-24 w-24 object-cover"
                 />
               ) : (
-                <ClipboardPaste className="mb-3 h-8 w-8 text-stone-500" />
+                <ClipboardPaste className="mb-3 h-8 w-8 text-parchment-500" />
               )}
-              <p className="text-xs font-medium text-stone-300">
+              <p className="text-xs font-medium text-parchment-200">
                 Drop screenshot or press Ctrl+V
               </p>
-              <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-stone-800 px-3 py-1.5 text-xs font-medium text-stone-200 hover:bg-stone-700">
+              <label className="mt-3 inline-flex cursor-pointer items-center gap-1.5 rounded-[3px] border border-brass-400/30 bg-velvet-850 px-3 py-1.5 text-xs font-medium text-parchment-100 transition hover:border-plumbob-400/50 hover:bg-velvet-800">
                 <Upload className="h-3.5 w-3.5" />
                 Choose PNG / JPG / WebP
                 <input
@@ -328,13 +330,13 @@ export function PortraitCropperModal({
         </div>
 
         {error && (
-          <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-950/40 px-3 py-1.5 text-xs text-rose-300">
+          <p className="mt-3 rounded-[3px] border border-rose-500/35 bg-rose-950/40 px-3 py-1.5 text-xs text-rose-300">
             {error}
           </p>
         )}
 
         {/* Footer actions */}
-        <div className="mt-5 flex items-center justify-between gap-2">
+        <div className="mt-5 flex items-center justify-between gap-2 border-t border-brass-400/16 pt-4">
           <div>
             {existingPortraitUrl && (
               <button
@@ -343,7 +345,7 @@ export function PortraitCropperModal({
                   onRemove();
                   onClose();
                 }}
-                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-rose-400 hover:bg-rose-950/50"
+                className="inline-flex items-center gap-1.5 rounded-[3px] px-2.5 py-1.5 text-xs font-medium text-rose-400 hover:bg-rose-950/50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Remove
@@ -352,7 +354,7 @@ export function PortraitCropperModal({
           </div>
           <div className="flex items-center gap-2">
             {objectUrl && (
-              <label className="cursor-pointer rounded-lg border border-stone-700 px-3 py-1.5 text-xs font-medium text-stone-300 hover:border-stone-500 hover:text-white">
+              <label className="cursor-pointer rounded-[3px] border border-brass-400/30 px-3 py-1.5 text-xs font-medium text-parchment-200 hover:border-brass-300/60 hover:text-parchment-50">
                 Different Image
                 <input
                   type="file"
@@ -369,7 +371,7 @@ export function PortraitCropperModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg px-3 py-1.5 text-xs font-medium text-stone-400 hover:text-white"
+              className="rounded-[3px] px-3 py-1.5 text-xs font-medium text-parchment-400 hover:text-parchment-100"
             >
               Cancel
             </button>
@@ -377,7 +379,7 @@ export function PortraitCropperModal({
               type="button"
               disabled={!objectUrl || !naturalSize}
               onClick={handleSave}
-              className="rounded-lg bg-plumbob-400 px-3.5 py-1.5 text-xs font-semibold text-velvet-950 transition hover:bg-plumbob-300 disabled:opacity-40"
+              className="rounded-[3px] bg-plumbob-400 px-3.5 py-1.5 text-xs font-semibold text-velvet-950 transition hover:bg-plumbob-300 disabled:opacity-40"
             >
               Save Portrait
             </button>
